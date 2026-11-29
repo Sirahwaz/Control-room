@@ -164,11 +164,13 @@ class CredentialImportParser:
         if not isinstance(content, (bytes, bytearray)):
             raise CredentialImportError("FILE_BYTES_REQUIRED")
         raw = bytes(content)
+        extension = PurePath(filename).suffix.lower()
+        if extension not in {".csv", ".tsv", ".json", ".xlsx"}:
+            raise CredentialImportError("FILE_TYPE_UNSUPPORTED")
         if not raw:
             raise CredentialImportError("FILE_EMPTY")
         if len(raw) > self.max_bytes:
             raise CredentialImportError("FILE_TOO_LARGE")
-        extension = PurePath(filename).suffix.lower()
         if extension in {".csv", ".tsv"}:
             rows = self._read_delimited(raw, extension)
         elif extension == ".json":
