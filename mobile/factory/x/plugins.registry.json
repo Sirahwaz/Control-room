@@ -232,7 +232,7 @@
     },
     {
       "id": "daiv-coding-agent",
-      "version": "upstream-reviewed-2026-11-30",
+      "version": "3.0.0-reviewed",
       "type": "external_runtime_candidate",
       "capabilities": [
         "code-agent-execution",
@@ -241,21 +241,24 @@
       ],
       "reuse": "on_demand",
       "tests": [
-        "pinned_release",
-        "docker_compose_preflight",
-        "github_webhook_scope",
-        "jobs_api_or_mcp_contract",
-        "sandbox_isolation",
-        "network_egress_allowlist",
+        "container_image_pin",
+        "postgres_redis_health",
+        "jobs_api_unauthenticated_401",
+        "github_app_minimum_permissions",
+        "sandbox_gvisor_isolation",
+        "sandbox_network_egress_deny_by_default",
+        "sandbox_docker_socket_boundary",
         "server_secret_boundary",
-        "human_approval_gate"
+        "human_plan_approval"
       ],
       "upstream": "https://github.com/srtab/daiv",
-      "policy": "Integration descriptor only. DAIV is not installed or connected. Requires an approved private host, isolated sandbox, restricted egress, server-side model credentials, least-privilege GitHub/GitLab access, signed runtime evidence and an atomic MIDAD lease before dispatch. No merge, production deploy or financial action."
+      "policy": "DAIV 3.0.0 integration descriptor only. Requires container Python 3.14, Docker Compose >=2.17, PostgreSQL >=15, Redis >=8 and daiv-sandbox >=0.6.0. The sandbox mounts the Docker socket and therefore requires a dedicated isolated host/daemon; use gVisor and default-deny network egress with explicit host allowlists. No production host is connected. The MIDAD CI smoke test runs the core app only, with dummy provider credentials, and verifies health plus anonymous Jobs API rejection; it does not run an agent or install the sandbox.",
+      "upstream_commit": "32d36761eb3d04069114e3b57f71ed464cc66c21",
+      "license": "Apache-2.0"
     },
     {
       "id": "friday-multi-agent-coding",
-      "version": "upstream-reviewed-2026-11-30",
+      "version": "0.4.6-reviewed",
       "type": "local_runtime_candidate",
       "capabilities": [
         "agent-orchestration",
@@ -263,34 +266,46 @@
       ],
       "reuse": "on_demand",
       "tests": [
-        "supported_host_preflight",
-        "existing_cli_auth_check",
-        "loopback_scope",
-        "git_worktree_isolation",
-        "cross_agent_review",
-        "diff_review_gate"
+        "node_22_preflight",
+        "npm_lockfile_install",
+        "typecheck",
+        "upstream_in_memory_test_suite",
+        "no_real_cli_credentials",
+        "loopback_only_scope",
+        "git_worktree_isolation"
       ],
-      "upstream": "https://github.com/splashxmoon/friday",
-      "policy": "Integration descriptor only. Friday is not installed or connected. It is a local workstation orchestrator requiring a supported desktop OS and existing authenticated coding CLIs; its loopback-only control surface is not exposed to the public network or Android client."
+      "upstream": "https://github.com/splashxmoon/friday-code",
+      "policy": "Friday Code 0.4.6 source reviewed. It is a local desktop app requiring Node.js 22+ and Git; the MIDAD CI test runs upstream typecheck and in-memory tests only, without authenticating or launching coding CLIs. No MIDAD desktop host is connected.",
+      "upstream_commit": "d170fa282b7775b60a673dcd29b42cc855272c37",
+      "license": "MIT"
     },
     {
       "id": "cli-anything-harness",
-      "version": "upstream-reviewed-2026-11-30",
+      "version": "cli-anything-hub-0.4.1",
       "type": "external_cli_adapter_candidate",
       "capabilities": [
         "agent-cli-adapters"
       ],
       "reuse": "on_demand",
       "tests": [
-        "upstream_commit_pin",
-        "license_review",
-        "dependency_and_sbom_scan",
-        "target_software_allowlist",
-        "sandbox_command_policy",
-        "structured_output_validation"
+        "pypi_wheel_sha256",
+        "cli_hub_help",
+        "read_only_catalog_json",
+        "analytics_opt_out",
+        "no_harness_install",
+        "no_gui_or_filesystem_side_effects"
       ],
       "upstream": "https://github.com/HKUDS/CLI-Anything",
-      "policy": "Adapter-catalog candidate only. No CLI harness is installed. Review each generated/community harness, target-software license, package provenance, commands and file/network permissions before enabling; never grant arbitrary shell or unrestricted filesystem access."
+      "policy": "CLI-Anything repository is Apache-2.0; the separate cli-anything-hub 0.4.1 PyPI distribution declares MIT metadata and has a PyPI Trusted Publishing attestation. MIDAD may install only the pinned CLI-Hub manager for read-only catalog discovery in an ephemeral runner. Do not install any community harness until its source, license, dependencies, target-app installation, commands and filesystem/network effects are reviewed separately.",
+      "upstream_commit": "8a78b5420911eff5e7cc219bf1ecb2a12b562874",
+      "license": "Apache-2.0 (CLI-Anything repository); MIT (published cli-anything-hub 0.4.1 metadata)",
+      "package": {
+        "name": "cli-anything-hub",
+        "version": "0.4.1",
+        "python": ">=3.10",
+        "wheel_sha256": "95c46b6121c4b784fdf71f5524003b0fa063291397d6b2614995215138b2534b",
+        "provenance_source_commit": "b04a4ebe26fd354334c186d572d817550c045eba"
+      }
     }
   ]
 }
