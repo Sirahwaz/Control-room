@@ -719,13 +719,36 @@
       "license": "Apache-2.0",
       "evidence_verified_utc": "2026-11-30",
       "evidence_sources": [
-        "https://github.com/srtab/daiv",
-        "https://docs.daivagent.com/dev/features/mcp-endpoint"
+        "https://github.com/srtab/daiv/tree/32d36761eb3d04069114e3b57f71ed464cc66c21",
+        "https://github.com/srtab/daiv-sandbox",
+        "https://docs.daivagent.com/latest/getting-started/deployment/",
+        "https://docs.daivagent.com/latest/getting-started/platform-setup/"
+      ],
+      "version": "3.0.0",
+      "upstream_commit": "32d36761eb3d04069114e3b57f71ed464cc66c21",
+      "runtime_requirements": {
+        "container_python": ">=3.14,<3.15",
+        "docker_compose": ">=2.17.0",
+        "postgresql": ">=15",
+        "redis": ">=8",
+        "daiv_sandbox": ">=0.6.0",
+        "public_https_webhook_required_for_git_platform_events": true,
+        "isolated_linux_host_required": true,
+        "dedicated_docker_daemon_recommended": true,
+        "gvisor_runtime_recommended": true,
+        "model_provider_credential_required_for_agent_runs": true
+      },
+      "security_notes": [
+        "Agent commands execute in transient Docker containers managed by daiv-sandbox.",
+        "Sandbox network is disabled by default; enable only with explicit host allowlists and a functioning egress proxy.",
+        "The sandbox service mounts the Docker socket; isolate it on a dedicated host or dedicated Docker daemon and never expose the socket to the public network.",
+        "GitHub uses a GitHub App installation token scoped to one repository; never grant Workflows permission unless separately reviewed.",
+        "The MIDAD smoke test starts only app, PostgreSQL and Redis; it does not start workers, sandbox, webhook connectors or submit jobs."
       ]
     },
     {
       "id": "friday",
-      "name": "Friday Local Multi-Agent Coding Orchestrator",
+      "name": "Friday Code Local Multi-Agent Coding Orchestrator",
       "kind": "local_multi_agent_coding",
       "status": "verification_required",
       "capabilities": [
@@ -740,11 +763,9 @@
         "existing_coding_cli_auth"
       ],
       "limitations": [
-        "requires_mac_windows_or_linux_host",
-        "requires_nodejs_22_or_native_app",
-        "loopback_local_runtime_only",
-        "not_android_native",
-        "no_midad_host_adapter"
+        "Runs on an authorized desktop workstation, not as an Android-native service.",
+        "No MIDAD desktop host is currently connected; the registered adapter remains pending.",
+        "Each agent must retain an isolated Git worktree; review and merge remain human-controlled."
       ],
       "runtime_capabilities": [
         "code-agent-execution"
@@ -762,7 +783,8 @@
       "license": "MIT",
       "evidence_verified_utc": "2026-11-30",
       "evidence_sources": [
-        "https://github.com/splashxmoon/friday"
+        "https://github.com/splashxmoon/friday-code/tree/d170fa282b7775b60a673dcd29b42cc855272c37",
+        "https://github.com/splashxmoon/friday-code/blob/main/CONTRIBUTING.md"
       ],
       "runtime_class": "persistent_control",
       "health_requirements": {
@@ -773,6 +795,21 @@
         "local_host_identity": true,
         "loopback_only_control": true,
         "isolated_git_worktrees": true
+      },
+      "upstream_repo": "https://github.com/splashxmoon/friday-code",
+      "upstream_commit": "d170fa282b7775b60a673dcd29b42cc855272c37",
+      "package_version": "0.4.6",
+      "runtime_requirements": {
+        "node": ">=22",
+        "git": true,
+        "supported_hosts": [
+          "macOS",
+          "Windows",
+          "Linux"
+        ],
+        "loopback_only": true,
+        "default_port": 4321,
+        "installed_coding_cli_login_required_for_agent_execution": true
       }
     }
   ],
