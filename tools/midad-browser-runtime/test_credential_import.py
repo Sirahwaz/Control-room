@@ -90,8 +90,8 @@ class CredentialImportTests(unittest.TestCase):
 
     def test_semicolon_delimited_csv_is_supported(self):
         raw = (
-            "platform;host;username;password\\n"
-            "Example;example.com;user;secret\\n"
+            "platform;host;username;password\n"
+            "Example;example.com;user;secret\n"
         ).encode()
         batch = self.parser.parse("accounts.csv", raw)
         self.assertEqual(len(batch.records), 1)
