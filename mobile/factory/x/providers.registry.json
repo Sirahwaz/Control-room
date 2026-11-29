@@ -783,7 +783,7 @@
       "license": "MIT",
       "evidence_verified_utc": "2026-11-30",
       "evidence_sources": [
-        "https://github.com/splashxmoon/friday-code/tree/d170fa282b7775b60a673dcd29b42cc855272c37",
+        "https://github.com/splashxmoon/friday-code/tree/091852d772d63548efc8c3d9823dba3c567f7ad3",
         "https://github.com/splashxmoon/friday-code/blob/main/CONTRIBUTING.md"
       ],
       "runtime_class": "persistent_control",
@@ -797,7 +797,7 @@
         "isolated_git_worktrees": true
       },
       "upstream_repo": "https://github.com/splashxmoon/friday-code",
-      "upstream_commit": "d170fa282b7775b60a673dcd29b42cc855272c37",
+      "upstream_commit": "091852d772d63548efc8c3d9823dba3c567f7ad3",
       "package_version": "0.4.6",
       "runtime_requirements": {
         "node": ">=22",
