@@ -106,6 +106,7 @@ jobs:
           docker compose --env-file .env -f compose.yml config -q
           chmod 600 .env
 
+      # Intentionally omit the privileged daiv-sandbox service and every worker.
       - name: Start DAIV app, PostgreSQL and Redis only
         working-directory: ${{ runner.temp }}/daiv-core-smoke
         run: docker compose --env-file .env -f compose.yml up -d --wait --wait-timeout 600 db redis app
