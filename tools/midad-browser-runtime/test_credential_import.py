@@ -59,15 +59,17 @@ class CredentialImportTests(unittest.TestCase):
         batch = self.parser.parse("accounts.tsv", raw)
         self.assertEqual(len(batch.records), 1)
 
-    def test_xlsx_is_optional_and_reports_clear_error_when_reader_missing(self):
-        # The test is conditional so the core runtime does not require openpyxl.
-        try:
-            import openpyxl  # noqa: F401
-        except ImportError:
-            with self.assertRaisesRegex(CredentialImportError, "XLSX_READER_UNAVAILABLE"):
-                self.parser.parse("accounts.xlsx", b"not-an-xlsx")
-        else:
-            self.skipTest("openpyxl is installed; XLSX fixture coverage belongs to the XLSX CI extra")
+    def test_xlsx_rejects_non_zip_input_before_optional_reader_lookup(self):
+        with self.assertRaisesRegex(CredentialImportError, "XLSX_CONTAINER_INVALID"):
+            self.parser.parse("accounts.xlsx", b"not-an-xlsx")
+
+    def test_semicolon_delimited_csv_is_supported(self):
+        raw = (
+            "platform;host;username;password\\n"
+            "Example;example.com;user;secret\\n"
+        ).encode()
+        batch = self.parser.parse("accounts.csv", raw)
+        self.assertEqual(len(batch.records), 1)
 
     def test_rejects_non_allowlisted_host(self):
         raw = (
