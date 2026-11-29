@@ -70,13 +70,17 @@ jobs:
                 DJANGO_REDIS_URL: redis://redis:6379/0
                 DJANGO_REDIS_SESSION_URL: redis://redis:6379/1
                 DJANGO_REDIS_CHECKPOINT_URL: redis://redis:6379/0
-                DAIV_EXTERNAL_URL: https://localhost:8000
+                DAIV_EXTERNAL_URL: http://localhost:8000
                 DB_HOST: db
                 DB_NAME: daiv
                 DB_USER: daiv
                 DB_PORT: 5432
                 DB_SSLMODE: prefer
-                CODEBASE_CLIENT: github
+                CODEBASE_CLIENT: gitlab
+                CODEBASE_GITLAB_URL: https://gitlab.com
+                CODEBASE_GITLAB_ID_TOKEN_ISSUER: https://gitlab.com
+                CODEBASE_GITLAB_AUTH_TOKEN: preflight-not-a-valid-token
+                CODEBASE_GITLAB_WEBHOOK_SECRET: preflight-no-real-webhook-secret
                 EMAIL_BACKEND: django.core.mail.backends.console.EmailBackend
                 LANGSMITH_TRACING: "false"
                 LANGCHAIN_TRACING_V2: "false"
@@ -90,7 +94,7 @@ jobs:
               ports:
                 - "127.0.0.1:8000:8000"
               healthcheck:
-                test: ["CMD-SHELL", "curl -k -fsS https://localhost:8000/-/alive/ >/dev/null"]
+                test: ["CMD-SHELL", "curl -fsS http://localhost:8000/-/alive/ >/dev/null"]
                 interval: 10s
                 timeout: 5s
                 retries: 24
@@ -107,24 +111,32 @@ jobs:
           chmod 600 .env
 
       # Intentionally omit the privileged daiv-sandbox service and every worker.
-      - name: Start DAIV app, PostgreSQL and Redis only
+      - name: Start disposable PostgreSQL and Redis only
         working-directory: ${{ runner.temp }}/daiv-core-smoke
-        run: docker compose --env-file .env -f compose.yml up -d --wait --wait-timeout 600 db redis app
+        run: docker compose --env-file .env -f compose.yml up -d --wait --wait-timeout 180 db redis
+
+      - name: Apply DAIV database migrations before app system checks
+        working-directory: ${{ runner.temp }}/daiv-core-smoke
+        run: docker compose --env-file .env -f compose.yml run --rm --no-deps app django-admin migrate --noinput --skip-checks
+
+      - name: Start DAIV core app only
+        working-directory: ${{ runner.temp }}/daiv-core-smoke
+        run: docker compose --env-file .env -f compose.yml up -d --wait --wait-timeout 600 app
 
       - name: Verify DAIV health endpoint
         shell: bash
         run: |
           set -euo pipefail
-          curl --retry 12 --retry-delay 5 --retry-connrefused --max-time 10 -kfsS \
-            https://127.0.0.1:8000/-/alive/ >/dev/null
+          curl --retry 12 --retry-delay 5 --retry-connrefused --max-time 10 -fsS \
+            http://127.0.0.1:8000/-/alive/ >/dev/null
           echo "DAIV_CORE_HEALTH=PASS"
 
       - name: Verify anonymous Jobs API requests are rejected
         shell: bash
         run: |
           set -euo pipefail
-          status="$(curl -k -sS --max-time 15 -o "$RUNNER_TEMP/daiv-auth-response.json" \
-            -w '%{http_code}' -X POST https://127.0.0.1:8000/api/jobs \
+          status="$(curl -sS --max-time 15 -o "$RUNNER_TEMP/daiv-auth-response.json" \
+            -w '%{http_code}' -X POST http://127.0.0.1:8000/api/jobs \
             -H 'Content-Type: application/json' --data '{}')"
           test "$status" = "401"
           echo "DAIV_ANONYMOUS_JOBS_API=REJECTED_401"
