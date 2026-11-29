@@ -99,3 +99,13 @@ The Continuity Fabric separates durable task state from short-lived execution pr
 ## MIDAD Continuity Fabric — P0/P1
 
 The new `CONTINUITY_FABRIC.md` describes the zero-daemon execution model. P0 planner and P1 Cloudflare SQLite Durable Object ledger sources are in review. The durable ledger is not deployed, and no Queue wake-up or worker-v2 dispatcher is connected. Existing mobile products, browser APK and Supabase gateway remain unchanged until verified cutover.
+
+## External Agent Tool Integrations
+
+Factory X now records three reviewed upstream candidates in its registries:
+
+- **DAIV** — self-hosted GitHub/GitLab coding agent with Jobs API and MCP integration.
+- **Friday** — local multi-agent coding orchestration using existing CLI logins and isolated Git worktrees.
+- **CLI-Anything** — candidate CLI-harness layer for agent-native software tools.
+
+These are discovery/integration candidates, not installed runtimes. Their adapters remain `status: PENDING` and `execution: none`; no agent binding or live dispatch is enabled. See [External Agent Tools](./EXTERNAL_AGENT_TOOLS.md) for requirements and evidence.
