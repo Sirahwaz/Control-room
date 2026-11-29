@@ -763,7 +763,17 @@
       "evidence_verified_utc": "2026-11-30",
       "evidence_sources": [
         "https://github.com/splashxmoon/friday"
-      ]
+      ],
+      "runtime_class": "persistent_control",
+      "health_requirements": {
+        "heartbeat_max_age_seconds": 45,
+        "capability_handshake": true,
+        "queue_authentication": true,
+        "resource_probe": true,
+        "local_host_identity": true,
+        "loopback_only_control": true,
+        "isolated_git_worktrees": true
+      }
     }
   ],
   "updated": "2026-10-17"
