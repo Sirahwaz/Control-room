@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { selectProviderForCapability } from "../provider-selection.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const root = path.resolve(here, "../../../../../");
+const root = path.resolve(here, "../../../../");
 const readJson = relative => JSON.parse(readFileSync(path.join(root, relative), "utf8"));
 
 const capabilities = readJson("mobile/factory/x/capabilities.registry.json").capabilities;
