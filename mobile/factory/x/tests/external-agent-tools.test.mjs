@@ -74,7 +74,7 @@ test("external adapters remain non-executable and have no agent bindings", () =>
 test("upstream integrations are recorded with explicit non-installation policies", () => {
   const expected = [
     ["daiv-coding-agent", "https://github.com/srtab/daiv"],
-    ["friday-multi-agent-coding", "https://github.com/splashxmoon/friday"],
+    ["friday-multi-agent-coding", "https://github.com/splashxmoon/friday-code"],
     ["cli-anything-harness", "https://github.com/HKUDS/CLI-Anything"]
   ];
   for (const [id, upstream] of expected) {
@@ -82,8 +82,10 @@ test("upstream integrations are recorded with explicit non-installation policies
     assert.ok(plugin, `missing plugin: ${id}`);
     assert.equal(plugin.upstream, upstream);
     assert.equal(plugin.reuse, "on_demand");
-    assert.match(plugin.policy, /not installed|no CLI harness is installed/i);
   }
+  assert.match(plugins.find(item => item.id === "daiv-coding-agent").policy, /does not run an agent|not installed/i);
+  assert.match(plugins.find(item => item.id === "friday-multi-agent-coding").policy, /not installed|not connected/i);
+  assert.match(plugins.find(item => item.id === "cli-anything-harness").policy, /do not install|no harness.*installed/i);
 });
 
 test("CLI-Hub manager package is pinned with independently recorded provenance", () => {
