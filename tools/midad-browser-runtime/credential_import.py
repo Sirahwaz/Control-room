@@ -202,8 +202,11 @@ class CredentialImportParser:
         delimiter = "\t" if extension == ".tsv" else ","
         try:
             sample = text[:8192]
-            if extension == ".csv" and "\t" in sample and "," not in sample:
-                delimiter = "\t"
+            if extension == ".csv":
+                if "\t" in sample and "," not in sample and ";" not in sample:
+                    delimiter = "\t"
+                elif ";" in sample and "," not in sample:
+                    delimiter = ";"
             reader = csv.reader(io.StringIO(text, newline=""), delimiter=delimiter, strict=True)
             rows = list(reader)
         except csv.Error as exc:
