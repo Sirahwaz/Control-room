@@ -97,8 +97,8 @@ test("CLI-Hub manager package is pinned with independently recorded provenance",
 test("qualification workflow is read-only and excludes sandbox or real credentials", () => {
   const workflow = readFileSync(path.join(root, ".github/workflows/external-agent-tools-preflight.yml"), "utf8");
   assert.match(workflow, /permissions:\s*\n\s+contents:\s*read/);
-  assert.match(workflow, /daiv-sandbox/i);
+  assert.match(workflow, /DAIV_SANDBOX_URL/);
   assert.match(workflow, /401/);
-  assert.match(workflow, /CLI_HUB_NO_ANALYTICS=1/);
+  assert.match(workflow, /CLI_HUB_NO_ANALYTICS:\s*"1"/);
   assert.doesNotMatch(workflow, /MIDAD_ANDROID_KEYSTORE|CODEBASE_GITHUB_PRIVATE_KEY|OPENROUTER_API_KEY=sk-[A-Za-z0-9]{20,}/);
 });
