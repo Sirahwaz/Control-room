@@ -668,6 +668,149 @@
           "persistent-worker-runtime"
         ]
       }
+    },
+    {
+      "id": "daiv",
+      "name": "DAIV Self-hosted Coding Agent",
+      "kind": "self_hosted_code_agent",
+      "status": "verification_required",
+      "capabilities": [
+        "code-agent-execution",
+        "agent-orchestration",
+        "self-hosted-agent-runtime"
+      ],
+      "strengths": [
+        "github_issue_to_pull_request",
+        "gitlab_issue_to_merge_request",
+        "jobs_api",
+        "mcp_endpoint",
+        "isolated_sandbox",
+        "configurable_network_egress"
+      ],
+      "limitations": [
+        "requires_private_persistent_host",
+        "requires_docker_compose_services",
+        "requires_server_side_llm_provider",
+        "sandbox_and_network_egress_must_be_verified",
+        "not_connected_to_midad"
+      ],
+      "runtime_class": "persistent_control",
+      "runtime_capabilities": [
+        "code-agent-execution"
+      ],
+      "required_runtime_capabilities": {
+        "code-agent-execution": [
+          "code-agent-execution",
+          "sandboxed-code-execution",
+          "restricted-network-egress"
+        ]
+      },
+      "health_requirements": {
+        "heartbeat_max_age_seconds": 45,
+        "capability_handshake": true,
+        "queue_authentication": true,
+        "resource_probe": true,
+        "isolated_sandbox": true,
+        "network_egress_policy": true
+      },
+      "fallbacks": [],
+      "account_action": "private_host_and_sandbox_preflight_required",
+      "integration": "pending_midad_daiv_adapter",
+      "license": "Apache-2.0",
+      "evidence_verified_utc": "2026-11-30",
+      "evidence_sources": [
+        "https://github.com/srtab/daiv/tree/32d36761eb3d04069114e3b57f71ed464cc66c21",
+        "https://github.com/srtab/daiv-sandbox",
+        "https://docs.daivagent.com/latest/getting-started/deployment/",
+        "https://docs.daivagent.com/latest/getting-started/platform-setup/"
+      ],
+      "version": "3.0.0",
+      "upstream_commit": "32d36761eb3d04069114e3b57f71ed464cc66c21",
+      "runtime_requirements": {
+        "container_python": ">=3.14,<3.15",
+        "docker_compose": ">=2.17.0",
+        "postgresql": ">=15",
+        "redis": ">=8",
+        "daiv_sandbox": ">=0.6.0",
+        "public_https_webhook_required_for_git_platform_events": true,
+        "isolated_linux_host_required": true,
+        "dedicated_docker_daemon_recommended": true,
+        "gvisor_runtime_recommended": true,
+        "model_provider_credential_required_for_agent_runs": true
+      },
+      "security_notes": [
+        "Agent commands execute in transient Docker containers managed by daiv-sandbox.",
+        "Sandbox network is disabled by default; enable only with explicit host allowlists and a functioning egress proxy.",
+        "The sandbox service mounts the Docker socket; isolate it on a dedicated host or dedicated Docker daemon and never expose the socket to the public network.",
+        "GitHub uses a GitHub App installation token scoped to one repository; never grant Workflows permission unless separately reviewed.",
+        "The MIDAD smoke test starts only app, PostgreSQL and Redis; it does not start workers, sandbox, webhook connectors or submit jobs."
+      ]
+    },
+    {
+      "id": "friday",
+      "name": "Friday Code Local Multi-Agent Coding Orchestrator",
+      "kind": "local_multi_agent_coding",
+      "status": "verification_required",
+      "capabilities": [
+        "code-agent-execution",
+        "agent-orchestration"
+      ],
+      "strengths": [
+        "shared_task_board",
+        "agent_messaging",
+        "isolated_git_worktrees",
+        "cross_agent_review",
+        "existing_coding_cli_auth"
+      ],
+      "limitations": [
+        "Runs on an authorized desktop workstation, not as an Android-native service.",
+        "No MIDAD desktop host is currently connected; the registered adapter remains pending.",
+        "Each agent must retain an isolated Git worktree; review and merge remain human-controlled."
+      ],
+      "runtime_capabilities": [
+        "code-agent-execution"
+      ],
+      "required_runtime_capabilities": {
+        "code-agent-execution": [
+          "code-agent-execution",
+          "isolated-git-worktrees",
+          "loopback-only-control"
+        ]
+      },
+      "fallbacks": [],
+      "account_action": "authorized_workstation_and_adapter_preflight_required",
+      "integration": "pending_local_agent_host_adapter",
+      "license": "MIT",
+      "evidence_verified_utc": "2026-11-30",
+      "evidence_sources": [
+        "https://github.com/splashxmoon/friday-code/tree/091852d772d63548efc8c3d9823dba3c567f7ad3",
+        "https://github.com/splashxmoon/friday-code/blob/main/CONTRIBUTING.md"
+      ],
+      "runtime_class": "persistent_control",
+      "health_requirements": {
+        "heartbeat_max_age_seconds": 45,
+        "capability_handshake": true,
+        "queue_authentication": true,
+        "resource_probe": true,
+        "local_host_identity": true,
+        "loopback_only_control": true,
+        "isolated_git_worktrees": true
+      },
+      "upstream_repo": "https://github.com/splashxmoon/friday-code",
+      "upstream_commit": "091852d772d63548efc8c3d9823dba3c567f7ad3",
+      "package_version": "0.4.6",
+      "runtime_requirements": {
+        "node": ">=22",
+        "git": true,
+        "supported_hosts": [
+          "macOS",
+          "Windows",
+          "Linux"
+        ],
+        "loopback_only": true,
+        "default_port": 4321,
+        "installed_coding_cli_login_required_for_agent_execution": true
+      }
     }
   ],
   "updated": "2026-10-17"
