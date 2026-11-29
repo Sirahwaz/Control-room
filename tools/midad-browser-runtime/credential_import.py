@@ -12,6 +12,7 @@ import ipaddress
 import json
 import re
 import uuid
+import zipfile
 from dataclasses import dataclass, field
 from pathlib import PurePath
 from typing import Any
@@ -236,11 +237,40 @@ class CredentialImportParser:
 
     def _read_xlsx(self, raw: bytes) -> list[dict[str, Any]]:
         try:
+            with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+                infos = archive.infolist()
+                names = {item.filename for item in infos}
+                if (
+                    len(infos) > 100
+                    or "[Content_Types].xml" not in names
+                    or "xl/workbook.xml" not in names
+                ):
+                    raise CredentialImportError("XLSX_CONTAINER_INVALID")
+                expanded = 0
+                for item in infos:
+                    expanded += item.file_size
+                    if (
+                        item.file_size > 10 * 1024 * 1024
+                        or expanded > 25 * 1024 * 1024
+                        or (item.file_size > 0 and item.compress_size == 0)
+                        or (
+                            item.compress_size > 0
+                            and item.file_size / item.compress_size > 100
+                        )
+                    ):
+                        raise CredentialImportError("XLSX_CONTAINER_LIMIT_EXCEEDED")
+        except CredentialImportError:
+            raise
+        except (zipfile.BadZipFile, OSError) as exc:
+            raise CredentialImportError("XLSX_CONTAINER_INVALID") from exc
+        try:
             from openpyxl import load_workbook
         except ImportError as exc:
             raise CredentialImportError("XLSX_READER_UNAVAILABLE") from exc
         try:
-            workbook = load_workbook(io.BytesIO(raw), read_only=True, data_only=True)
+            workbook = load_workbook(
+                io.BytesIO(raw), read_only=True, data_only=True, keep_links=False
+            )
             try:
                 sheet = workbook.active
                 iterator = sheet.iter_rows(values_only=True)
