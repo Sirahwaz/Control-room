@@ -90,9 +90,10 @@ Update the fixture version only with reviewed expected outcomes and keep referen
 
 `credential_import.py` parses one owner-supplied CSV, TSV, JSON, or optional XLSX file into separate platform/account records. It applies an exact HTTPS hostname allowlist, file/row/field limits, duplicate detection, and XLSX archive expansion limits. Passwords are held only in memory during parsing and are excluded from repr and the UI-safe `preview_import()` result.
 
-Run the offline contract tests:
+Install the optional XLSX reader and run the offline contract tests:
 ```sh
 cd tools/midad-browser-runtime
+python -m pip install --disable-pip-version-check -r requirements-import.txt
 python -m unittest -v test_credential_import
 ```
 
