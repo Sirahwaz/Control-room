@@ -276,7 +276,7 @@
       ],
       "upstream": "https://github.com/splashxmoon/friday-code",
       "policy": "Friday Code 0.4.6 source reviewed. It is a local desktop app requiring Node.js 22+ and Git; the MIDAD CI test runs upstream typecheck and in-memory tests only, without authenticating or launching coding CLIs. No MIDAD desktop host is connected.",
-      "upstream_commit": "d170fa282b7775b60a673dcd29b42cc855272c37",
+      "upstream_commit": "091852d772d63548efc8c3d9823dba3c567f7ad3",
       "license": "MIT"
     },
     {
