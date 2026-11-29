@@ -136,6 +136,39 @@
         "persistent-worker-runtime",
         "browser-automation"
       ]
+    },
+    {
+      "id": "daiv-code-agent-pending",
+      "kind": "external_agent",
+      "status": "PENDING",
+      "execution": "none",
+      "secrets": "server_only",
+      "supports": [
+        "code-agent-execution",
+        "agent-orchestration",
+        "self-hosted-agent-runtime"
+      ]
+    },
+    {
+      "id": "friday-local-agent-pending",
+      "kind": "local_agent_host",
+      "status": "PENDING",
+      "execution": "none",
+      "secrets": "host_managed",
+      "supports": [
+        "code-agent-execution",
+        "agent-orchestration"
+      ]
+    },
+    {
+      "id": "cli-anything-harness-pending",
+      "kind": "agent_cli_harness",
+      "status": "PENDING",
+      "execution": "none",
+      "secrets": "none",
+      "supports": [
+        "agent-cli-adapters"
+      ]
     }
   ]
 }
