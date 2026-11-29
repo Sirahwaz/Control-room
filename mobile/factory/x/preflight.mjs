@@ -32,6 +32,7 @@ const automations=load(files[6]).automations;
 const policy=load(files[7]);
 const adapterRegistry=load("mobile/factory/x/adapters.registry.json").adapters;
 const bindingRegistry=load("mobile/factory/x/agent-bindings.registry.json").bindings;
+const failures=[];
 const adapterIds=new Set(adapterRegistry.map(a=>a.id));
 const agentIds=new Set(agents.map(a=>a.id));
 const boundAgentIds=new Set(bindingRegistry.map(b=>b.agent));
@@ -48,7 +49,6 @@ const requiredCapIds=new Set(caps.map(c=>c.id));
 const providerCapCoverage=new Set(providers.flatMap(p=>p.capabilities));
 const pluginCapCoverage=new Set(plugins.flatMap(p=>p.capabilities));
 
-const failures=[];
 if(cfg.selection?.strategy!=="need-first-provider-second") failures.push("selection_strategy");
 if(cfg.quality?.fail_closed_on_security_gate!==true) failures.push("security_gate");
 if(cfg.execution?.max_parallel_agents<4) failures.push("parallel_agents_too_low");
