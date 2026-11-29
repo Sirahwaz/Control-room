@@ -32,6 +32,7 @@ test("DAIV and Friday are present as review-required providers, not trusted prov
     assert.equal(provider.status, "verification_required");
     assert.ok(provider.runtime_capabilities.includes("code-agent-execution"));
   }
+  assert.equal(providers.find(item => item.id === "friday").runtime_class, "persistent_control");
 });
 
 test("new runtime candidates cannot be selected without signed readiness evidence", () => {
