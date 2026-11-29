@@ -84,7 +84,7 @@ test("upstream integrations are recorded with explicit non-installation policies
     assert.equal(plugin.reuse, "on_demand");
   }
   assert.match(plugins.find(item => item.id === "daiv-coding-agent").policy, /does not run an agent|not installed/i);
-  assert.match(plugins.find(item => item.id === "friday-multi-agent-coding").policy, /not installed|not connected/i);
+  assert.match(plugins.find(item => item.id === "friday-multi-agent-coding").policy, /No MIDAD desktop host is connected/i);
   assert.match(plugins.find(item => item.id === "cli-anything-harness").policy, /do not install|no harness.*installed/i);
 });
 
