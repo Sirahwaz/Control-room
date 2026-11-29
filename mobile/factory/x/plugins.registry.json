@@ -229,6 +229,68 @@
         "provider_smoke"
       ],
       "policy": "Integration descriptor only. Nanobot is not installed, hosted or connected by this entry. Requires a pinned release, Python 3.11 or newer, a private host, server-side adapter, access allowlists and proven sandbox/auth tests. Not an Android app or model provider. No live financial actions."
+    },
+    {
+      "id": "daiv-coding-agent",
+      "version": "upstream-reviewed-2026-11-30",
+      "type": "external_runtime_candidate",
+      "capabilities": [
+        "code-agent-execution",
+        "agent-orchestration",
+        "self-hosted-agent-runtime"
+      ],
+      "reuse": "on_demand",
+      "tests": [
+        "pinned_release",
+        "docker_compose_preflight",
+        "github_webhook_scope",
+        "jobs_api_or_mcp_contract",
+        "sandbox_isolation",
+        "network_egress_allowlist",
+        "server_secret_boundary",
+        "human_approval_gate"
+      ],
+      "upstream": "https://github.com/srtab/daiv",
+      "policy": "Integration descriptor only. DAIV is not installed or connected. Requires an approved private host, isolated sandbox, restricted egress, server-side model credentials, least-privilege GitHub/GitLab access, signed runtime evidence and an atomic MIDAD lease before dispatch. No merge, production deploy or financial action."
+    },
+    {
+      "id": "friday-multi-agent-coding",
+      "version": "upstream-reviewed-2026-11-30",
+      "type": "local_runtime_candidate",
+      "capabilities": [
+        "agent-orchestration",
+        "code-agent-execution"
+      ],
+      "reuse": "on_demand",
+      "tests": [
+        "supported_host_preflight",
+        "existing_cli_auth_check",
+        "loopback_scope",
+        "git_worktree_isolation",
+        "cross_agent_review",
+        "diff_review_gate"
+      ],
+      "upstream": "https://github.com/splashxmoon/friday",
+      "policy": "Integration descriptor only. Friday is not installed or connected. It is a local workstation orchestrator requiring a supported desktop OS and existing authenticated coding CLIs; its loopback-only control surface is not exposed to the public network or Android client."
+    },
+    {
+      "id": "cli-anything-harness",
+      "version": "upstream-reviewed-2026-11-30",
+      "type": "external_cli_adapter_candidate",
+      "capabilities": [
+        "agent-cli-adapters"
+      ],
+      "reuse": "on_demand",
+      "tests": [
+        "upstream_commit_pin",
+        "license_review",
+        "dependency_and_sbom_scan",
+        "target_software_allowlist",
+        "sandbox_command_policy",
+        "structured_output_validation"
+      ],
+      "upstream": "https://github.com/HKUDS/CLI-Anything",
+      "policy": "Adapter-catalog candidate only. No CLI harness is installed. Review each generated/community harness, target-software license, package provenance, commands and file/network permissions before enabling; never grant arbitrary shell or unrestricted filesystem access."
     }
   ]
 }
