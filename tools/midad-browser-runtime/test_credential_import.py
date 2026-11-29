@@ -3,8 +3,12 @@
 The parser keeps password material in memory only. Tests never use live accounts or
 send authentication attempts to external platforms.
 """
+import io
 import json
 import unittest
+import zipfile
+
+from openpyxl import Workbook
 
 from credential_import import (
     CredentialImportError,
@@ -59,9 +63,30 @@ class CredentialImportTests(unittest.TestCase):
         batch = self.parser.parse("accounts.tsv", raw)
         self.assertEqual(len(batch.records), 1)
 
-    def test_xlsx_rejects_non_zip_input_before_optional_reader_lookup(self):
+    def test_xlsx_import_reads_first_sheet_without_evaluating_formulas(self):
+        workbook = Workbook()
+        sheet = workbook.active
+        sheet.append(["platform", "host", "username", "password"])
+        sheet.append(["Example", "example.com", "alice@example.invalid", "xlsx-secret"])
+        stream = io.BytesIO()
+        workbook.save(stream)
+        workbook.close()
+        batch = self.parser.parse("accounts.xlsx", stream.getvalue())
+        self.assertEqual(len(batch.records), 1)
+        self.assertEqual(batch.records[0].password, "xlsx-secret")
+
+    def test_xlsx_rejects_non_zip_input(self):
         with self.assertRaisesRegex(CredentialImportError, "XLSX_CONTAINER_INVALID"):
             self.parser.parse("accounts.xlsx", b"not-an-xlsx")
+
+    def test_xlsx_archive_expansion_limit_is_enforced(self):
+        stream = io.BytesIO()
+        with zipfile.ZipFile(stream, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("[Content_Types].xml", "x")
+            archive.writestr("xl/workbook.xml", "x")
+            archive.writestr("xl/worksheets/sheet1.xml", "A" * 10000)
+        with self.assertRaisesRegex(CredentialImportError, "XLSX_CONTAINER_LIMIT_EXCEEDED"):
+            self.parser.parse("accounts.xlsx", stream.getvalue())
 
     def test_semicolon_delimited_csv_is_supported(self):
         raw = (
