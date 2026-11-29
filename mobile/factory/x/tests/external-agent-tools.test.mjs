@@ -32,7 +32,15 @@ test("DAIV and Friday are present as review-required providers, not trusted prov
     assert.equal(provider.status, "verification_required");
     assert.ok(provider.runtime_capabilities.includes("code-agent-execution"));
   }
-  assert.equal(providers.find(item => item.id === "friday").runtime_class, "persistent_control");
+  const friday = providers.find(item => item.id === "friday");
+  assert.equal(friday.runtime_class, "persistent_control");
+  assert.equal(friday.upstream_repo, "https://github.com/splashxmoon/friday-code");
+  assert.equal(friday.runtime_requirements.node, ">=22");
+
+  const daiv = providers.find(item => item.id === "daiv");
+  assert.equal(daiv.version, "3.0.0");
+  assert.equal(daiv.runtime_requirements.container_python, ">=3.14,<3.15");
+  assert.equal(daiv.runtime_requirements.daiv_sandbox, ">=0.6.0");
 });
 
 test("new runtime candidates cannot be selected without signed readiness evidence", () => {
@@ -76,4 +84,21 @@ test("upstream integrations are recorded with explicit non-installation policies
     assert.equal(plugin.reuse, "on_demand");
     assert.match(plugin.policy, /not installed|no CLI harness is installed/i);
   }
+});
+
+test("CLI-Hub manager package is pinned with independently recorded provenance", () => {
+  const plugin = plugins.find(item => item.id === "cli-anything-harness");
+  assert.equal(plugin.package.name, "cli-anything-hub");
+  assert.equal(plugin.package.version, "0.4.1");
+  assert.equal(plugin.package.wheel_sha256, "95c46b6121c4b784fdf71f5524003b0fa063291397d6b2614995215138b2534b");
+  assert.equal(plugin.license, "Apache-2.0 (CLI-Anything repository); MIT (published cli-anything-hub 0.4.1 metadata)");
+});
+
+test("qualification workflow is read-only and excludes sandbox or real credentials", () => {
+  const workflow = readFileSync(path.join(root, ".github/workflows/external-agent-tools-preflight.yml"), "utf8");
+  assert.match(workflow, /permissions:\s*\n\s+contents:\s*read/);
+  assert.match(workflow, /daiv-sandbox/i);
+  assert.match(workflow, /401/);
+  assert.match(workflow, /CLI_HUB_NO_ANALYTICS=1/);
+  assert.doesNotMatch(workflow, /MIDAD_ANDROID_KEYSTORE|CODEBASE_GITHUB_PRIVATE_KEY|OPENROUTER_API_KEY=sk-[A-Za-z0-9]{20,}/);
 });
