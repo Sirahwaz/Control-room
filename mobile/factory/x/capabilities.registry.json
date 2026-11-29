@@ -289,7 +289,11 @@
         "agents",
         "parallelism",
         "routing",
-        "retry"
+        "retry",
+        "shared-task-board",
+        "agent-messaging",
+        "git-worktrees",
+        "cross-agent-review"
       ],
       "default_reuse": true
     },
@@ -549,6 +553,34 @@
         "ephemeral-runner"
       ],
       "default_reuse": true
+    },
+    {
+      "id": "code-agent-execution",
+      "category": "ai",
+      "criticality": "high",
+      "tags": [
+        "coding-agent",
+        "code-generation",
+        "code-review",
+        "ci-repair",
+        "github-issues",
+        "pull-requests",
+        "sandboxed-code-execution"
+      ],
+      "default_reuse": false
+    },
+    {
+      "id": "agent-cli-adapters",
+      "category": "developer_tooling",
+      "criticality": "medium",
+      "tags": [
+        "cli-automation",
+        "software-cli",
+        "agent-native-cli",
+        "tool-adapters",
+        "cli-hub"
+      ],
+      "default_reuse": false
     }
   ]
 }
