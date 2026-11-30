@@ -53,4 +53,5 @@ test("Android preparation pins GeckoView, configures Mozilla Maven, and keeps AP
   assert.match(prepare, /minSdkVersion/);
   assert.match(prepare, /compileSdkVersion/);
   assert.match(prepare, /GeckoBrowserActivity/);
+  assert.match(prepare, /".BrowserActivity", ".GeckoBrowserActivity"/);
 });
