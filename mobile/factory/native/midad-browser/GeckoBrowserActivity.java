@@ -77,7 +77,8 @@ public final class GeckoBrowserActivity extends Activity {
                     GeckoSession.NavigationDelegate.LoadRequest request
                 ) {
                     String scheme = Uri.parse(request.uri).getScheme();
-                    if ("https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme)) {
+                    if ("https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme)
+                        || "moz-extension".equalsIgnoreCase(scheme)) {
                         return null;
                     }
                     status.setText("BLOCKED · unsupported navigation scheme");
