@@ -142,6 +142,17 @@ public final class BrowserActivity extends Activity {
             @Override public JSONObject authenticateBrowserRun(String suppliedKey) {
                 return authenticateBrowserRunWithKey(suppliedKey);
             }
+            @Override public boolean openGeckoExtensionManager() {
+                try {
+                    Intent intent = new Intent(BrowserActivity.this, GeckoBrowserActivity.class);
+                    intent.putExtra("midad.browser.gecko.initial_url", "https://addons.mozilla.org/");
+                    startActivity(intent);
+                    return true;
+                } catch (RuntimeException error) {
+                    android.util.Log.w("MIDAD_BROWSER", "GECKOVIEW_MANAGER_LAUNCH_FAILED", error);
+                    return false;
+                }
+            }
         });
         restoreTabs();
         handleIncomingIntent(getIntent());

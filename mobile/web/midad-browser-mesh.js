@@ -703,6 +703,24 @@
     if (!engine || !store || !output) return;
     try {
       const registry = await import("./extension-center-registry.mjs");
+      const nativeBridgeModule = await import("./native-agent-bridge.mjs");
+      const openNativeManager = $("#openGeckoExtensionManager");
+      openNativeManager?.addEventListener("click", async () => {
+        const action = registry.resolveExtensionAction("open_geckoview_manager", store.value);
+        if (!action.ok || engine.value !== "android_geckoview") {
+          output.textContent = "BLOCKED · اختر Firefox Add-ons وAndroid GeckoView أولاً.";
+          return;
+        }
+        try {
+          const bridge = nativeBridgeModule.createNativeAgentBridge();
+          try {
+            await bridge.request({ type: "openGeckoExtensionManager" });
+            output.textContent = "AVAILABLE · تم فتح مدير إضافات Firefox الأصلي. راجع مصدر XPI والصلاحيات قبل الموافقة.";
+          } finally { bridge.close(); }
+        } catch (error) {
+          output.textContent = "BLOCKED · تعذر فتح محرك GeckoView: " + String(error?.code || error?.message || "native_bridge_unavailable");
+        }
+      });
       const render = () => {
         const result = registry.resolveExtensionCompatibility({
           storeId: store.value,
