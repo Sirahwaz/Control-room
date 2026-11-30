@@ -119,7 +119,7 @@ test('compares branches and returns bounded text-only file patches', async () =>
     base_commit: { sha: 'b'.repeat(40) },
     merge_base_commit: { sha: 'b'.repeat(40) },
     commits: [{ sha: 'c'.repeat(40), commit: { message: 'Add feature', author: { name: 'Sam' } }, html_url: 'https://github.com/Sirahwaz/Control-room/commit/' + 'c'.repeat(40) }],
-    files: [{ filename: 'src/feature.mjs', status: 'modified', additions: 4, deletions: 1, patch: '@@ -1 +1 @@\\n-old\\n+new', blob_url: 'https://github.com/Sirahwaz/Control-room/blob/' + 'c'.repeat(40) + '/src/feature.mjs' }]
+    files: [{ filename: 'src/feature.mjs', status: 'modified', additions: 4, deletions: 1, patch: '@@ -1 +1 @@\n-old\n+new', blob_url: 'https://github.com/Sirahwaz/Control-room/blob/' + 'c'.repeat(40) + '/src/feature.mjs' }]
   }));
   const result = await api.compareBranches('Sirahwaz/Control-room', 'main', 'feature/test');
   assert.equal(result.status, 'ahead');
