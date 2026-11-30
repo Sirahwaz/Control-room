@@ -14,6 +14,8 @@ BRIDGE_SRC = Path(__file__).with_name("BrowserAgentBridge.java")
 BRIDGE_DST = ANDROID / "app/src/main/java/ai/midad/browser/BrowserAgentBridge.java"
 GECKO_SRC = Path(__file__).with_name("GeckoBrowserActivity.java")
 GECKO_DST = ANDROID / "app/src/main/java/ai/midad/browser/GeckoBrowserActivity.java"
+GECKO_SMOKE_SRC = Path(__file__).with_name("gecko-smoke.html")
+GECKO_SMOKE_DST = ANDROID / "app/src/main/assets/gecko-smoke.html"
 MANIFEST = ANDROID / "app/src/main/AndroidManifest.xml"
 APP_GRADLE = ANDROID / "app/build.gradle"
 WEBKIT_DEPENDENCY = 'implementation "androidx.webkit:webkit:1.18.0"'
@@ -24,7 +26,7 @@ ANDROID_NS = "http://schemas.android.com/apk/res/android"
 ET.register_namespace("android", ANDROID_NS)
 A = f"{{{ANDROID_NS}}}"
 
-if not JAVA_SRC.is_file() or not BRIDGE_SRC.is_file() or not GECKO_SRC.is_file() or not MANIFEST.is_file():
+if not JAVA_SRC.is_file() or not BRIDGE_SRC.is_file() or not GECKO_SRC.is_file() or not GECKO_SMOKE_SRC.is_file() or not MANIFEST.is_file():
     raise SystemExit("browser_android_sources_missing")
 if not APP_GRADLE.is_file():
     raise SystemExit("android_app_gradle_missing")
@@ -126,6 +128,8 @@ JAVA_DST.parent.mkdir(parents=True, exist_ok=True)
 shutil.copy2(JAVA_SRC, JAVA_DST)
 shutil.copy2(BRIDGE_SRC, BRIDGE_DST)
 shutil.copy2(GECKO_SRC, GECKO_DST)
+GECKO_SMOKE_DST.parent.mkdir(parents=True, exist_ok=True)
+shutil.copy2(GECKO_SMOKE_SRC, GECKO_SMOKE_DST)
 
 tree = ET.parse(MANIFEST)
 root = tree.getroot()
