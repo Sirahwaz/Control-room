@@ -1,0 +1,54 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+
+test("GeckoView is a separate native engine and does not replace the WebView activity", () => {
+  const activity = read("../mobile/factory/native/midad-browser/GeckoBrowserActivity.java");
+  const browser = read("../mobile/factory/native/midad-browser/BrowserActivity.java");
+  assert.match(activity, /extends Activity/);
+  assert.match(activity, /org\\.mozilla\\.geckoview\\.GeckoView/);
+  assert.match(activity, /GeckoRuntime\\.create/);
+  assert.match(browser, /GeckoBrowserActivity/);
+  assert.match(browser, /فتح محرك Firefox/);
+});
+
+test("Firefox add-on installation is restricted to HTTPS AMO package URLs", () => {
+  const activity = read("../mobile/factory/native/midad-browser/GeckoBrowserActivity.java");
+  assert.match(activity, /addons\\.mozilla\\.org/);
+  assert.match(activity, /https/);
+  assert.match(activity, /firefox\\/downloads\\//);
+  assert.match(activity, /INSTALLATION_METHOD_MANAGER/);
+  assert.match(activity, /controller\\.install/);
+});
+
+test("GeckoView install and permission changes require an explicit human prompt", () => {
+  const activity = read("../mobile/factory/native/midad-browser/GeckoBrowserActivity.java");
+  assert.match(activity, /setPromptDelegate/);
+  assert.match(activity, /onInstallPromptRequest/);
+  assert.match(activity, /PermissionPromptResponse/);
+  assert.match(activity, /setPositiveButton/);
+  assert.match(activity, /setNegativeButton/);
+  assert.match(activity, /onOptionalPrompt/);
+  assert.match(activity, /onUpdatePrompt/);
+});
+
+test("GeckoView navigation blocks non-web schemes and leaves TLS validation to Gecko", () => {
+  const activity = read("../mobile/factory/native/midad-browser/GeckoBrowserActivity.java");
+  assert.match(activity, /onLoadRequest/);
+  assert.match(activity, /AllowOrDeny\\.DENY/);
+  assert.match(activity, /https/);
+  assert.match(activity, /http/);
+  assert.doesNotMatch(activity, /proceed\\(\\)/);
+});
+
+test("Android preparation pins GeckoView, configures Mozilla Maven, and keeps API floor explicit", () => {
+  const prepare = read("../mobile/factory/native/midad-browser/prepare_android.py");
+  assert.match(prepare, /maven\\.mozilla\\.org\\/maven2/);
+  assert.match(prepare, /geckoview-stable/);
+  assert.match(prepare, /163\\.0\\.20261129091950/);
+  assert.match(prepare, /minSdkVersion/);
+  assert.match(prepare, /compileSdkVersion/);
+  assert.match(prepare, /GeckoBrowserActivity/);
+});
