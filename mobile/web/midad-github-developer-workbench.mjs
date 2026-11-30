@@ -121,6 +121,31 @@ export function createGitHubWorkbench(fetchImpl = globalThis.fetch) {
     };
   }
 
+  async function listWorkflowRunArtifacts(input, runId) {
+    const { owner, repo } = normalizeRepository(input);
+    if (!Number.isSafeInteger(runId) || runId < 1) throw new Error('GITHUB_RUN_ID_INVALID');
+    const data = await request('/repos/' + encodeURIComponent(owner) + '/' + encodeURIComponent(repo) +
+      '/actions/runs/' + runId + '/artifacts?per_page=50');
+    if (!data || !Array.isArray(data.artifacts)) throw new Error('GITHUB_API_RESPONSE_INVALID');
+    const items = data.artifacts.slice(0, 50).map(artifact => {
+      const id = Number(artifact.id);
+      const url = Number.isSafeInteger(id) && id > 0
+        ? safeGitHubUrl('https://github.com/' + owner + '/' + repo + '/actions/runs/' + runId + '/artifacts/' + id,
+            '/' + owner + '/' + repo + '/actions/runs/' + runId + '/artifacts/' + id)
+        : null;
+      return {
+        id,
+        name: String(artifact.name || 'Unnamed artifact').slice(0, 180),
+        size_in_bytes: Number.isSafeInteger(artifact.size_in_bytes) && artifact.size_in_bytes >= 0 ? artifact.size_in_bytes : 0,
+        expired: artifact.expired === true,
+        created_at: artifact.created_at || null,
+        expires_at: artifact.expires_at || null,
+        url,
+      };
+    }).filter(item => Number.isSafeInteger(item.id) && item.id > 0 && item.url && !item.expired);
+    return { total_count: Number.isSafeInteger(data.total_count) ? data.total_count : items.length, items };
+  }
+
   async function listWorkflowRunJobs(input, runId) {
     const { owner, repo } = normalizeRepository(input);
     if (!Number.isSafeInteger(runId) || runId < 1) throw new Error('GITHUB_RUN_ID_INVALID');
@@ -244,5 +269,5 @@ export function createGitHubWorkbench(fetchImpl = globalThis.fetch) {
     return { repository, branch: selected, entries, truncated: data.truncated === true || data.tree.length > TREE_LIMIT };
   }
 
-  return { getRepository, listBranches, listPullRequests, listWorkflowRuns, listWorkflowRunJobs, listCommits, compareBranches, getRepositoryTree, getFileContent };
+  return { getRepository, listBranches, listPullRequests, listWorkflowRuns, listWorkflowRunJobs, listWorkflowRunArtifacts, listCommits, compareBranches, getRepositoryTree, getFileContent };
 }
