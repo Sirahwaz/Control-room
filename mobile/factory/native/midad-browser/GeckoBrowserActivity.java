@@ -32,6 +32,8 @@ public final class GeckoBrowserActivity extends Activity {
     private static final String DEFAULT_HOME = "https://www.mozilla.org/";
     private static final String AMO_HOME = "https://addons.mozilla.org/";
     private static final String EXTRA_URL = "midad.browser.gecko.initial_url";
+    private static final String EXTRA_SMOKE = "midad.browser.gecko.smoke";
+    private static final String GECKO_SMOKE_URI = "resource://android/assets/gecko-smoke.html";
 
     private static GeckoRuntime sharedRuntime;
 
@@ -42,6 +44,7 @@ public final class GeckoBrowserActivity extends Activity {
     private TextView status;
     private boolean canGoBack;
     private boolean canGoForward;
+    private boolean smokeMode;
 
     private static synchronized GeckoRuntime getSharedRuntime(Context context) {
         if (sharedRuntime == null) {
@@ -76,9 +79,15 @@ public final class GeckoBrowserActivity extends Activity {
                     GeckoSession source,
                     GeckoSession.NavigationDelegate.LoadRequest request
                 ) {
-                    String scheme = Uri.parse(request.uri).getScheme();
+                    Uri requested = Uri.parse(request.uri);
+                    String scheme = requested.getScheme();
                     if ("https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme)
                         || "moz-extension".equalsIgnoreCase(scheme)) {
+                        return null;
+                    }
+                    if ("resource".equalsIgnoreCase(scheme)
+                        && "android".equalsIgnoreCase(requested.getHost())
+                        && "/assets/gecko-smoke.html".equals(requested.getPath())) {
                         return null;
                     }
                     status.setText("BLOCKED · unsupported navigation scheme");
@@ -112,11 +121,16 @@ public final class GeckoBrowserActivity extends Activity {
             session.setProgressDelegate(new GeckoSession.ProgressDelegate() {
                 @Override
                 public void onPageStop(GeckoSession source, boolean success) {
-                    String host = Uri.parse(address.getText().toString()).getHost();
+                    Uri current = Uri.parse(address.getText().toString());
+                    String marker = current.getHost() == null ? "unknown" : current.getHost();
+                    if ("resource".equalsIgnoreCase(current.getScheme())) {
+                        marker = "android" + current.getPath();
+                    }
                     if (success) {
-                        android.util.Log.i("MIDAD_BROWSER", "GECKOVIEW_PAGE_LOADED:" + (host == null ? "unknown" : host));
+                        android.util.Log.i("MIDAD_BROWSER", "GECKOVIEW_PAGE_LOADED:" + marker);
+                        if (smokeMode && GECKO_SMOKE_URI.equals(current.toString())) finish();
                     } else {
-                        android.util.Log.e("MIDAD_BROWSER", "GECKOVIEW_PAGE_FAILED:" + (host == null ? "unknown" : host));
+                        android.util.Log.e("MIDAD_BROWSER", "GECKOVIEW_PAGE_FAILED:" + marker);
                     }
                 }
             });
@@ -129,8 +143,14 @@ public final class GeckoBrowserActivity extends Activity {
             return;
         }
 
-        String initial = getIntent() == null ? null : getIntent().getStringExtra(EXTRA_URL);
-        loadAddress(initial == null || initial.trim().isEmpty() ? DEFAULT_HOME : initial);
+        smokeMode = getIntent() != null && getIntent().getBooleanExtra(EXTRA_SMOKE, false);
+        if (smokeMode) {
+            status.setText("GECKOVIEW · OFFLINE FIXTURE");
+            session.loadUri(GECKO_SMOKE_URI);
+        } else {
+            String initial = getIntent() == null ? null : getIntent().getStringExtra(EXTRA_URL);
+            loadAddress(initial == null || initial.trim().isEmpty() ? DEFAULT_HOME : initial);
+        }
     }
 
     private void buildUi() {
