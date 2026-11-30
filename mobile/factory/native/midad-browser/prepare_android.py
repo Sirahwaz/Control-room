@@ -12,14 +12,19 @@ JAVA_SRC = Path(__file__).with_name("BrowserActivity.java")
 JAVA_DST = ANDROID / "app/src/main/java/ai/midad/browser/BrowserActivity.java"
 BRIDGE_SRC = Path(__file__).with_name("BrowserAgentBridge.java")
 BRIDGE_DST = ANDROID / "app/src/main/java/ai/midad/browser/BrowserAgentBridge.java"
+GECKO_SRC = Path(__file__).with_name("GeckoBrowserActivity.java")
+GECKO_DST = ANDROID / "app/src/main/java/ai/midad/browser/GeckoBrowserActivity.java"
 MANIFEST = ANDROID / "app/src/main/AndroidManifest.xml"
 APP_GRADLE = ANDROID / "app/build.gradle"
 WEBKIT_DEPENDENCY = 'implementation "androidx.webkit:webkit:1.18.0"'
+GECKOVIEW_VERSION = "163.0.20261129091950"
+GECKOVIEW_DEPENDENCY = f'implementation "org.mozilla.geckoview:geckoview-stable:{GECKOVIEW_VERSION}"'
+MOZILLA_MAVEN_URL = "https://maven.mozilla.org/maven2/"
 ANDROID_NS = "http://schemas.android.com/apk/res/android"
 ET.register_namespace("android", ANDROID_NS)
 A = f"{{{ANDROID_NS}}}"
 
-if not JAVA_SRC.is_file() or not BRIDGE_SRC.is_file() or not MANIFEST.is_file():
+if not JAVA_SRC.is_file() or not BRIDGE_SRC.is_file() or not GECKO_SRC.is_file() or not MANIFEST.is_file():
     raise SystemExit("browser_android_sources_missing")
 if not APP_GRADLE.is_file():
     raise SystemExit("android_app_gradle_missing")
@@ -36,6 +41,49 @@ if not re.search(r"androidx\.webkit:webkit:", gradle_text):
     APP_GRADLE.write_text(gradle_text, encoding="utf-8")
 if not re.search(r"androidx\.webkit:webkit:", gradle_text):
     raise SystemExit("androidx_webkit_dependency_not_configured")
+
+# GeckoView is a separate Firefox engine. Keep the existing WebView implementation
+# intact, but make the browser product explicitly API 26+ and compile against SDK 36.
+SETTINGS_GRADLE = ANDROID / "settings.gradle"
+VARIABLES_GRADLE = ANDROID / "variables.gradle"
+if not SETTINGS_GRADLE.is_file() or not VARIABLES_GRADLE.is_file():
+    raise SystemExit("android_gradle_settings_or_variables_missing")
+
+settings_text = SETTINGS_GRADLE.read_text(encoding="utf-8")
+if MOZILLA_MAVEN_URL not in settings_text:
+    repositories_block = re.search(
+        r"(?s)(dependencyResolutionManagement\s*\{.*?repositories\s*\{)",
+        settings_text,
+    )
+    if repositories_block is None:
+        raise SystemExit("dependency_resolution_repositories_block_missing")
+    insert_at = repositories_block.end()
+    settings_text = (
+        settings_text[:insert_at]
+        + '\n        maven { url "https://maven.mozilla.org/maven2/" }'
+        + settings_text[insert_at:]
+    )
+    SETTINGS_GRADLE.write_text(settings_text, encoding="utf-8")
+
+variables_text = VARIABLES_GRADLE.read_text(encoding="utf-8")
+for variable, value in (("minSdkVersion", 26), ("compileSdkVersion", 36)):
+    pattern = re.compile(r"(?m)^(\s*" + variable + r"\s*=\s*)\d+")
+    if not pattern.search(variables_text):
+        raise SystemExit("android_" + variable + "_not_configured")
+    variables_text = pattern.sub(lambda match: match.group(1) + str(value), variables_text, count=1)
+VARIABLES_GRADLE.write_text(variables_text, encoding="utf-8")
+
+if not re.search(r"org\.mozilla\.geckoview:geckoview-stable:", gradle_text):
+    dependency_block = re.search(r"(?m)^\s*dependencies\s*\{", gradle_text)
+    if dependency_block is None:
+        raise SystemExit("android_app_dependencies_block_missing")
+    gradle_text = (
+        gradle_text[:dependency_block.end()] + "\n    "
+        + GECKOVIEW_DEPENDENCY + gradle_text[dependency_block.end():]
+    )
+    APP_GRADLE.write_text(gradle_text, encoding="utf-8")
+if GECKOVIEW_DEPENDENCY not in gradle_text:
+    raise SystemExit("geckoview_dependency_not_configured")
 
 # GitHub-hosted runners can receive transient Maven Central 403/429 responses
 # that Gradle reports as missing artifacts. Keep google() and plugin portal
@@ -63,6 +111,7 @@ print(f"MIDAD_GRADLE_CENTRAL_MIRROR_READY files={mirror_files} entries={mirror_r
 JAVA_DST.parent.mkdir(parents=True, exist_ok=True)
 shutil.copy2(JAVA_SRC, JAVA_DST)
 shutil.copy2(BRIDGE_SRC, BRIDGE_DST)
+shutil.copy2(GECKO_SRC, GECKO_DST)
 
 tree = ET.parse(MANIFEST)
 root = tree.getroot()
@@ -91,6 +140,13 @@ for filt in list(main.findall("intent-filter")):
 for activity in list(app.findall("activity")):
     if activity.get(A + "name") == ".BrowserActivity":
         app.remove(activity)
+
+gecko = ET.SubElement(app, "activity", {
+    A + "name": ".GeckoBrowserActivity",
+    A + "label": "MIDAD Firefox Engine",
+    A + "exported": "false",
+    A + "configChanges": "orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode"
+})
 
 browser = ET.SubElement(app, "activity", {
     A + "name": ".BrowserActivity",
@@ -121,3 +177,4 @@ if "android.permission.INTERNET" not in permissions:
 tree.write(MANIFEST, encoding="utf-8", xml_declaration=True)
 print("MIDAD_BROWSER_ANDROID_MANIFEST_PATCHED")
 print("MIDAD_BROWSER_WEBVIEW_ASSET_LOADER_READY")
+print(f"MIDAD_GECKOVIEW_READY version={GECKOVIEW_VERSION} min_sdk=26 compile_sdk=36")
