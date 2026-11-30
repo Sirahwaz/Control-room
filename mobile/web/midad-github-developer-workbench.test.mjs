@@ -98,3 +98,42 @@ test('rejects text previews containing non-text control bytes', async () => {
   const api = createGitHubWorkbench(async () => response({ type: 'file', encoding: 'base64', size: 4, content: encoded }));
   await assert.rejects(() => api.getFileContent('owner/repo', 'opaque.dat', 'main'), { message: 'GITHUB_FILE_NOT_TEXT' });
 });
+
+test('lists bounded commit history with validated commit links and metadata', async () => {
+  const api = createGitHubWorkbench(async () => response([
+    { sha: 'a'.repeat(40), commit: { message: 'Fix runtime\\n\\nDetails', author: { name: 'Sam', date: '2026-11-30T00:00:00Z' } }, html_url: 'https://github.com/Sirahwaz/Control-room/commit/' + 'a'.repeat(40) },
+    { sha: 'not-a-sha', commit: { message: 'Bad entry' }, html_url: 'https://evil.example/commit' }
+  ]));
+  const commits = await api.listCommits('Sirahwaz/Control-room', 'main');
+  assert.equal(commits.length, 1);
+  assert.equal(commits[0].sha, 'a'.repeat(40));
+  assert.equal(commits[0].message, 'Fix runtime');
+  assert.equal(commits[0].author, 'Sam');
+});
+
+test('compares branches and returns bounded text-only file patches', async () => {
+  const api = createGitHubWorkbench(async () => response({
+    status: 'ahead', ahead_by: 2, behind_by: 0,
+    base_commit: { sha: 'b'.repeat(40) },
+    merge_base_commit: { sha: 'b'.repeat(40) },
+    commits: [{ sha: 'c'.repeat(40), commit: { message: 'Add feature', author: { name: 'Sam' } }, html_url: 'https://github.com/Sirahwaz/Control-room/commit/' + 'c'.repeat(40) }],
+    files: [{ filename: 'src/feature.mjs', status: 'modified', additions: 4, deletions: 1, patch: '@@ -1 +1 @@\\n-old\\n+new', blob_url: 'https://github.com/Sirahwaz/Control-room/blob/' + 'c'.repeat(40) + '/src/feature.mjs' }]
+  }));
+  const result = await api.compareBranches('Sirahwaz/Control-room', 'main', 'feature/test');
+  assert.equal(result.status, 'ahead');
+  assert.equal(result.ahead_by, 2);
+  assert.equal(result.files[0].filename, 'src/feature.mjs');
+  assert.match(result.files[0].patch, /\\+new/);
+});
+
+test('rejects invalid compare branch names before making a request', async () => {
+  let calls = 0;
+  const api = createGitHubWorkbench(async () => { calls++; return response({}); });
+  await assert.rejects(() => api.compareBranches('owner/repo', 'main', '../secret'), { message: 'GITHUB_BRANCH_INVALID' });
+  assert.equal(calls, 0);
+});
+
+test('rejects identical branches in compare requests', async () => {
+  const api = createGitHubWorkbench(async () => response({}));
+  await assert.rejects(() => api.compareBranches('owner/repo', 'main', 'main'), { message: 'GITHUB_COMPARE_BRANCHES_IDENTICAL' });
+});
