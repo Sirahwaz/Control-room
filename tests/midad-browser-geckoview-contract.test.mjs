@@ -20,7 +20,7 @@ test("Firefox add-on installation is restricted to HTTPS AMO package URLs", () =
   assert.match(activity, /https/);
   assert.match(activity, /firefox\\/downloads\\//);
   assert.match(activity, /INSTALLATION_METHOD_MANAGER/);
-  assert.match(activity, /controller\\.install/);
+  assert.match(activity, /extensions\\.install/);
 });
 
 test("GeckoView install and permission changes require an explicit human prompt", () => {
