@@ -374,7 +374,8 @@ public final class GeckoBrowserActivity extends Activity {
             metadata.signedState == WebExtension.SignedStateFlags.SIGNED
                 || metadata.signedState == WebExtension.SignedStateFlags.PRIVILEGED;
         return trustedSignature
-            && metadata.blocklistState == WebExtension.BlocklistStateFlags.NOT_BLOCKED;
+            && metadata.blocklistState == WebExtension.BlocklistStateFlags.NOT_BLOCKED
+            && metadata.disabledFlags == 0;
     }
 
     private String signatureLabel(int state) {
