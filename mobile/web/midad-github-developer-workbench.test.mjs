@@ -125,7 +125,7 @@ test('compares branches and returns bounded text-only file patches', async () =>
   assert.equal(result.status, 'ahead');
   assert.equal(result.ahead_by, 2);
   assert.equal(result.files[0].filename, 'src/feature.mjs');
-  assert.match(result.files[0].patch, /\\+new/);
+  assert.match(result.files[0].patch, /\+new/);
 });
 
 test('rejects invalid compare branch names before making a request', async () => {
