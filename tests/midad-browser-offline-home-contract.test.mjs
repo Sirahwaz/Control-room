@@ -88,3 +88,13 @@ test("offline smoke fails closed unless Wi-Fi and mobile data are disabled", () 
   assert.ok(smoke.includes('adb shell svc wifi disable >/dev/null 2>&1 || fail "offline-wifi"'));
   assert.ok(smoke.includes('adb shell svc data disable >/dev/null 2>&1 || fail "offline-data"'));
 });
+
+test("Android runtime smoke classifies emulator DNS outage as a network skip without weakening TLS failures", () => {
+  const smoke = read("mobile/factory/native/midad-browser/runtime-smoke.sh");
+  assert.match(smoke, /ONLINE_MAIN_FRAME_ERROR:example\.com:-2/);
+  assert.match(smoke, /MIDAD_BROWSER_EXTERNAL_NETWORK_CHECK_SKIPPED/);
+  assert.match(smoke, /MIDAD_BROWSER_ANDROID_SMOKE_PARTIAL_PASSED/);
+  assert.match(smoke, /MIDAD_BROWSER_ANDROID_SMOKE_PASSED/);
+  assert.match(smoke, /fail "online-load"/);
+  assert.match(smoke, /ONLINE_PAGE_LOADED:example\.com/);
+});
