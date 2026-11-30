@@ -394,6 +394,150 @@
     browserRunFeedback("أدخل مفتاح وصول MIDAD الموجود لديك ثم اضغط ربط الجلسة. لا حاجة إلى Telegram أو OTP.");
   }
 
+  function initGitHubWorkbench() {
+    const loadButton = $("#githubWorkbenchLoad");
+    const repoInput = $("#githubRepositoryInput");
+    const branchSelect = $("#githubBranchSelect");
+    const feedback = $("#githubWorkbenchFeedback");
+    if (!loadButton || !repoInput || !branchSelect || !feedback) return;
+    let api = null;
+    let loadedRepository = null;
+    const message = (value, error = false) => {
+      feedback.textContent = value;
+      feedback.classList.toggle("error", error);
+      $("#githubWorkbenchState").textContent = error ? "BLOCKED · READ-ONLY" : "READ-ONLY · PUBLIC API";
+    };
+    const clear = element => { while (element.firstChild) element.removeChild(element.firstChild); };
+    const node = (tag, className, value) => {
+      const element = document.createElement(tag);
+      if (className) element.className = className;
+      if (value !== undefined) element.textContent = value;
+      return element;
+    };
+    const safeDate = value => {
+      if (!value) return "Date unavailable";
+      const date = new Date(value);
+      return Number.isNaN(date.getTime()) ? "Date unavailable" : date.toLocaleString();
+    };
+    const safeLink = (url, label) => {
+      const link = node("a", "github-result-link", label);
+      try {
+        const parsed = new URL(url);
+        if (parsed.protocol !== "https:" || parsed.hostname !== "github.com") throw new Error("unsafe");
+        link.href = parsed.href;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+      } catch {
+        link.removeAttribute("href");
+        link.setAttribute("aria-disabled", "true");
+      }
+      return link;
+    };
+    const renderRepository = repository => {
+      const box = $("#githubRepositorySummary");
+      clear(box);
+      box.hidden = false;
+      box.append(node("b", "", repository.full_name),
+        node("p", "", repository.description || "No description provided."),
+        node("div", "github-repo-metrics", "★ " + repository.stars + "  ·  Forks " + repository.forks + "  ·  Open issues " + repository.open_issues),
+        safeLink(repository.url, "Open on GitHub ↗"));
+    };
+    const renderTree = result => {
+      const box = $("#githubFileTree");
+      clear(box);
+      $("#githubTreeCount").textContent = String(result.entries.length) + (result.truncated ? "+" : "");
+      if (!result.entries.length) box.append(node("p", "muted-note", "No files found for this branch."));
+      result.entries.forEach(entry => {
+        if (entry.type !== "blob") return;
+        const button = node("button", "github-file-item", "▤  " + entry.path);
+        button.type = "button";
+        button.addEventListener("click", () => previewFile(entry.path));
+        box.append(button);
+      });
+      if (result.truncated) box.append(node("p", "muted-note", "Tree truncated at 200 entries. Use GitHub for full navigation."));
+    };
+    const renderList = (containerId, items, countId, kind) => {
+      const box = $("#" + containerId);
+      clear(box);
+      $("#" + countId).textContent = String(items.length);
+      if (!items.length) box.append(node("p", "muted-note", "No " + kind + " found."));
+      items.forEach(item => {
+        const card = node("article", "github-result-card");
+        const title = kind === "pull requests" ? "#" + item.number + " · " + item.title : item.title;
+        const status = kind === "pull requests" ? item.state.toUpperCase() :
+          String(item.status).toUpperCase() + (item.conclusion ? " · " + String(item.conclusion).toUpperCase() : "");
+        card.append(node("b", "", title), node("span", "github-result-state", status),
+          node("small", "", (item.branch || "branch unknown") + " · " + safeDate(item.updated_at || item.created_at)));
+        if (item.url) card.append(safeLink(item.url, kind === "pull requests" ? "Review PR ↗" : "View run ↗"));
+        box.append(card);
+      });
+    };
+    async function previewFile(path) {
+      try {
+        message("Loading source file: " + path);
+        const file = await api.getFileContent(loadedRepository, path, branchSelect.value);
+        $("#githubPreviewPath").textContent = file.path + " · " + file.size + " bytes";
+        $("#githubPreviewContent").textContent = file.content;
+        $("#githubFilePreview").hidden = false;
+        message("Source preview loaded. Content is untrusted data; no commands are executed.");
+      } catch (error) {
+        message(error.message === "GITHUB_FILE_TOO_LARGE" ? "الملف أكبر من حد المعاينة (512KB)." :
+          "تعذرت معاينة الملف: " + (error.message || "UNKNOWN_ERROR"), true);
+      }
+    }
+    async function load() {
+      if (loadButton.disabled) return;
+      loadButton.disabled = true;
+      $("#githubFilePreview").hidden = true;
+      message("Connecting to GitHub public API…");
+      try {
+        api ||= (await import("./midad-github-developer-workbench.mjs")).createGitHubWorkbench();
+        const repoName = repoInput.value.trim();
+        const repository = await api.getRepository(repoName);
+        loadedRepository = repository.full_name;
+        const selectedBranch = branchSelect.value || repository.default_branch;
+        const [branches, prs, runs, tree] = await Promise.all([
+          api.listBranches(repoName),
+          api.listPullRequests(repoName),
+          api.listWorkflowRuns(repoName),
+          api.getRepositoryTree(repoName, selectedBranch)
+        ]);
+        renderRepository(repository);
+        clear(branchSelect);
+        branches.forEach(item => {
+          const option = node("option", "", item.name);
+          option.value = item.name;
+          branchSelect.append(option);
+        });
+        if (!branches.some(item => item.name === repository.default_branch)) {
+          const option = node("option", "", repository.default_branch);
+          option.value = repository.default_branch;
+          branchSelect.prepend(option);
+        }
+        branchSelect.value = branches.some(item => item.name === selectedBranch) ? selectedBranch : repository.default_branch;
+        const finalTree = tree.branch === branchSelect.value ? tree : await api.getRepositoryTree(repoName, branchSelect.value);
+        renderTree(finalTree);
+        renderList("githubPullRequests", prs, "githubPrCount", "pull requests");
+        renderList("githubWorkflowRuns", runs.items, "githubRunCount", "workflow runs");
+        message("VERIFIED · Public repository data loaded (read-only).");
+      } catch (error) {
+        const messages = {
+          GITHUB_REPOSITORY_INVALID: "صيغة المستودع غير صحيحة. استخدم owner/repo.",
+          GITHUB_REPOSITORY_UNAVAILABLE: "المستودع غير متاح للعامة أو غير موجود.",
+          GITHUB_PRIVATE_REPOSITORY_UNSUPPORTED: "هذا المسار يدعم المستودعات العامة فقط حالياً.",
+          GITHUB_API_RATE_LIMITED: "GitHub API rate limit reached. انتظر إعادة ضبط الحصة.",
+          GITHUB_NETWORK_UNAVAILABLE: "تعذر الاتصال بـ GitHub. تحقق من الإنترنت."
+        };
+        message(messages[error.message] || "تعذر تحميل بيانات GitHub: " + (error.message || "UNKNOWN_ERROR"), true);
+      } finally {
+        loadButton.disabled = false;
+      }
+    }
+    loadButton.addEventListener("click", load);
+    branchSelect.addEventListener("change", () => { if (loadedRepository) load(); });
+    $("#githubPreviewClose").addEventListener("click", () => { $("#githubFilePreview").hidden = true; });
+  }
+
   function bindEvents() {
     document.querySelectorAll(".tab").forEach(button => button.addEventListener("click", () => selectTab(button.dataset.tab)));
     $("#themeSelect").addEventListener("change", event => { settings.theme = event.target.value; applySettings(); });
@@ -469,6 +613,7 @@
     bindEvents();
     initBrowserRun();
     initExtensionCenter();
+    initGitHubWorkbench();
     updateInternetStatus();
     selectTab("mesh");
   }
