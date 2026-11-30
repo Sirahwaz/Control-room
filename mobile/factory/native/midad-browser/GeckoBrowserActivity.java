@@ -387,9 +387,9 @@ public final class GeckoBrowserActivity extends Activity {
     }
 
     private String safeError(Throwable error) {
-        if (error == null || error.getMessage() == null) return "unknown";
-        String message = error.getMessage().replaceAll("[\\r\\n\\t]", " ");
-        return message.length() > 120 ? message.substring(0, 120) : message;
+        if (error == null) return "unknown";
+        String type = error.getClass().getSimpleName();
+        return type.isEmpty() ? "request_failed" : type;
     }
 
     private int dp(int value) {
