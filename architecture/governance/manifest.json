@@ -633,6 +633,17 @@
       ],
       "status": "experimental",
       "description": "Offline desktop session state machine and fail-closed admission gates; no VM provisioning or host execution."
+    },
+    {
+      "id": "clearcv-career-documents",
+      "repository": "control-room",
+      "domain": "employment-and-career-tools",
+      "kind": "external-open-source-tool-integration",
+      "paths": [
+        "tools/cv-builder/"
+      ],
+      "status": "experimental",
+      "description": "Registered ClearCV local-first CV workspace integration; upstream pinned by source descriptor; personal CV data must remain outside the public repository."
     }
   ],
   "dependencies": [
