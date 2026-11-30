@@ -58,3 +58,11 @@ test("unknown stores and engines fail closed", () => {
   assert.equal(resolveExtensionCompatibility({ storeId: "unknown", targetEngine: "chromium" }).state, "BLOCKED");
   assert.equal(resolveExtensionCompatibility({ storeId: "chrome-web-store", targetEngine: "unknown" }).state, "BLOCKED");
 });
+
+test("Firefox catalog handoff opens only the native GeckoView extension manager", () => {
+  assert.deepEqual(resolveExtensionAction("open_geckoview_manager", "firefox-addons"), {
+    ok: true, state: "AVAILABLE", action: "open_native_geckoview_extension_manager",
+  });
+  assert.equal(resolveExtensionAction("open_geckoview_manager", "chrome-web-store").state, "BLOCKED");
+  assert.equal(resolveExtensionAction("open_geckoview_manager", "unknown").state, "BLOCKED");
+});
