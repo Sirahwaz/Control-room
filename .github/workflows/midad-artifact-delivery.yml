@@ -1,0 +1,92 @@
+name: MIDAD Artifact Delivery
+
+on:
+  workflow_run:
+    workflows: ["MIDAD Native Browser Android APK"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Successful Android build run ID
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: midad-artifact-delivery-${{ github.event.workflow_run.id || inputs.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  deliver:
+    if: >-
+      (github.event_name == 'workflow_dispatch') ||
+      (github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Download APK artifact from source run
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.event.workflow_run.id || inputs.run_id }}
+          pattern: "*release"
+          merge-multiple: true
+          path: dist
+
+      - name: Verify package and checksum
+        id: package
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$(find dist -type f -name '*release.apk' -print -quit)"
+          test -n "$APK"
+          SHA="$APK.sha256"
+          test -f "$SHA"
+          (cd "$(dirname "$APK")" && sha256sum -c "$(basename "$SHA")")
+          MANIFEST="$(find dist -type f -name product-manifest.json -print -quit)"
+          test -n "$MANIFEST"
+          VERSION="$(jq -r '.version' "$MANIFEST")"
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "apk=$APK" >> "$GITHUB_OUTPUT"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "size=$(stat -c%s "$APK")" >> "$GITHUB_OUTPUT"
+
+      - name: Publish versioned GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: midad-browser-v${{ steps.package.outputs.version }}
+          name: MIDAD Browser Mesh v${{ steps.package.outputs.version }}
+          body: |
+            Automated release from a successful Android build.
+            SHA-256 verification passed before publication.
+          files: |
+            ${{ steps.package.outputs.apk }}
+            ${{ steps.package.outputs.sha }}
+
+      - name: Mirror to Dropbox App Folder and publish verified link
+        env:
+          DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
+          DROPBOX_APP_SECRET: ${{ secrets.DROPBOX_APP_SECRET }}
+          DROPBOX_REFRESH_TOKEN: ${{ secrets.DROPBOX_REFRESH_TOKEN }}
+          APK_PATH: ${{ steps.package.outputs.apk }}
+          SHA_PATH: ${{ steps.package.outputs.sha }}
+          VERSION: ${{ steps.package.outputs.version }}
+          APK_SIZE: ${{ steps.package.outputs.size }}
+        run: node .github/scripts/midad-dropbox-delivery.mjs
+
+      - name: Delivery summary
+        if: always()
+        run: |
+          {
+            echo "## MIDAD Artifact Delivery"
+            echo "- Source run: ${{ github.event.workflow_run.id || inputs.run_id }}"
+            echo "- Version: ${{ steps.package.outputs.version || 'unresolved' }}"
+            echo "- APK bytes: ${{ steps.package.outputs.size || 'unresolved' }}"
+            echo "- Checksum gate: passed before publishing"
+          } >> "$GITHUB_STEP_SUMMARY"

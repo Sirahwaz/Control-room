@@ -322,7 +322,8 @@
       "kind": "automation",
       "paths": [
         ".github/workflows/",
-        ".github/mncf/"
+        ".github/mncf/",
+        ".github/scripts/"
       ],
       "status": "active",
       "description": "Build, test, deployment, research and controlled automation workflows."
