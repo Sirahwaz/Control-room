@@ -53,62 +53,69 @@ public final class GeckoBrowserActivity extends Activity {
         super.onCreate(savedInstanceState);
         buildUi();
 
-        GeckoRuntime runtime = getSharedRuntime(this);
-        extensions = runtime.getWebExtensionController();
-        configureExtensionPrompts();
-
-        session = new GeckoSession();
-        session.setNavigationDelegate(new GeckoSession.NavigationDelegate() {
-            @Override
-            public GeckoResult<AllowOrDeny> onLoadRequest(
-                GeckoSession source,
-                GeckoSession.NavigationDelegate.LoadRequest request
-            ) {
-                String scheme = Uri.parse(request.uri).getScheme();
-                if ("https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme)) {
-                    return null;
+        try {
+            GeckoRuntime runtime = getSharedRuntime(this);
+            extensions = runtime.getWebExtensionController();
+            configureExtensionPrompts();
+    
+            session = new GeckoSession();
+            session.setNavigationDelegate(new GeckoSession.NavigationDelegate() {
+                @Override
+                public GeckoResult<AllowOrDeny> onLoadRequest(
+                    GeckoSession source,
+                    GeckoSession.NavigationDelegate.LoadRequest request
+                ) {
+                    String scheme = Uri.parse(request.uri).getScheme();
+                    if ("https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme)) {
+                        return null;
+                    }
+                    status.setText("BLOCKED · unsupported navigation scheme");
+                    return GeckoResult.fromValue(AllowOrDeny.DENY);
                 }
-                status.setText("BLOCKED · unsupported navigation scheme");
-                return GeckoResult.fromValue(AllowOrDeny.DENY);
-            }
-
-            @Override
-            public void onLocationChange(
-                GeckoSession source,
-                String url,
-                List<GeckoSession.PermissionDelegate.ContentPermission> permissions,
-                Boolean hasUserGesture
-            ) {
-                if (url != null) {
-                    address.setText(url);
-                    address.setSelection(address.getText().length());
-                    status.setText("GECKOVIEW · " + (url.startsWith("https://") ? "HTTPS" : "HTTP"));
+    
+                @Override
+                public void onLocationChange(
+                    GeckoSession source,
+                    String url,
+                    List<GeckoSession.PermissionDelegate.ContentPermission> permissions,
+                    Boolean hasUserGesture
+                ) {
+                    if (url != null) {
+                        address.setText(url);
+                        address.setSelection(address.getText().length());
+                        status.setText("GECKOVIEW · " + (url.startsWith("https://") ? "HTTPS" : "HTTP"));
+                    }
                 }
-            }
-
-            @Override
-            public void onCanGoBack(GeckoSession source, boolean value) {
-                canGoBack = value;
-            }
-
-            @Override
-            public void onCanGoForward(GeckoSession source, boolean value) {
-                canGoForward = value;
-            }
-        });
-        session.setProgressDelegate(new GeckoSession.ProgressDelegate() {
-            @Override
-            public void onPageStop(GeckoSession source, boolean success) {
-                String host = Uri.parse(address.getText().toString()).getHost();
-                if (success) {
-                    android.util.Log.i("MIDAD_BROWSER", "GECKOVIEW_PAGE_LOADED:" + (host == null ? "unknown" : host));
-                } else {
-                    android.util.Log.e("MIDAD_BROWSER", "GECKOVIEW_PAGE_FAILED:" + (host == null ? "unknown" : host));
+    
+                @Override
+                public void onCanGoBack(GeckoSession source, boolean value) {
+                    canGoBack = value;
                 }
-            }
-        });
-        session.open(runtime);
-        geckoView.setSession(session);
+    
+                @Override
+                public void onCanGoForward(GeckoSession source, boolean value) {
+                    canGoForward = value;
+                }
+            });
+            session.setProgressDelegate(new GeckoSession.ProgressDelegate() {
+                @Override
+                public void onPageStop(GeckoSession source, boolean success) {
+                    String host = Uri.parse(address.getText().toString()).getHost();
+                    if (success) {
+                        android.util.Log.i("MIDAD_BROWSER", "GECKOVIEW_PAGE_LOADED:" + (host == null ? "unknown" : host));
+                    } else {
+                        android.util.Log.e("MIDAD_BROWSER", "GECKOVIEW_PAGE_FAILED:" + (host == null ? "unknown" : host));
+                    }
+                }
+            });
+            session.open(runtime);
+            geckoView.setSession(session);
+        } catch (RuntimeException error) {
+            status.setText("FAILED · GeckoView engine unavailable");
+            Toast.makeText(this, "تعذر تشغيل محرك Firefox؛ ارجع إلى WebView. " + safeError(error), Toast.LENGTH_LONG).show();
+            finish();
+            return;
+        }
 
         String initial = getIntent() == null ? null : getIntent().getStringExtra(EXTRA_URL);
         loadAddress(initial == null || initial.trim().isEmpty() ? DEFAULT_HOME : initial);
