@@ -96,6 +96,17 @@ public final class GeckoBrowserActivity extends Activity {
                 canGoForward = value;
             }
         });
+        session.setProgressDelegate(new GeckoSession.ProgressDelegate() {
+            @Override
+            public void onPageStop(GeckoSession source, boolean success) {
+                String host = Uri.parse(address.getText().toString()).getHost();
+                if (success) {
+                    android.util.Log.i("MIDAD_BROWSER", "GECKOVIEW_PAGE_LOADED:" + (host == null ? "unknown" : host));
+                } else {
+                    android.util.Log.e("MIDAD_BROWSER", "GECKOVIEW_PAGE_FAILED:" + (host == null ? "unknown" : host));
+                }
+            }
+        });
         session.open(runtime);
         geckoView.setSession(session);
 
