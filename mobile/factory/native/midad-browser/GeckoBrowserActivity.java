@@ -51,6 +51,9 @@ public final class GeckoBrowserActivity extends Activity {
         if (sharedRuntime == null) {
             ContentBlocking.Settings contentBlocking = new ContentBlocking.Settings.Builder()
                 .safeBrowsing(ContentBlocking.SafeBrowsing.DEFAULT)
+                .antiTracking(ContentBlocking.AntiTracking.DEFAULT)
+                .cookieBehavior(ContentBlocking.CookieBehavior.ACCEPT_NON_TRACKERS)
+                .enhancedTrackingProtectionLevel(ContentBlocking.EtpLevel.DEFAULT)
                 .build();
             GeckoRuntimeSettings settings = new GeckoRuntimeSettings.Builder()
                 .contentBlocking(contentBlocking)
