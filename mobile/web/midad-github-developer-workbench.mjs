@@ -25,7 +25,7 @@ function safeGitHubUrl(value, expectedPath) {
   try {
     const url = new URL(value);
     const pathMatches = expectedPath.endsWith('/')
-      ? url.pathname.startsWith(expectedPath) && /^\\d+$/.test(url.pathname.slice(expectedPath.length))
+      ? url.pathname.startsWith(expectedPath) && /^\d+$/.test(url.pathname.slice(expectedPath.length))
       : url.pathname === expectedPath;
     return url.protocol === 'https:' && url.hostname === 'github.com' && pathMatches ? url.href : null;
   } catch { return null; }
