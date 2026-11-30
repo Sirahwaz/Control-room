@@ -12,6 +12,7 @@ test("GeckoView is a separate native engine and preserves the WebView activity",
   includes(activity, "extends Activity");
   includes(activity, "org.mozilla.geckoview.GeckoView");
   includes(activity, "GeckoRuntime.create");
+  includes(activity, "setContentDelegate(new GeckoSession.ContentDelegate() {})");
   includes(activity, "setProgressDelegate");
   includes(activity, "GECKOVIEW_PAGE_LOADED");
   includes(activity, "GeckoView engine unavailable");
@@ -66,6 +67,8 @@ test("Android preparation pins GeckoView, configures Mozilla Maven, and keeps AP
   includes(prepare, "163.0.20261129091950");
   includes(prepare, "minSdkVersion");
   includes(prepare, "compileSdkVersion");
+  includes(prepare, "JavaVersion.VERSION_17");
+  includes(prepare, "windowSoftInputMode");
   includes(prepare, "GeckoBrowserActivity");
   includes(prepare, '".BrowserActivity", ".GeckoBrowserActivity"');
 });
