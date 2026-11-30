@@ -53,6 +53,7 @@ test("GeckoView navigation blocks non-web schemes and leaves TLS validation to G
   includes(activity, "AllowOrDeny.DENY");
   includes(activity, '"https"');
   includes(activity, '"http"');
+  includes(activity, '"moz-extension"');
   assert.equal(activity.includes("proceed()"), false);
 });
 
