@@ -76,11 +76,13 @@ test('ships the GitHub Workbench UI and module in the native browser product', a
     readFile(resolve('mobile/factory/products/midad-browser.json'), 'utf8'),
   ]);
   const manifest = JSON.parse(product);
-  for (const id of ['githubRepositoryInput','githubBranchSelect','githubWorkbenchLoad','githubFileTree','githubPullRequests','githubWorkflowRuns','githubFilePreview']) {
+  for (const id of ['githubRepositoryInput','githubBranchSelect','githubWorkbenchLoad','githubFileTree','githubPullRequests','githubWorkflowRuns','githubFilePreview','githubCommitHistory','githubCompareBase','githubCompareHead','githubCompareButton','githubCompareFiles']) {
     assert.ok(html.includes('id="' + id + '"'), 'Missing Workbench surface: ' + id);
   }
   assert.match(js, /initGitHubWorkbench/);
   assert.match(js, /createGitHubWorkbench/);
+  assert.match(js, /renderCommits/);
+  assert.match(js, /compareBranches/);
   assert.ok(manifest.web_assets.includes('mobile/web/midad-github-developer-workbench.mjs'));
   assert.match(html, /READ-ONLY/);
 });
