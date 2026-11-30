@@ -194,6 +194,41 @@
           <div><span class="section-kicker">MULTI-BROWSER EXTRACTION & PLUGIN FABRIC</span><h2 data-i18n="extensionsTitle">المتصفحات والإضافات</h2><p data-i18n="extensionsDescription">ربط Chrome وEdge وFirefox عبر Companion Extensions مع محرك صلاحيات موحد.</p></div>
           <span class="section-stamp">CONNECTOR SOURCES READY</span>
         </div>
+        <section class="panel extension-store-panel" aria-labelledby="extensionStoreHeading">
+          <div class="panel-heading">
+            <div><span class="section-kicker">OFFICIAL EXTENSION STORES · ENGINE-AWARE</span><h3 id="extensionStoreHeading">Extension Center · مركز الإضافات</h3></div>
+            <span class="state-label pending" id="extensionCenterState">CATALOG LOADING</span>
+          </div>
+          <p class="extension-intro">اكتشف الإضافات من المتاجر الرسمية، وافحص توافقها وصلاحياتها قبل التثبيت. فتح المتجر متاح؛ التثبيت داخل MIDAD لا يُفعّل قبل وجود محرك متوافق واختباره.</p>
+          <div class="extension-store-actions">
+            <a class="secondary-btn" href="https://chromewebstore.google.com/" target="_blank" rel="noopener noreferrer">Chrome Web Store ↗</a>
+            <a class="secondary-btn" href="https://microsoftedge.microsoft.com/addons/" target="_blank" rel="noopener noreferrer">Edge Add-ons ↗</a>
+            <a class="secondary-btn" href="https://addons.mozilla.org/" target="_blank" rel="noopener noreferrer">Firefox Add-ons ↗</a>
+          </div>
+          <div class="extension-compatibility">
+            <div class="setting-group">
+              <label for="extensionTargetEngine">محرك التشغيل المستهدف · Target Engine</label>
+              <select id="extensionTargetEngine">
+                <option value="android_webview">Android WebView · الحالي</option>
+                <option value="android_geckoview">Android GeckoView · قيد التقييم</option>
+                <option value="chromium">Chromium Runtime</option>
+                <option value="firefox">Firefox Runtime</option>
+              </select>
+            </div>
+            <div class="setting-group">
+              <label for="extensionStoreSelect">مصدر الإضافة · Extension Store</label>
+              <select id="extensionStoreSelect">
+                <option value="chrome-web-store">Chrome Web Store</option>
+                <option value="edge-addons">Microsoft Edge Add-ons</option>
+                <option value="firefox-addons">Firefox Add-ons</option>
+              </select>
+            </div>
+          </div>
+          <div class="extension-result" id="extensionCompatibilityResult" role="status" aria-live="polite">
+            <b>BLOCKED · Android WebView</b><span>محرك WebView الحالي لا يستضيف إضافات Chrome/Firefox الأصلية.</span>
+          </div>
+          <p class="muted-note">لا يتم تنزيل أو تشغيل ملفات إضافات تلقائياً. صلاحيات مثل cookies وdebugger وproxy وwebRequest تحتاج مراجعة أمنية مستقلة. GeckoView يحتاج اختباراً على جهاز Android فعلي.</p>
+        </section>
         <div class="runtime-grid">
           <article class="runtime-card pending">
             <div class="card-top"><span class="runtime-icon browser">C</span><span class="state-label pending">SOURCE READY · NOT CONNECTED</span></div>
