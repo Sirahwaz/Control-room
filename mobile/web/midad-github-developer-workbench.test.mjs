@@ -162,3 +162,26 @@ test('rejects non-numeric workflow run ids before making an API request', async 
   await assert.rejects(() => api.listWorkflowRunJobs('owner/repo', '99/../../secrets'), { message: 'GITHUB_RUN_ID_INVALID' });
   assert.equal(calls, 0);
 });
+
+test('lists bounded workflow artifacts with validated GitHub artifact links', async () => {
+  const api = createGitHubWorkbench(async () => response({
+    total_count: 2,
+    artifacts: [
+      { id: 123, name: 'MIDAD-Browser-Mesh-v0.2.4-release', size_in_bytes: 5186404, expired: false, created_at: '2026-11-30T00:32:15Z', expires_at: '2026-12-30T00:32:15Z', workflow_run: { id: 99 }, archive_download_url: 'https://api.github.com/repos/Sirahwaz/Control-room/actions/artifacts/123/zip', url: 'https://api.github.com/repos/Sirahwaz/Control-room/actions/artifacts/123' },
+      { id: 124, name: 'Spoofed', size_in_bytes: 10, expired: false, workflow_run: { id: 99 }, archive_download_url: 'https://evil.example/zip' }
+    ]
+  }));
+  const result = await api.listWorkflowRunArtifacts('Sirahwaz/Control-room', 99);
+  assert.equal(result.items.length, 1);
+  assert.equal(result.items[0].name, 'MIDAD-Browser-Mesh-v0.2.4-release');
+  assert.equal(result.items[0].size_in_bytes, 5186404);
+  assert.equal(result.items[0].expired, false);
+  assert.equal(result.items[0].url, 'https://github.com/Sirahwaz/Control-room/actions/runs/99/artifacts/123');
+});
+
+test('rejects invalid workflow run ids before requesting artifact inventory', async () => {
+  let calls = 0;
+  const api = createGitHubWorkbench(async () => { calls++; return response({ artifacts: [] }); });
+  await assert.rejects(() => api.listWorkflowRunArtifacts('owner/repo', 0), { message: 'GITHUB_RUN_ID_INVALID' });
+  assert.equal(calls, 0);
+});
