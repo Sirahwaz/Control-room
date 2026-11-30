@@ -48,6 +48,15 @@ async function uploadFile(localPath, remotePath) {
           body: chunk
         });
         sessionId = started.session_id;
+        if (offset + bytesRead === fileStat.size) {
+          const finished = await jsonRequest("https://content.dropboxapi.com/2/files/upload_session/finish", {
+            method: "POST",
+            headers: { Authorization: `Bearer ${accessToken}`, "Dropbox-API-Arg": JSON.stringify({ cursor: { session_id: sessionId, offset: bytesRead }, commit: { path: remotePath, mode: "add", autorename: false, mute: true } }), "content-type": "application/octet-stream" },
+            body: Buffer.alloc(0)
+          });
+          console.log(`Uploaded ${remotePath}: ${finished.size} bytes`);
+          return finished;
+        }
       } else if (offset + bytesRead < fileStat.size) {
         await jsonRequest("https://content.dropboxapi.com/2/files/upload_session/append_v2", {
           method: "POST",
