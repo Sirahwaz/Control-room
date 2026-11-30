@@ -85,6 +85,20 @@ if not re.search(r"org\.mozilla\.geckoview:geckoview-stable:", gradle_text):
 if GECKOVIEW_DEPENDENCY not in gradle_text:
     raise SystemExit("geckoview_dependency_not_configured")
 
+if (
+    "sourceCompatibility JavaVersion.VERSION_17" not in gradle_text
+    or "targetCompatibility JavaVersion.VERSION_17" not in gradle_text
+):
+    gradle_text += (
+        "\n\nandroid {\n"
+        "    compileOptions {\n"
+        "        sourceCompatibility JavaVersion.VERSION_17\n"
+        "        targetCompatibility JavaVersion.VERSION_17\n"
+        "    }\n"
+        "}\n"
+    )
+    APP_GRADLE.write_text(gradle_text, encoding="utf-8")
+
 # GitHub-hosted runners can receive transient Maven Central 403/429 responses
 # that Gradle reports as missing artifacts. Keep google() and plugin portal
 # intact, but place the Google-hosted Central mirror before mavenCentral().
@@ -145,7 +159,8 @@ gecko = ET.SubElement(app, "activity", {
     A + "name": ".GeckoBrowserActivity",
     A + "label": "MIDAD Firefox Engine",
     A + "exported": "false",
-    A + "configChanges": "orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode"
+    A + "configChanges": "orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode",
+    A + "windowSoftInputMode": "stateUnspecified|adjustResize"
 })
 
 browser = ET.SubElement(app, "activity", {
