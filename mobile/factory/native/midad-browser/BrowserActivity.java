@@ -67,6 +67,19 @@ import java.nio.charset.StandardCharsets;
 public final class BrowserActivity extends Activity {
     private static final String MIDAD_HOME =
         "https://appassets.androidplatform.net/assets/public/index.html";
+
+    private boolean isMidadLocalAssetUrl(Uri uri) {
+        return uri != null
+            && "https".equalsIgnoreCase(uri.getScheme())
+            && "appassets.androidplatform.net".equalsIgnoreCase(uri.getHost())
+            && uri.getPath() != null
+            && uri.getPath().startsWith("/assets/");
+    }
+
+    private boolean isMidadHomeUrl(Uri uri) {
+        return isMidadLocalAssetUrl(uri)
+            && uri.getPath().startsWith("/assets/public/");
+    }
     private static final String SEARCH_URL = "https://www.google.com/search?q=";
     private static final int MAX_TABS = 8;
     private static final String TAB_PREFS = "midad_browser_tabs_v1";
@@ -327,10 +340,11 @@ public final class BrowserActivity extends Activity {
                 if (view.getUrl() != null && view.getUrl().equals(url)) {
                     recordHistory(view, url);
                 }
-                if (url != null && url.startsWith(MIDAD_HOME)) {
+                Uri finishedUri = url == null ? null : Uri.parse(url);
+                if (isMidadHomeUrl(finishedUri)) {
                     android.util.Log.i("MIDAD_BROWSER", "LOCAL_HOME_LOADED");
-                } else if (url != null && url.startsWith("https://")) {
-                    String host = Uri.parse(url).getHost();
+                } else if (url != null && url.startsWith("https://") && !isMidadLocalAssetUrl(finishedUri)) {
+                    String host = finishedUri.getHost();
                     if (host != null) {
                         android.util.Log.i("MIDAD_BROWSER", "ONLINE_PAGE_LOADED:" + host);
                     }
@@ -350,7 +364,15 @@ public final class BrowserActivity extends Activity {
                                         WebResourceError error) {
                 if (request.isForMainFrame()) {
                     Uri failedUri = request.getUrl();
-                    if (failedUri != null && "https".equalsIgnoreCase(failedUri.getScheme())) {
+                    if (isMidadLocalAssetUrl(failedUri)) {
+                        if (error.getErrorCode() != WebViewClient.ERROR_HOST_LOOKUP) {
+                            android.util.Log.e(
+                                "MIDAD_BROWSER",
+                                "LOCAL_ASSET_MAIN_FRAME_ERROR:" + failedUri.getPath() +
+                                    ":" + error.getErrorCode()
+                            );
+                        }
+                    } else if (failedUri != null && "https".equalsIgnoreCase(failedUri.getScheme())) {
                         String host = failedUri.getHost();
                         android.util.Log.e(
                             "MIDAD_BROWSER",
