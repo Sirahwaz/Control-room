@@ -472,6 +472,57 @@
         box.append(card);
       });
     };
+    const renderCommits = commits => {
+      const box = $("#githubCommitHistory");
+      clear(box);
+      $("#githubCommitCount").textContent = String(commits.length);
+      if (!commits.length) box.append(node("p", "muted-note", "No commits found."));
+      commits.forEach(commit => {
+        const card = node("article", "github-result-card");
+        card.append(node("b", "", commit.message || "Untitled commit"),
+          node("small", "", commit.author + " · " + safeDate(commit.date)),
+          node("small", "github-commit-sha", commit.short_sha));
+        if (commit.url) card.append(safeLink(commit.url, "View commit ↗"));
+        box.append(card);
+      });
+    };
+    const renderCompare = result => {
+      $("#githubCompareState").textContent = result.status.toUpperCase();
+      $("#githubCompareSummary").textContent =
+        result.ahead_by + " commits ahead · " + result.behind_by + " commits behind · " +
+        result.files.length + " changed files" + (result.truncated ? " · display truncated" : "");
+      const box = $("#githubCompareFiles");
+      clear(box);
+      if (!result.files.length) box.append(node("p", "muted-note", "No file-level diff available for this comparison."));
+      result.files.forEach(file => {
+        const card = node("article", "github-result-card");
+        card.append(node("b", "", file.filename),
+          node("span", "github-result-state", file.status.toUpperCase() + " · +" + file.additions + " / -" + file.deletions));
+        if (file.patch) card.append(node("pre", "github-diff-patch", file.patch));
+        else card.append(node("small", "muted-note", "Patch unavailable for this file (binary or large diff)."));
+        box.append(card);
+      });
+    };
+    async function compareBranches() {
+      const button = $("#githubCompareButton");
+      if (!loadedRepository || button.disabled) return;
+      button.disabled = true;
+      $("#githubCompareState").textContent = "LOADING";
+      try {
+        const base = $("#githubCompareBase").value;
+        const head = $("#githubCompareHead").value;
+        const result = await api.compareBranches(loadedRepository, base, head);
+        renderCompare(result);
+        message("Branch comparison loaded. Diff content is untrusted text; no code is executed.");
+      } catch (error) {
+        $("#githubCompareState").textContent = "BLOCKED";
+        $("#githubCompareSummary").textContent = "تعذرت المقارنة: " + (error.message || "UNKNOWN_ERROR");
+        message("تعذرت مقارنة الفروع.", true);
+      } finally {
+        button.disabled = false;
+      }
+    }
+
     async function previewFile(path) {
       try {
         message("Loading source file: " + path);
@@ -496,10 +547,11 @@
         const repository = await api.getRepository(repoName);
         loadedRepository = repository.full_name;
         const selectedBranch = branchSelect.value || repository.default_branch;
-        const [branches, prs, runs, tree] = await Promise.all([
+        const [branches, prs, runs, commits, tree] = await Promise.all([
           api.listBranches(repoName),
           api.listPullRequests(repoName),
           api.listWorkflowRuns(repoName),
+          api.listCommits(repoName, selectedBranch),
           api.getRepositoryTree(repoName, selectedBranch)
         ]);
         renderRepository(repository);
@@ -519,6 +571,21 @@
         renderTree(finalTree);
         renderList("githubPullRequests", prs, "githubPrCount", "pull requests");
         renderList("githubWorkflowRuns", runs.items, "githubRunCount", "workflow runs");
+        renderCommits(commits);
+        const compareBase = $("#githubCompareBase");
+        const compareHead = $("#githubCompareHead");
+        [compareBase, compareHead].forEach(select => {
+          const previous = select.value;
+          clear(select);
+          branches.forEach(item => {
+            const option = node("option", "", item.name);
+            option.value = item.name;
+            select.append(option);
+          });
+          select.value = branches.some(item => item.name === previous) ? previous : branchSelect.value;
+        });
+        compareHead.value = branches.find(item => item.name !== compareBase.value)?.name || "";
+        $("#githubCompareButton").disabled = !compareHead.value || compareHead.value === compareBase.value;
         message("VERIFIED · Public repository data loaded (read-only).");
       } catch (error) {
         const messages = {
@@ -536,6 +603,15 @@
     loadButton.addEventListener("click", load);
     branchSelect.addEventListener("change", () => { if (loadedRepository) load(); });
     $("#githubPreviewClose").addEventListener("click", () => { $("#githubFilePreview").hidden = true; });
+    $("#githubCompareBase").addEventListener("change", () => {
+      $("#githubCompareButton").disabled = !$("#githubCompareHead").value ||
+        $("#githubCompareHead").value === $("#githubCompareBase").value;
+    });
+    $("#githubCompareHead").addEventListener("change", () => {
+      $("#githubCompareButton").disabled = !$("#githubCompareHead").value ||
+        $("#githubCompareHead").value === $("#githubCompareBase").value;
+    });
+    $("#githubCompareButton").addEventListener("click", compareBranches);
   }
 
   function bindEvents() {
