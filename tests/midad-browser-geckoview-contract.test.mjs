@@ -43,6 +43,8 @@ test("GeckoView install and permission changes require explicit human approval",
   includes(activity, "setNegativeButton");
   includes(activity, "onOptionalPrompt");
   includes(activity, "onUpdatePrompt");
+  includes(activity, "error.getClass().getSimpleName()");
+  assert.equal(activity.includes("error.getMessage()"), false);
 });
 
 test("GeckoView navigation blocks non-web schemes and leaves TLS validation to Gecko", () => {
