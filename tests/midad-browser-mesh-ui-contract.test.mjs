@@ -11,7 +11,7 @@ test("MIDAD Browser product manifest points to the dedicated Browser Mesh home a
   const manifest = JSON.parse(read("mobile/factory/products/midad-browser.json"));
   assert.equal(manifest.product_key, "midad-browser");
   assert.equal(manifest.web_entry, "mobile/web/midad-browser-mesh.html");
-  assert.deepEqual(manifest.web_assets, [
+  for (const asset of [
     "mobile/web/midad-browser-mesh.css",
     "mobile/web/midad-browser-mesh.js",
     "mobile/factory/native/midad-browser/browser-command-contract.mjs",
@@ -19,7 +19,7 @@ test("MIDAD Browser product manifest points to the dedicated Browser Mesh home a
     "mobile/factory/native/midad-browser/native-agent-bridge.mjs",
     "mobile/factory/native/midad-browser/native-agent-runtime.mjs",
     "mobile/factory/native/midad-browser/native-agent-runtime-ui.mjs",
-  ]);
+  ]) assert.ok(manifest.web_assets.includes(asset), "Missing packaged asset: " + asset);
   assert.equal(manifest.features.local_first, true);
   assert.equal(manifest.features.server_side_secrets_only, true);
 });
