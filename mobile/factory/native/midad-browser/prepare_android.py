@@ -57,15 +57,33 @@ if MOZILLA_MAVEN_URL not in settings_text:
         r"(?s)(dependencyResolutionManagement\s*\{.*?repositories\s*\{)",
         settings_text,
     )
-    if repositories_block is None:
-        raise SystemExit("dependency_resolution_repositories_block_missing")
-    insert_at = repositories_block.end()
-    settings_text = (
-        settings_text[:insert_at]
-        + '\n        maven { url "https://maven.mozilla.org/maven2/" }'
-        + settings_text[insert_at:]
-    )
-    SETTINGS_GRADLE.write_text(settings_text, encoding="utf-8")
+    if repositories_block is not None:
+        insert_at = repositories_block.end()
+        settings_text = (
+            settings_text[:insert_at]
+            + '\n        maven { url "https://maven.mozilla.org/maven2/" }'
+            + settings_text[insert_at:]
+        )
+        SETTINGS_GRADLE.write_text(settings_text, encoding="utf-8")
+    else:
+        # Capacitor's Groovy template uses allprojects.repositories in the root build.gradle.
+        ROOT_BUILD_GRADLE = ANDROID / "build.gradle"
+        if not ROOT_BUILD_GRADLE.is_file():
+            raise SystemExit("android_root_build_gradle_missing")
+        root_build_text = ROOT_BUILD_GRADLE.read_text(encoding="utf-8")
+        allprojects_repositories = re.search(
+            r"(?s)(allprojects\s*\{\s*repositories\s*\{)",
+            root_build_text,
+        )
+        if allprojects_repositories is None:
+            raise SystemExit("allprojects_repositories_block_missing")
+        insert_at = allprojects_repositories.end()
+        root_build_text = (
+            root_build_text[:insert_at]
+            + '\n        maven { url "https://maven.mozilla.org/maven2/" }'
+            + root_build_text[insert_at:]
+        )
+        ROOT_BUILD_GRADLE.write_text(root_build_text, encoding="utf-8")
 
 variables_text = VARIABLES_GRADLE.read_text(encoding="utf-8")
 for variable, value in (("minSdkVersion", 26), ("compileSdkVersion", 36)):
