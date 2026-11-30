@@ -498,6 +498,26 @@
           box.append(card);
         });
         message("Workflow job details loaded (read-only).");
+        const artifactBox = $("#githubWorkflowArtifacts");
+        clear(artifactBox);
+        try {
+          const artifacts = await api.listWorkflowRunArtifacts(loadedRepository, run.id);
+          $("#githubArtifactCount").textContent = String(artifacts.items.length);
+          if (!artifacts.items.length) artifactBox.append(node("p", "muted-note", "No unexpired artifacts are available for this run."));
+          artifacts.items.forEach(artifact => {
+            const card = node("article", "github-result-card");
+            const size = artifact.size_in_bytes >= 1048576
+              ? (artifact.size_in_bytes / 1048576).toFixed(2) + " MB"
+              : Math.round(artifact.size_in_bytes / 1024) + " KB";
+            card.append(node("b", "", artifact.name),
+              node("small", "", size + " · " + (artifact.expires_at ? "Expires " + safeDate(artifact.expires_at) : "Expiry unavailable")));
+            if (artifact.url) card.append(safeLink(artifact.url, "Open artifact ↗"));
+            artifactBox.append(card);
+          });
+        } catch (artifactError) {
+          $("#githubArtifactCount").textContent = "!";
+          artifactBox.append(node("p", "muted-note", "Artifact inventory unavailable: " + (artifactError.message || "UNKNOWN_ERROR")));
+        }
       } catch (error) {
         clear(box);
         box.append(node("p", "muted-note", "تعذر تحميل تفاصيل التشغيل: " + (error.message || "UNKNOWN_ERROR")));
