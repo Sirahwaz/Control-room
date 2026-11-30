@@ -121,6 +121,28 @@ export function createGitHubWorkbench(fetchImpl = globalThis.fetch) {
     };
   }
 
+  async function listWorkflowRunJobs(input, runId) {
+    const { owner, repo } = normalizeRepository(input);
+    if (!Number.isSafeInteger(runId) || runId < 1) throw new Error('GITHUB_RUN_ID_INVALID');
+    const data = await request('/repos/' + encodeURIComponent(owner) + '/' + encodeURIComponent(repo) +
+      '/actions/runs/' + runId + '/jobs?per_page=50');
+    if (!data || !Array.isArray(data.jobs)) throw new Error('GITHUB_API_RESPONSE_INVALID');
+    const items = data.jobs.slice(0, 50).map(job => ({
+      id: Number(job.id),
+      name: String(job.name || 'Unnamed job').slice(0, 160),
+      status: ['queued', 'in_progress', 'completed', 'waiting', 'requested', 'pending'].includes(job.status) ? job.status : 'unknown',
+      conclusion: typeof job.conclusion === 'string' ? job.conclusion.slice(0, 40) : null,
+      started_at: job.started_at || null,
+      completed_at: job.completed_at || null,
+      steps: Array.isArray(job.steps) ? job.steps.slice(0, 30).map(step => ({
+        name: String(step.name || 'Step').slice(0, 160),
+        status: ['queued', 'in_progress', 'completed'].includes(step.status) ? step.status : 'unknown',
+        conclusion: typeof step.conclusion === 'string' ? step.conclusion.slice(0, 40) : null,
+      })) : [],
+    })).filter(job => Number.isSafeInteger(job.id) && job.id > 0);
+    return { total_count: Number.isSafeInteger(data.total_count) ? data.total_count : items.length, items };
+  }
+
   async function listCommits(input, branch = 'main', page = 1) {
     const { owner, repo } = normalizeRepository(input);
     const selected = normalizeBranch(branch);
@@ -222,5 +244,5 @@ export function createGitHubWorkbench(fetchImpl = globalThis.fetch) {
     return { repository, branch: selected, entries, truncated: data.truncated === true || data.tree.length > TREE_LIMIT };
   }
 
-  return { getRepository, listBranches, listPullRequests, listWorkflowRuns, listCommits, compareBranches, getRepositoryTree, getFileContent };
+  return { getRepository, listBranches, listPullRequests, listWorkflowRuns, listWorkflowRunJobs, listCommits, compareBranches, getRepositoryTree, getFileContent };
 }
