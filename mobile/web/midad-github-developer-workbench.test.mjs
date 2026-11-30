@@ -65,3 +65,22 @@ test('reads bounded UTF-8 text files only and refuses binary or oversized conten
   const largeApi = createGitHubWorkbench(async () => response({ type: 'file', encoding: 'base64', size: 600000, content: '' }));
   await assert.rejects(() => largeApi.getFileContent('owner/repo', 'large.txt', 'main'), { message: 'GITHUB_FILE_TOO_LARGE' });
 });
+
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+
+test('ships the GitHub Workbench UI and module in the native browser product', async () => {
+  const [html, js, product] = await Promise.all([
+    readFile(resolve('mobile/web/midad-browser-mesh.html'), 'utf8'),
+    readFile(resolve('mobile/web/midad-browser-mesh.js'), 'utf8'),
+    readFile(resolve('mobile/factory/products/midad-browser.json'), 'utf8'),
+  ]);
+  const manifest = JSON.parse(product);
+  for (const id of ['githubRepositoryInput','githubBranchSelect','githubWorkbenchLoad','githubFileTree','githubPullRequests','githubWorkflowRuns','githubFilePreview']) {
+    assert.ok(html.includes('id="' + id + '"'), 'Missing Workbench surface: ' + id);
+  }
+  assert.match(js, /initGitHubWorkbench/);
+  assert.match(js, /createGitHubWorkbench/);
+  assert.ok(manifest.web_assets.includes('mobile/web/midad-github-developer-workbench.mjs'));
+  assert.match(html, /READ-ONLY/);
+});
