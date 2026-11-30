@@ -59,6 +59,7 @@ public final class GeckoBrowserActivity extends Activity {
             configureExtensionPrompts();
     
             session = new GeckoSession();
+            session.setContentDelegate(new GeckoSession.ContentDelegate() {});
             session.setNavigationDelegate(new GeckoSession.NavigationDelegate() {
                 @Override
                 public GeckoResult<AllowOrDeny> onLoadRequest(
