@@ -48,6 +48,7 @@ test("GeckoView install and permission changes require explicit human approval",
   includes(activity, "WebExtension.SignedStateFlags.SIGNED");
   includes(activity, "WebExtension.SignedStateFlags.PRIVILEGED");
   includes(activity, "WebExtension.BlocklistStateFlags.NOT_BLOCKED");
+  includes(activity, "metadata.disabledFlags == 0");
   includes(activity, "metadata.creatorName");
   includes(activity, "metadata.version");
   includes(activity, "metadata.amoListingUrl");
