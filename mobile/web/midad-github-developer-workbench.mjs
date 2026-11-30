@@ -119,6 +119,29 @@ export function createGitHubWorkbench(fetchImpl = globalThis.fetch) {
     };
   }
 
+  async function getFileContent(input, filePath, branch = 'main') {
+    const { owner, repo } = normalizeRepository(input);
+    const selected = normalizeBranch(branch);
+    if (typeof filePath !== 'string' || !filePath || filePath.length > 500 ||
+        filePath.startsWith('/') || filePath.split('/').some(part => !part || part === '.' || part === '..')) {
+      throw new Error('GITHUB_FILE_PATH_INVALID');
+    }
+    const data = await request('/repos/' + encodeURIComponent(owner) + '/' + encodeURIComponent(repo) +
+      '/contents/' + filePath.split('/').map(encodeURIComponent).join('%2F') + '?ref=' + encodeURIComponent(selected));
+    if (data.type !== 'file' || data.encoding !== 'base64' || typeof data.content !== 'string') {
+      throw new Error('GITHUB_FILE_NOT_TEXT');
+    }
+    if (!Number.isSafeInteger(data.size) || data.size > 512 * 1024) throw new Error('GITHUB_FILE_TOO_LARGE');
+    let bytes;
+    try {
+      const binary = atob(data.content.replace(/\\s/g, ''));
+      bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+      const content = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+      if (content.includes('\\0')) throw new Error('binary');
+      return { path: filePath, content, size: data.size };
+    } catch { throw new Error('GITHUB_FILE_NOT_TEXT'); }
+  }
+
   async function getRepositoryTree(input, branch = 'main') {
     const { owner, repo, slug } = normalizeRepository(input);
     const selected = normalizeBranch(branch);
@@ -135,5 +158,5 @@ export function createGitHubWorkbench(fetchImpl = globalThis.fetch) {
     return { repository, branch: selected, entries, truncated: data.truncated === true || data.tree.length > TREE_LIMIT };
   }
 
-  return { getRepository, listBranches, listPullRequests, listWorkflowRuns, getRepositoryTree };
+  return { getRepository, listBranches, listPullRequests, listWorkflowRuns, getRepositoryTree, getFileContent };
 }
