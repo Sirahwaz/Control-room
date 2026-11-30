@@ -7,11 +7,25 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (relative) => fs.readFileSync(path.join(root, relative), "utf8");
 
+test("packaged MIDAD home exposes an explicit offline-ready marker", () => {
+  const home = read("mobile/web/midad-browser-mesh.html");
+  assert.ok(home.includes('<body data-midad-local-home="ready">'));
+});
+
 test("MIDAD Browser home is served from packaged APK assets, not the network", () => {
   const activity = read("mobile/factory/native/midad-browser/BrowserActivity.java");
 
   assert.match(activity, /https:\/\/appassets\.androidplatform\.net\/assets\/public\/index\.html/);
   assert.match(activity, /WebViewAssetLoader/);
+  assert.ok(activity.includes("isMidadLocalAssetUrl(Uri uri)"));
+  assert.ok(activity.includes("data-midad-local-home"));
+  assert.ok(activity.includes("LOCAL_HOME_MARKER_MISSING"));
+  assert.ok(activity.includes("document.body.getAttribute('data-midad-local-home') === 'ready'"));
+  assert.ok(activity.includes('"appassets.androidplatform.net"'));
+
+  assert.ok(activity.includes("isMidadHomeUrl(Uri uri)"));
+  assert.ok(activity.includes("error.getErrorCode() != WebViewClient.ERROR_HOST_LOOKUP"));
+  assert.ok(activity.includes("!isMidadLocalAssetUrl(finishedUri)"));
   assert.match(activity, /new WebViewAssetLoader\.AssetsPathHandler\(this\)/);
   assert.match(activity, /assetLoader\.shouldInterceptRequest\(request\.getUrl\(\)\)/);
   assert.match(activity, /settings\.setAllowFileAccess\(false\)/);

@@ -8,7 +8,7 @@
   <title>MIDAD Browser Mesh</title>
   <link rel="stylesheet" href="./midad-browser-mesh.css">
 </head>
-<body>
+<body data-midad-local-home="ready">
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
   <div class="app-shell">
     <header class="topbar">
@@ -44,6 +44,7 @@
 
       <nav class="tabs" aria-label="Browser Mesh sections" role="tablist">
         <button class="tab active" type="button" role="tab" aria-selected="true" data-tab="mesh"><span>⌘</span><b data-i18n="navMesh">الشبكة والتشغيل</b></button>
+        <button class="tab" type="button" role="tab" aria-selected="false" data-tab="developer"><span>⌘</span><b>Developer Workbench</b></button>
         <button class="tab" type="button" role="tab" aria-selected="false" data-tab="network"><span>⇄</span><b data-i18n="navNetwork">Proxy & Network</b></button>
         <button class="tab" type="button" role="tab" aria-selected="false" data-tab="vault"><span>◇</span><b data-i18n="navVault">الخزنة الآمنة</b></button>
         <button class="tab" type="button" role="tab" aria-selected="false" data-tab="extensions"><span>⇱</span><b data-i18n="navExtensions">متصفحات وإضافات</b></button>
@@ -151,6 +152,53 @@
             <p class="honesty-note" data-i18n="honestyNote">فحص Cloudflare Health وHeartbeat وعمال CPU مستقل عن Browser Run. تُعرض حالة Browser Run هنا بعد تحقق المصادقة والاتصال الفعلي بالـ Worker.</p>
           </article>
         </div>
+      </section>
+
+      <section class="tab-panel" id="panel-developer" role="tabpanel" data-panel="developer" hidden>
+        <div class="section-heading">
+          <div><span class="section-kicker">GITHUB DEVELOPER WORKBENCH · READ-ONLY PHASE</span><h2>مختبر تطوير GitHub</h2><p>استكشف المستودعات والفروع والملفات وطلبات الدمج وتشغيلات Actions من داخل MIDAD Browser.</p></div>
+          <span class="section-stamp pending-stamp" id="githubWorkbenchState">READ-ONLY · PUBLIC API</span>
+        </div>
+        <section class="panel github-workbench-panel">
+          <div class="github-repo-controls">
+            <div class="setting-group"><label for="githubRepositoryInput">Repository · owner/repo</label><input id="githubRepositoryInput" type="text" value="Sirahwaz/Control-room" autocapitalize="off" spellcheck="false" maxlength="140"></div>
+            <div class="setting-group"><label for="githubBranchSelect">Branch · الفرع</label><select id="githubBranchSelect"><option value="main">main</option></select></div>
+            <button class="primary-btn" id="githubWorkbenchLoad" type="button">تحميل بيانات المستودع</button>
+          </div>
+          <p class="muted-note">اتصال قراءة فقط بواجهة GitHub العامة. لا يتم طلب PAT أو تخزين مفاتيح، ولا يوجد Dispatch أو Merge أو كتابة في هذه المرحلة.</p>
+          <p class="github-workbench-feedback" id="githubWorkbenchFeedback" role="status" aria-live="polite">جاهز. أدخل مستودعاً عاماً ثم حمّل بياناته.</p>
+          <div class="github-repo-summary" id="githubRepositorySummary" hidden></div>
+        </section>
+        <div class="github-workbench-grid">
+          <section class="panel">
+            <div class="panel-heading"><div><span class="section-kicker">SOURCE EXPLORER</span><h3>Repository Files</h3></div><span class="edit-mark" id="githubTreeCount">—</span></div>
+            <div class="github-file-tree" id="githubFileTree"><p class="muted-note">ستظهر الملفات بعد تحميل المستودع.</p></div>
+            <div class="panel-heading github-subheading"><div><span class="section-kicker">COMMIT HISTORY</span><h3>سجل التعديلات</h3></div><span class="edit-mark" id="githubCommitCount">—</span></div>
+            <div class="github-list" id="githubCommitHistory"><p class="muted-note">ستظهر آخر التعديلات بعد التحميل.</p></div>
+            <div class="github-file-preview" id="githubFilePreview" hidden><div class="panel-heading"><b id="githubPreviewPath">File</b><button class="secondary-btn" id="githubPreviewClose" type="button">إغلاق</button></div><pre id="githubPreviewContent"></pre></div>
+          </section>
+          <section class="panel">
+            <div class="panel-heading"><div><span class="section-kicker">PULL REQUESTS</span><h3>طلبات الدمج المفتوحة</h3></div><span class="edit-mark" id="githubPrCount">—</span></div>
+            <div class="github-list" id="githubPullRequests"><p class="muted-note">بانتظار تحميل البيانات.</p></div>
+            <div class="panel-heading github-subheading"><div><span class="section-kicker">GITHUB ACTIONS</span><h3>آخر عمليات التشغيل</h3></div><span class="edit-mark" id="githubRunCount">—</span></div>
+            <div class="github-list" id="githubWorkflowRuns"><p class="muted-note">بانتظار تحميل البيانات.</p></div>
+            <div class="github-workflow-job-details" id="githubWorkflowJobDetails" hidden>
+              <div class="panel-heading"><b id="githubWorkflowJobTitle">Workflow jobs</b><button class="secondary-btn" id="githubWorkflowJobClose" type="button">إغلاق</button></div>
+              <div class="github-list" id="githubWorkflowJobs"></div>
+              <div class="panel-heading github-subheading"><div><span class="section-kicker">ARTIFACT INVENTORY</span><h3>ملفات البناء والتقارير</h3></div><span class="edit-mark" id="githubArtifactCount">—</span></div>
+              <div class="github-list" id="githubWorkflowArtifacts"><p class="muted-note">تظهر الملفات بعد اختيار تشغيل.</p></div>
+            </div>
+            <div class="panel-heading github-subheading"><div><span class="section-kicker">BRANCH DIFF EXPLORER</span><h3>مقارنة الفروع</h3></div><span class="edit-mark" id="githubCompareState">READY</span></div>
+            <div class="github-compare-controls">
+              <div class="setting-group"><label for="githubCompareBase">Base · الأساس</label><select id="githubCompareBase"><option value="main">main</option></select></div>
+              <div class="setting-group"><label for="githubCompareHead">Compare · المقارنة</label><select id="githubCompareHead"><option value="">اختر فرعاً</option></select></div>
+              <button class="secondary-btn" id="githubCompareButton" type="button" disabled>قارن الفروع</button>
+            </div>
+            <div class="github-compare-summary" id="githubCompareSummary" aria-live="polite">اختر فرعين لعرض الفروقات.</div>
+            <div class="github-list" id="githubCompareFiles"><p class="muted-note">لن يتم تنفيذ أي تعديل على المستودع.</p></div>
+          </section>
+        </div>
+        <p class="muted-note">الأوامر عالية التأثير مثل Dispatch وMerge وتعديل الملفات ستبقى خلف صلاحيات Owner-scoped وموافقة بشرية، ولن تُفعّل قبل التحقق من تكامل GitHub App/OIDC.</p>
       </section>
 
       <section class="tab-panel" id="panel-network" role="tabpanel" data-panel="network" hidden>
