@@ -169,7 +169,7 @@ test('lists bounded workflow artifacts with validated GitHub artifact links', as
     total_count: 2,
     artifacts: [
       { id: 123, name: 'MIDAD-Browser-Mesh-v0.2.4-release', size_in_bytes: 5186404, expired: false, created_at: '2026-11-30T00:32:15Z', expires_at: '2026-12-30T00:32:15Z', workflow_run: { id: 99 }, archive_download_url: 'https://api.github.com/repos/Sirahwaz/Control-room/actions/artifacts/123/zip', url: 'https://api.github.com/repos/Sirahwaz/Control-room/actions/artifacts/123' },
-      { id: 124, name: 'Spoofed', size_in_bytes: 10, expired: false, workflow_run: { id: 99 }, archive_download_url: 'https://evil.example/zip' }
+      { id: 124, name: 'Expired artifact', size_in_bytes: 10, expired: true, workflow_run: { id: 99 }, archive_download_url: 'https://evil.example/zip' }
     ]
   }));
   const result = await api.listWorkflowRunArtifacts('Sirahwaz/Control-room', 99);
