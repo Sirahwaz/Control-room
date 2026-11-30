@@ -114,6 +114,7 @@
     "mobile/factory/native/midad-browser/native-agent-runtime-ui.mjs",
     "mobile/factory/native/midad-browser/native-agent-runtime.mjs",
     "mobile/web/midad-browser-mesh.css",
-    "mobile/web/midad-browser-mesh.js"
+    "mobile/web/midad-browser-mesh.js",
+    "mobile/web/midad-github-developer-workbench.mjs"
   ]
 }
