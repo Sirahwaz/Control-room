@@ -33,6 +33,18 @@ if ! adb logcat -d -s MIDAD_BROWSER:I | grep -Fq "LOCAL_HOME_LOADED"; then
   offline_home_diagnostic
   fail "offline-home" "Packaged MIDAD home did not load while network was disabled"
 fi
+adb shell am start -W -n "$APP_ID/ai.midad.browser.GeckoBrowserActivity" --ez midad.browser.gecko.smoke true >/dev/null || fail "geckoview-offline-launch" "GeckoView offline smoke activity failed to launch"
+for attempt in $(seq 1 30); do
+  if adb logcat -d -s MIDAD_BROWSER:I | grep -Fq "GECKOVIEW_PAGE_LOADED:android/assets/gecko-smoke.html"; then
+    echo "MIDAD_BROWSER_GECKOVIEW_OFFLINE_SMOKE_PASSED"
+    break
+  fi
+  sleep 1
+done
+if ! adb logcat -d -s MIDAD_BROWSER:I | grep -Fq "GECKOVIEW_PAGE_LOADED:android/assets/gecko-smoke.html"; then
+  adb logcat -d -s MIDAD_BROWSER:I MIDAD_BROWSER:E || true
+  fail "geckoview-offline" "GeckoView did not render the packaged offline smoke fixture"
+fi
 restore_network
 trap - EXIT
 adb shell pidof "$APP_ID" >/dev/null || fail "process" "Browser process did not remain alive"
