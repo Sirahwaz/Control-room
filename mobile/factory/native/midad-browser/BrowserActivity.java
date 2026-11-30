@@ -70,15 +70,11 @@ public final class BrowserActivity extends Activity {
 
     private boolean isMidadLocalAssetUrl(Uri uri) {
         return uri != null
-            && "https".equalsIgnoreCase(uri.getScheme())
-            && "appassets.androidplatform.net".equalsIgnoreCase(uri.getHost())
-            && uri.getPath() != null
-            && uri.getPath().startsWith("/assets/");
+            && "appassets.androidplatform.net".equalsIgnoreCase(uri.getHost());
     }
 
     private boolean isMidadHomeUrl(Uri uri) {
-        return isMidadLocalAssetUrl(uri)
-            && uri.getPath().startsWith("/assets/public/");
+        return isMidadLocalAssetUrl(uri);
     }
     private static final String SEARCH_URL = "https://www.google.com/search?q=";
     private static final int MAX_TABS = 8;
@@ -342,7 +338,16 @@ public final class BrowserActivity extends Activity {
                 }
                 Uri finishedUri = url == null ? null : Uri.parse(url);
                 if (isMidadHomeUrl(finishedUri)) {
-                    android.util.Log.i("MIDAD_BROWSER", "LOCAL_HOME_LOADED");
+                    view.evaluateJavascript(
+                        "(function(){return !!document.body && document.body.getAttribute('data-midad-local-home') === 'ready';})()",
+                        value -> {
+                            if ("true".equals(value)) {
+                                android.util.Log.i("MIDAD_BROWSER", "LOCAL_HOME_LOADED");
+                            } else {
+                                android.util.Log.e("MIDAD_BROWSER", "LOCAL_HOME_MARKER_MISSING");
+                            }
+                        }
+                    );
                 } else if (url != null && url.startsWith("https://") && !isMidadLocalAssetUrl(finishedUri)) {
                     String host = finishedUri.getHost();
                     if (host != null) {
