@@ -127,7 +127,7 @@ export function createGitHubWorkbench(fetchImpl = globalThis.fetch) {
       throw new Error('GITHUB_FILE_PATH_INVALID');
     }
     const data = await request('/repos/' + encodeURIComponent(owner) + '/' + encodeURIComponent(repo) +
-      '/contents/' + filePath.split('/').map(encodeURIComponent).join('%2F') + '?ref=' + encodeURIComponent(selected));
+      '/contents/' + filePath.split('/').map(encodeURIComponent).join('/') + '?ref=' + encodeURIComponent(selected));
     if (data.type !== 'file' || data.encoding !== 'base64' || typeof data.content !== 'string') {
       throw new Error('GITHUB_FILE_NOT_TEXT');
     }
