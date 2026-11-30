@@ -428,7 +428,7 @@
     const output = $("#extensionCompatibilityResult");
     if (!engine || !store || !output) return;
     try {
-      const registry = await import("../factory/native/midad-browser/extension-center-registry.mjs");
+      const registry = await import("./extension-center-registry.mjs");
       const render = () => {
         const result = registry.resolveExtensionCompatibility({
           storeId: store.value,
