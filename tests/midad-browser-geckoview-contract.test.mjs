@@ -45,6 +45,15 @@ test("GeckoView navigation blocks non-web schemes and leaves TLS validation to G
   assert.doesNotMatch(activity, /proceed\\(\\)/);
 });
 
+test("Android emulator smoke verifies GeckoView navigation and reports DNS skips honestly", () => {
+  const smoke = read("../mobile/factory/native/midad-browser/runtime-smoke.sh");
+  assert.match(smoke, /GeckoBrowserActivity/);
+  assert.match(smoke, /GECKOVIEW_PAGE_LOADED:example\\.com/);
+  assert.match(smoke, /GECKOVIEW_PAGE_FAILED:example\\.com/);
+  assert.match(smoke, /ONLINE_MAIN_FRAME_ERROR:example\\.com:-2/);
+  assert.match(smoke, /MIDAD_BROWSER_ANDROID_SMOKE_PARTIAL_PASSED/);
+});
+
 test("Android preparation pins GeckoView, configures Mozilla Maven, and keeps API floor explicit", () => {
   const prepare = read("../mobile/factory/native/midad-browser/prepare_android.py");
   assert.match(prepare, /maven\\.mozilla\\.org\\/maven2/);
