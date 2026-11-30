@@ -19,8 +19,8 @@ GECKO_SMOKE_DST = ANDROID / "app/src/main/assets/gecko-smoke.html"
 MANIFEST = ANDROID / "app/src/main/AndroidManifest.xml"
 APP_GRADLE = ANDROID / "app/build.gradle"
 WEBKIT_DEPENDENCY = 'implementation "androidx.webkit:webkit:1.18.0"'
-GECKOVIEW_VERSION = "163.0.20261129091950"
-GECKOVIEW_DEPENDENCY = f'implementation "org.mozilla.geckoview:geckoview-stable:{GECKOVIEW_VERSION}"'
+GECKOVIEW_VERSION = "161.0.20261118180411"
+GECKOVIEW_DEPENDENCY = f'implementation "org.mozilla.geckoview:geckoview:{GECKOVIEW_VERSION}"'
 MOZILLA_MAVEN_URL = "https://maven.mozilla.org/maven2/"
 ANDROID_NS = "http://schemas.android.com/apk/res/android"
 ET.register_namespace("android", ANDROID_NS)
@@ -93,7 +93,7 @@ for variable, value in (("minSdkVersion", 26), ("compileSdkVersion", 36)):
     variables_text = pattern.sub(lambda match: match.group(1) + str(value), variables_text, count=1)
 VARIABLES_GRADLE.write_text(variables_text, encoding="utf-8")
 
-if not re.search(r"org\.mozilla\.geckoview:geckoview-stable:", gradle_text):
+if not re.search(r"org\.mozilla\.geckoview:geckoview:", gradle_text):
     dependency_block = re.search(r"(?m)^\s*dependencies\s*\{", gradle_text)
     if dependency_block is None:
         raise SystemExit("android_app_dependencies_block_missing")
