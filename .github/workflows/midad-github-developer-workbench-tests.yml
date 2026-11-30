@@ -1,0 +1,27 @@
+name: MIDAD GitHub Developer Workbench Contract Tests
+
+on:
+  pull_request:
+    branches: [main, feature/midad-extension-center-ui]
+    paths:
+      - "mobile/web/midad-github-developer-workbench.mjs"
+      - "mobile/web/midad-github-developer-workbench.test.mjs"
+      - "mobile/web/midad-browser-mesh.html"
+      - "mobile/web/midad-browser-mesh.js"
+      - "mobile/web/midad-browser-mesh.css"
+      - "mobile/factory/products/midad-browser.json"
+      - ".github/workflows/midad-github-developer-workbench-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Run Developer Workbench contract tests
+        run: node --test mobile/web/midad-github-developer-workbench.test.mjs
