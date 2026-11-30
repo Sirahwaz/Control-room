@@ -8,7 +8,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (relative) => fs.readFileSync(path.join(root, relative), "utf8");
 
 test("packaged MIDAD home exposes an explicit offline-ready marker", () => {
-  const home = read("mobile/web/index.html");
+  const home = read("mobile/web/midad-browser-mesh.html");
   assert.ok(home.includes('<body data-midad-local-home="ready">'));
 });
 
