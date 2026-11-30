@@ -1,0 +1,29 @@
+name: MIDAD Browser Extension Center Contract Tests
+
+on:
+  pull_request:
+    paths:
+      - "mobile/factory/native/midad-browser/extension-center-registry.mjs"
+      - "mobile/factory/native/midad-browser/extension-center-registry.test.mjs"
+      - ".github/workflows/midad-browser-extension-center-tests.yml"
+  push:
+    branches: [main]
+    paths:
+      - "mobile/factory/native/midad-browser/extension-center-registry.mjs"
+      - "mobile/factory/native/midad-browser/extension-center-registry.test.mjs"
+      - ".github/workflows/midad-browser-extension-center-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  contract-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run Extension Center compatibility and policy tests
+        run: node --test mobile/factory/native/midad-browser/extension-center-registry.test.mjs
