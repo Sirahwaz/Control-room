@@ -14,6 +14,9 @@ test("GeckoView is a separate native engine and preserves the WebView activity",
   includes(activity, "GeckoRuntime.create");
   includes(activity, "extensionsProcessEnabled(true)");
   includes(activity, "safeBrowsing(ContentBlocking.SafeBrowsing.DEFAULT)");
+  includes(activity, "antiTracking(ContentBlocking.AntiTracking.DEFAULT)");
+  includes(activity, "cookieBehavior(ContentBlocking.CookieBehavior.ACCEPT_NON_TRACKERS)");
+  includes(activity, "enhancedTrackingProtectionLevel(ContentBlocking.EtpLevel.DEFAULT)");
   includes(activity, "globalPrivacyControlEnabled(true)");
   includes(activity, "setContentDelegate(new GeckoSession.ContentDelegate() {})");
   includes(activity, "setProgressDelegate");
