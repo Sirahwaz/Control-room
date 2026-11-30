@@ -7,6 +7,11 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (relative) => fs.readFileSync(path.join(root, relative), "utf8");
 
+test("packaged MIDAD home exposes an explicit offline-ready marker", () => {
+  const home = read("mobile/web/index.html");
+  assert.ok(home.includes('<body data-midad-local-home="ready">'));
+});
+
 test("MIDAD Browser home is served from packaged APK assets, not the network", () => {
   const activity = read("mobile/factory/native/midad-browser/BrowserActivity.java");
 
