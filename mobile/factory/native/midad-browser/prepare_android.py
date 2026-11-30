@@ -138,7 +138,7 @@ for filt in list(main.findall("intent-filter")):
         main.remove(filt)
 
 for activity in list(app.findall("activity")):
-    if activity.get(A + "name") == ".BrowserActivity":
+    if activity.get(A + "name") in (".BrowserActivity", ".GeckoBrowserActivity"):
         app.remove(activity)
 
 gecko = ET.SubElement(app, "activity", {
