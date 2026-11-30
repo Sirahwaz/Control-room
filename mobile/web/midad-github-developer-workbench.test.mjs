@@ -54,3 +54,14 @@ test('rejects arbitrary branch names and limits API page sizes', async () => {
   const api = createGitHubWorkbench(async () => response({ branches: [] }));
   await assert.rejects(() => api.listBranches('owner/repo', '../main'), { message: 'GITHUB_BRANCH_INVALID' });
 });
+
+test('reads bounded UTF-8 text files only and refuses binary or oversized content', async () => {
+  const encoded = Buffer.from('export const answer = 42;').toString('base64');
+  const api = createGitHubWorkbench(async () => response({ type: 'file', encoding: 'base64', size: 25, content: encoded }));
+  const file = await api.getFileContent('Sirahwaz/Control-room', 'src/example.mjs', 'main');
+  assert.equal(file.content, 'export const answer = 42;');
+  const binaryApi = createGitHubWorkbench(async () => response({ type: 'file', encoding: 'base64', size: 3, content: 'AAEC' }));
+  await assert.rejects(() => binaryApi.getFileContent('owner/repo', 'image.png', 'main'), { message: 'GITHUB_FILE_NOT_TEXT' });
+  const largeApi = createGitHubWorkbench(async () => response({ type: 'file', encoding: 'base64', size: 600000, content: '' }));
+  await assert.rejects(() => largeApi.getFileContent('owner/repo', 'large.txt', 'main'), { message: 'GITHUB_FILE_TOO_LARGE' });
+});
