@@ -29,7 +29,7 @@ const STORES = Object.freeze([
   },
 ]);
 
-const ALLOWED_ACTIONS = new Set(["open_store", "inspect_package", "install_on_compatible_host"]);
+const ALLOWED_ACTIONS = new Set(["open_store", "inspect_package", "install_on_compatible_host", "open_geckoview_manager"]);
 const FORBIDDEN_PERMISSIONS = new Set([
   "cookies", "browsingData", "debugger", "nativeMessaging", "webRequest",
   "webRequestBlocking", "proxy", "privacy",
@@ -90,6 +90,10 @@ export function resolveExtensionAction(action, storeId) {
   if (!ALLOWED_ACTIONS.has(action)) return { ok: false, state: "BLOCKED", reason: "extension_action_not_allowed" };
   const store = STORES.find((item) => item.id === storeId);
   if (!store) return { ok: false, state: "BLOCKED", reason: "extension_store_unknown" };
+  if (action === "open_geckoview_manager") {
+    if (storeId !== "firefox-addons") return { ok: false, state: "BLOCKED", reason: "geckoview_manager_requires_firefox_addons" };
+    return { ok: true, state: "AVAILABLE", action: "open_native_geckoview_extension_manager" };
+  }
   if (action === "install_on_compatible_host") {
     return { ok: false, state: "PENDING", reason: "runtime_host_install_adapter_not_connected", storeUrl: store.url };
   }
