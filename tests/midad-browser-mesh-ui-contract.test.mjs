@@ -192,3 +192,25 @@ test("the public native runtime API exposes only the execution-gated runtime fac
   assert.match(runtime, /return Object\.freeze\(\{\s*runtime: execution,/);
   assert.doesNotMatch(runtime, /return Object\.freeze\(\{\s*runtime,\s*bridge/);
 });
+
+
+test("Extension Center UI links official stores and renders engine-aware compatibility without claiming installation", () => {
+  const html = read("mobile/web/midad-browser-mesh.html");
+  const js = read("mobile/web/midad-browser-mesh.js");
+  const css = read("mobile/web/midad-browser-mesh.css");
+  const manifest = JSON.parse(read("mobile/factory/products/midad-browser.json"));
+  for (const url of [
+    "https://chromewebstore.google.com/",
+    "https://microsoftedge.microsoft.com/addons/",
+    "https://addons.mozilla.org/",
+  ]) assert.ok(html.includes(url), "Missing official store link: " + url);
+  for (const id of ["extensionTargetEngine", "extensionStoreSelect", "extensionCompatibilityResult", "extensionCenterState"]) {
+    assert.ok(html.includes('id="' + id + '"'), "Missing Extension Center control: " + id);
+  }
+  assert.match(js, /initExtensionCenter/);
+  assert.match(js, /resolveExtensionCompatibility/);
+  assert.match(js, /COMPATIBILITY ONLY/);
+  assert.match(js, /التثبيت لم يُختبر بعد/);
+  assert.match(css, /\.extension-store-panel/);
+  assert.ok(manifest.web_assets.includes("mobile/factory/native/midad-browser/extension-center-registry.mjs"));
+});
