@@ -1,0 +1,34 @@
+{
+  "id": "clearcv",
+  "name": "ClearCV",
+  "category": "career-document-tool",
+  "integrationStatus": "registered-external-upstream",
+  "upstream": "https://github.com/tylerbuilds/clearcv",
+  "pinnedCommit": "8c063396e5ac7e1438016fb78d31df6d13eaa444",
+  "inspectedVersion": "0.8.0",
+  "license": "MIT",
+  "launchUrl": "https://tylerbuilds.github.io/clearcv/",
+  "runtime": {
+    "node": ">=22.19.0",
+    "commands": [
+      "npm ci",
+      "npm test",
+      "npm run build"
+    ]
+  },
+  "dataBoundary": "CVs and job records remain in browser localStorage; do not commit personal documents to the public MIDAD repository.",
+  "capabilities": [
+    "multiple role-specific CVs",
+    "master career history",
+    "reviewed job-tailored drafts",
+    "PDF export",
+    "DOCX export",
+    "workspace backup"
+  ],
+  "limitations": [
+    "no MIDAD backend integration",
+    "no cross-device sync",
+    "static demo has no AI service",
+    "does not submit applications"
+  ]
+}
