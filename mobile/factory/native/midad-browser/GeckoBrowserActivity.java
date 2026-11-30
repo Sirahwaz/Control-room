@@ -15,8 +15,10 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import org.mozilla.geckoview.AllowOrDeny;
+import org.mozilla.geckoview.ContentBlocking;
 import org.mozilla.geckoview.GeckoResult;
 import org.mozilla.geckoview.GeckoRuntime;
+import org.mozilla.geckoview.GeckoRuntimeSettings;
 import org.mozilla.geckoview.GeckoSession;
 import org.mozilla.geckoview.GeckoView;
 import org.mozilla.geckoview.WebExtension;
@@ -43,7 +45,15 @@ public final class GeckoBrowserActivity extends Activity {
 
     private static synchronized GeckoRuntime getSharedRuntime(Context context) {
         if (sharedRuntime == null) {
-            sharedRuntime = GeckoRuntime.create(context.getApplicationContext());
+            ContentBlocking.Settings contentBlocking = new ContentBlocking.Settings.Builder()
+                .safeBrowsing(ContentBlocking.SafeBrowsing.DEFAULT)
+                .build();
+            GeckoRuntimeSettings settings = new GeckoRuntimeSettings.Builder()
+                .contentBlocking(contentBlocking)
+                .extensionsProcessEnabled(true)
+                .globalPrivacyControlEnabled(true)
+                .build();
+            sharedRuntime = GeckoRuntime.create(context.getApplicationContext(), settings);
         }
         return sharedRuntime;
     }
