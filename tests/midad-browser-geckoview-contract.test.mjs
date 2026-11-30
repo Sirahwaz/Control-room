@@ -41,6 +41,13 @@ test("GeckoView install and permission changes require explicit human approval",
   const activity = read("../mobile/factory/native/midad-browser/GeckoBrowserActivity.java");
   includes(activity, "setPromptDelegate");
   includes(activity, "onInstallPromptRequest");
+  includes(activity, "isApprovedExtensionMetadata");
+  includes(activity, "WebExtension.SignedStateFlags.SIGNED");
+  includes(activity, "WebExtension.SignedStateFlags.PRIVILEGED");
+  includes(activity, "WebExtension.BlocklistStateFlags.NOT_BLOCKED");
+  includes(activity, "metadata.creatorName");
+  includes(activity, "metadata.version");
+  includes(activity, "metadata.amoListingUrl");
   includes(activity, "PermissionPromptResponse");
   includes(activity, "setPositiveButton");
   includes(activity, "setNegativeButton");
