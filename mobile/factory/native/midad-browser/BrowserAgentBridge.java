@@ -44,7 +44,7 @@ public final class BrowserAgentBridge {
     private static final Set<String> COMMAND_TYPES = setOf(
         "getTabs", "switchTab", "navigate", "getDomSnapshot", "captureScreenshot",
         "click", "type", "select", "scroll", "pressKey", "waitFor",
-        "authenticateBrowserRun"
+        "authenticateBrowserRun", "openGeckoExtensionManager"
     );
 
     private static Set<String> setOf(String... values) {
@@ -65,6 +65,7 @@ public final class BrowserAgentBridge {
         WebView getTab(int index);
         boolean switchToTab(int index);
         JSONObject authenticateBrowserRun(String suppliedKey);
+        boolean openGeckoExtensionManager();
     }
 
     private final Activity activity;
@@ -136,6 +137,12 @@ public final class BrowserAgentBridge {
             return;
         }
 
+        if (type.equals("openGeckoExtensionManager")) {
+            boolean opened = host.openGeckoExtensionManager();
+            reply(reply, requestId, opened, opened ? jsonObject("opened", true) : null,
+                opened ? null : "geckoview_manager_unavailable");
+            return;
+        }
         if (type.equals("authenticateBrowserRun")) {
             String suppliedKey = command.optString("accessKey", "");
             new Thread(() -> {
