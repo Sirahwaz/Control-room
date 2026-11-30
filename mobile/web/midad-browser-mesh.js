@@ -442,7 +442,7 @@
           chromium_engine_required: "هذه الإضافة تحتاج محرك Chromium متوافقاً.",
           firefox_engine_required: "هذه الإضافة تحتاج محرك Firefox/Gecko متوافقاً.",
           geckoview_addon_support_must_be_verified_on_device: "التوافق مبدئي؛ يلزم اختبار تثبيت وتشغيل GeckoView على جهاز Android.",
-          matching_engine_detected_runtime_installation_not_yet_verified: "المحرك مناسب مبدئياً، لكن تثبيت الإضافة لم يُختبر بعد.",
+          matching_engine_detected_runtime_installation_not_yet_verified: "المحرك مناسب مبدئياً، لكن التثبيت لم يُختبر بعد.",
           privileged_permission_requires_manual_security_review: "الإضافة تطلب صلاحية حساسة؛ أوقف التثبيت لحين مراجعة أمنية."
         }[result.reason] || result.reason || "التوافق غير معروف؛ تم إيقاف التثبيت افتراضياً.";
         output.replaceChildren();
