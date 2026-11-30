@@ -121,6 +121,68 @@ export function createGitHubWorkbench(fetchImpl = globalThis.fetch) {
     };
   }
 
+  async function listCommits(input, branch = 'main', page = 1) {
+    const { owner, repo } = normalizeRepository(input);
+    const selected = normalizeBranch(branch);
+    if (!Number.isInteger(page) || page < 1 || page > 100) throw new Error('GITHUB_PAGE_INVALID');
+    const data = await request('/repos/' + encodeURIComponent(owner) + '/' + encodeURIComponent(repo) +
+      '/commits?sha=' + encodeURIComponent(selected) + '&per_page=20&page=' + page);
+    if (!Array.isArray(data)) throw new Error('GITHUB_API_RESPONSE_INVALID');
+    return data.slice(0, 20).map(item => {
+      const sha = typeof item.sha === 'string' && /^[a-f0-9]{40}$/i.test(item.sha) ? item.sha : '';
+      const url = sha ? safeGitHubUrl(item.html_url, '/' + owner + '/' + repo + '/commit/' + sha) : null;
+      return {
+        sha,
+        short_sha: sha ? sha.slice(0, 12) : '',
+        message: String(item.commit?.message || '').split('\\n')[0].slice(0, 240),
+        author: String(item.commit?.author?.name || item.author?.login || 'Unknown author').slice(0, 100),
+        date: item.commit?.author?.date || null,
+        url,
+      };
+    }).filter(item => item.sha && item.url);
+  }
+
+  async function compareBranches(input, baseBranch, headBranch) {
+    const { owner, repo } = normalizeRepository(input);
+    const base = normalizeBranch(baseBranch);
+    const head = normalizeBranch(headBranch);
+    if (base === head) throw new Error('GITHUB_COMPARE_BRANCHES_IDENTICAL');
+    const data = await request('/repos/' + encodeURIComponent(owner) + '/' + encodeURIComponent(repo) +
+      '/compare/' + encodeURIComponent(base) + '...' + encodeURIComponent(head));
+    if (!data || !['ahead', 'behind', 'diverged', 'identical'].includes(data.status) ||
+        !Number.isSafeInteger(data.ahead_by) || !Number.isSafeInteger(data.behind_by) ||
+        !Array.isArray(data.files) || !Array.isArray(data.commits)) {
+      throw new Error('GITHUB_API_RESPONSE_INVALID');
+    }
+    const commits = data.commits.slice(0, 50).map(item => {
+      const sha = typeof item.sha === 'string' && /^[a-f0-9]{40}$/i.test(item.sha) ? item.sha : '';
+      const url = sha ? safeGitHubUrl(item.html_url, '/' + owner + '/' + repo + '/commit/' + sha) : null;
+      return { sha, short_sha: sha.slice(0, 12),
+        message: String(item.commit?.message || '').split('\\n')[0].slice(0, 240),
+        author: String(item.commit?.author?.name || item.author?.login || 'Unknown author').slice(0, 100),
+        url };
+    }).filter(item => item.sha && item.url);
+    const files = data.files.slice(0, 100).map(item => {
+      const filename = typeof item.filename === 'string' && item.filename.length <= 500 &&
+        !item.filename.startsWith('/') && !item.filename.split('/').some(part => part === '..') ? item.filename : '';
+      const patch = typeof item.patch === 'string' ? item.patch.slice(0, 65536) : '';
+      const blobUrl = typeof item.blob_url === 'string' ? safeGitHubUrl(item.blob_url, '/' + owner + '/' + repo + '/blob/' + data.head_commit?.sha + '/' + filename) : null;
+      return { filename, status: String(item.status || 'unknown').slice(0, 32),
+        additions: Number.isSafeInteger(item.additions) ? item.additions : 0,
+        deletions: Number.isSafeInteger(item.deletions) ? item.deletions : 0,
+        patch, blob_url: blobUrl };
+    }).filter(item => item.filename);
+    return {
+      status: data.status,
+      ahead_by: data.ahead_by,
+      behind_by: data.behind_by,
+      total_commits: Number.isSafeInteger(data.total_commits) ? data.total_commits : data.commits.length,
+      commits,
+      files,
+      truncated: data.files.length > 100 || data.commits.length > 50,
+    };
+  }
+
   async function getFileContent(input, filePath, branch = 'main') {
     const { owner, repo } = normalizeRepository(input);
     const selected = normalizeBranch(branch);
@@ -160,5 +222,5 @@ export function createGitHubWorkbench(fetchImpl = globalThis.fetch) {
     return { repository, branch: selected, entries, truncated: data.truncated === true || data.tree.length > TREE_LIMIT };
   }
 
-  return { getRepository, listBranches, listPullRequests, listWorkflowRuns, getRepositoryTree, getFileContent };
+  return { getRepository, listBranches, listPullRequests, listWorkflowRuns, listCommits, compareBranches, getRepositoryTree, getFileContent };
 }
