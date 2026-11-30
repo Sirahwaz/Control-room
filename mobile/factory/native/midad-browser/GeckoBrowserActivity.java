@@ -45,6 +45,7 @@ public final class GeckoBrowserActivity extends Activity {
     private boolean canGoBack;
     private boolean canGoForward;
     private boolean smokeMode;
+    private String currentUrl = "";
 
     private static synchronized GeckoRuntime getSharedRuntime(Context context) {
         if (sharedRuntime == null) {
@@ -102,6 +103,7 @@ public final class GeckoBrowserActivity extends Activity {
                     Boolean hasUserGesture
                 ) {
                     if (url != null) {
+                        currentUrl = url;
                         address.setText(url);
                         address.setSelection(address.getText().length());
                         status.setText("GECKOVIEW · " + (url.startsWith("https://") ? "HTTPS" : "HTTP"));
@@ -121,7 +123,7 @@ public final class GeckoBrowserActivity extends Activity {
             session.setProgressDelegate(new GeckoSession.ProgressDelegate() {
                 @Override
                 public void onPageStop(GeckoSession source, boolean success) {
-                    Uri current = Uri.parse(address.getText().toString());
+                    Uri current = Uri.parse(currentUrl == null || currentUrl.isEmpty() ? address.getText().toString() : currentUrl);
                     String marker = current.getHost() == null ? "unknown" : current.getHost();
                     if ("resource".equalsIgnoreCase(current.getScheme())) {
                         marker = "android" + current.getPath();
@@ -146,6 +148,7 @@ public final class GeckoBrowserActivity extends Activity {
         smokeMode = getIntent() != null && getIntent().getBooleanExtra(EXTRA_SMOKE, false);
         if (smokeMode) {
             status.setText("GECKOVIEW · OFFLINE FIXTURE");
+            currentUrl = GECKO_SMOKE_URI;
             session.loadUri(GECKO_SMOKE_URI);
         } else {
             String initial = getIntent() == null ? null : getIntent().getStringExtra(EXTRA_URL);
@@ -231,6 +234,7 @@ public final class GeckoBrowserActivity extends Activity {
             status.setText("BLOCKED · unsupported URL scheme");
             return;
         }
+        currentUrl = target;
         session.loadUri(target);
     }
 
