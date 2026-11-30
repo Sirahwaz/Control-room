@@ -2,7 +2,7 @@ name: MIDAD Native Browser Android APK
 
 on:
   pull_request:
-    branches: ["main"]
+    branches: ["main", "feature/midad-extension-center-ui"]
     paths:
       - "mobile/factory/products/midad-browser.json"
       - "mobile/factory/product.schema.json"
@@ -17,6 +17,7 @@ on:
       - "mobile/web/midad-browser-mesh.html"
       - "mobile/web/midad-browser-mesh.css"
       - "mobile/web/midad-browser-mesh.js"
+      - "mobile/web/midad-github-developer-workbench.mjs"
       - "tests/midad-browser-mesh-ui-contract.test.mjs"
       - "mobile/factory/quality-gate.mjs"
       - "mobile/package.json"
