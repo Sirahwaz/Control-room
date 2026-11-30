@@ -82,6 +82,8 @@ test("GeckoView offline fixture is a packaged inert page", () => {
 test("Android preparation pins GeckoView, configures Mozilla Maven, and keeps API floor explicit", () => {
   const prepare = read("../mobile/factory/native/midad-browser/prepare_android.py");
   includes(prepare, "maven.mozilla.org/maven2");
+  includes(prepare, "ROOT_BUILD_GRADLE = ANDROID / \"build.gradle\"");
+  includes(prepare, "allprojects\\s*\\{\\s*repositories\\s*\\{");
   includes(prepare, "geckoview-stable");
   includes(prepare, "163.0.20261129091950");
   includes(prepare, "minSdkVersion");
