@@ -918,7 +918,7 @@ public final class BrowserActivity extends Activity {
         String[] actions = {
             pinnedTabs.get(activeTabIndex) ? "فك تثبيت التبويب" : "تثبيت التبويب",
             "استعادة آخر تبويب مغلق", "إضافة إشارة مرجعية", "الإشارات المرجعية", "السجل",
-            "التنزيلات", "بحث في الصفحة", "مشاركة الرابط", "المظهر والخط"
+            "التنزيلات", "بحث في الصفحة", "مشاركة الرابط", "المظهر والخط", "فتح محرك Firefox · GeckoView"
         };
         new AlertDialog.Builder(this)
             .setTitle("قائمة MIDAD Browser")
@@ -933,6 +933,13 @@ public final class BrowserActivity extends Activity {
                     case 6: findInPage(); break;
                     case 7: shareCurrentPage(); break;
                     case 8: showAppearanceSettings(); break;
+                    case 9:
+                        Intent geckoIntent = new Intent(this, GeckoBrowserActivity.class);
+                        if (webView != null && webView.getUrl() != null) {
+                            geckoIntent.putExtra("midad.browser.gecko.initial_url", webView.getUrl());
+                        }
+                        startActivity(geckoIntent);
+                        break;
                     default: break;
                 }
             })
