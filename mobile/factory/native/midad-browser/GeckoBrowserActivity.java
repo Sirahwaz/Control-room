@@ -323,7 +323,7 @@ public final class GeckoBrowserActivity extends Activity {
                 String listing = metadata.amoListingUrl == null ? "غير متوفر" : metadata.amoListingUrl;
                 String details = "الإضافة: " + displayName
                     + "\nالمعرّف: " + extension.id
-                    + "\nالناشر: " + publisher
+                    + "\nالمطوّر المعلن: " + publisher
                     + "\nالإصدار: " + version
                     + "\nتوقيع Mozilla: " + signatureLabel(metadata.signedState)
                     + "\nحالة الحظر: " + blocklistLabel(metadata.blocklistState)
