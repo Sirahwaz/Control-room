@@ -139,3 +139,25 @@ test('rejects identical branches in compare requests', async () => {
   const api = createGitHubWorkbench(async () => response({}));
   await assert.rejects(() => api.compareBranches('owner/repo', 'main', 'main'), { message: 'GITHUB_COMPARE_BRANCHES_IDENTICAL' });
 });
+
+test('loads bounded workflow job summaries for a numeric run id', async () => {
+  const api = createGitHubWorkbench(async () => response({
+    total_count: 2,
+    jobs: [
+      { id: 11, name: 'Build APK', status: 'completed', conclusion: 'success', started_at: '2026-11-30T00:00:00Z', completed_at: '2026-11-30T00:02:00Z', html_url: 'https://github.com/Sirahwaz/Control-room/actions/runs/99/job/11', steps: [{ name: 'Compile', status: 'completed', conclusion: 'success' }] },
+      { id: 12, name: 'Test APK', status: 'in_progress', conclusion: null, html_url: 'https://github.com/Sirahwaz/Control-room/actions/runs/99/job/12', steps: [] }
+    ]
+  }));
+  const result = await api.listWorkflowRunJobs('Sirahwaz/Control-room', 99);
+  assert.equal(result.items.length, 2);
+  assert.equal(result.items[0].name, 'Build APK');
+  assert.equal(result.items[0].steps[0].name, 'Compile');
+  assert.equal(result.items[1].status, 'in_progress');
+});
+
+test('rejects non-numeric workflow run ids before making an API request', async () => {
+  let calls = 0;
+  const api = createGitHubWorkbench(async () => { calls++; return response({ jobs: [] }); });
+  await assert.rejects(() => api.listWorkflowRunJobs('owner/repo', '99/../../secrets'), { message: 'GITHUB_RUN_ID_INVALID' });
+  assert.equal(calls, 0);
+});
