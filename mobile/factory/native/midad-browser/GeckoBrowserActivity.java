@@ -307,7 +307,24 @@ public final class GeckoBrowserActivity extends Activity {
                 String[] dataCollectionPermissions
             ) {
                 GeckoResult<WebExtension.PermissionPromptResponse> result = new GeckoResult<>();
-                String details = "الإضافة: " + extension.id
+                if (!isApprovedExtensionMetadata(extension)) {
+                    status.setText("BLOCKED · extension signature or blocklist review failed");
+                    return GeckoResult.fromValue(
+                        new WebExtension.PermissionPromptResponse(false, false, false)
+                    );
+                }
+                WebExtension.MetaData metadata = extension.metaData;
+                String displayName = metadata.name == null ? extension.id : metadata.name;
+                String publisher = metadata.creatorName == null ? "غير متوفر" : metadata.creatorName;
+                String version = metadata.version == null ? "غير متوفر" : metadata.version;
+                String listing = metadata.amoListingUrl == null ? "غير متوفر" : metadata.amoListingUrl;
+                String details = "الإضافة: " + displayName
+                    + "\nالمعرّف: " + extension.id
+                    + "\nالناشر: " + publisher
+                    + "\nالإصدار: " + version
+                    + "\nتوقيع Mozilla: " + signatureLabel(metadata.signedState)
+                    + "\nحالة الحظر: " + blocklistLabel(metadata.blocklistState)
+                    + "\nصفحة AMO: " + listing
                     + "\n\nالصلاحيات:\n" + join(permissions)
                     + "\n\nنطاقات المواقع:\n" + join(origins)
                     + "\n\nبيانات الاستخدام:\n" + join(dataCollectionPermissions)
@@ -347,6 +364,32 @@ public final class GeckoBrowserActivity extends Activity {
         });
     }
 
+    private boolean isApprovedExtensionMetadata(WebExtension extension) {
+        if (extension == null || extension.metaData == null) return false;
+        WebExtension.MetaData metadata = extension.metaData;
+        boolean trustedSignature =
+            metadata.signedState == WebExtension.SignedStateFlags.SIGNED
+                || metadata.signedState == WebExtension.SignedStateFlags.PRIVILEGED;
+        return trustedSignature
+            && metadata.blocklistState == WebExtension.BlocklistStateFlags.NOT_BLOCKED;
+    }
+
+    private String signatureLabel(int state) {
+        if (state == WebExtension.SignedStateFlags.SIGNED) return "SIGNED · Mozilla reviewed";
+        if (state == WebExtension.SignedStateFlags.PRIVILEGED) return "PRIVILEGED · Mozilla signed";
+        if (state == WebExtension.SignedStateFlags.PRELIMINARY) return "PRELIMINARY · review incomplete";
+        return "UNKNOWN · rejected";
+    }
+
+    private String blocklistLabel(int state) {
+        if (state == WebExtension.BlocklistStateFlags.NOT_BLOCKED) return "NOT_BLOCKED";
+        if (state == WebExtension.BlocklistStateFlags.SOFTBLOCKED) return "SOFTBLOCKED";
+        if (state == WebExtension.BlocklistStateFlags.BLOCKED) return "BLOCKED";
+        if (state == WebExtension.BlocklistStateFlags.OUTDATED) return "OUTDATED";
+        if (state == WebExtension.BlocklistStateFlags.VULNERABLE_UPDATE_AVAILABLE) return "VULNERABLE_UPDATE_AVAILABLE";
+        if (state == WebExtension.BlocklistStateFlags.VULNERABLE_NO_UPDATE) return "VULNERABLE_NO_UPDATE";
+        return "UNKNOWN · rejected";
+    }
     private void showInstalledExtensions() {
         extensions.list().accept(
             new GeckoResult.Consumer<List<WebExtension>>() {
