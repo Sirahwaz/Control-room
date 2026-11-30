@@ -24,8 +24,10 @@ function normalizeBranch(input) {
 function safeGitHubUrl(value, expectedPath) {
   try {
     const url = new URL(value);
-    return url.protocol === 'https:' && url.hostname === 'github.com' &&
-      url.pathname.startsWith(expectedPath) ? url.href : null;
+    const pathMatches = expectedPath.endsWith('/')
+      ? url.pathname.startsWith(expectedPath) && /^\\d+$/.test(url.pathname.slice(expectedPath.length))
+      : url.pathname === expectedPath;
+    return url.protocol === 'https:' && url.hostname === 'github.com' && pathMatches ? url.href : null;
   } catch { return null; }
 }
 
@@ -137,7 +139,7 @@ export function createGitHubWorkbench(fetchImpl = globalThis.fetch) {
       const binary = atob(data.content.replace(/\s/g, ''));
       bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
       const content = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-      if (bytes.some(byte => byte === 0)) throw new Error('binary');
+      if (bytes.some(byte => byte === 0 || (byte < 9) || (byte > 13 && byte < 32))) throw new Error('binary');
       return { path: filePath, content, size: data.size };
     } catch { throw new Error('GITHUB_FILE_NOT_TEXT'); }
   }
