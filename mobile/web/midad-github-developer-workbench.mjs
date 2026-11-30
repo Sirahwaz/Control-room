@@ -134,10 +134,10 @@ export function createGitHubWorkbench(fetchImpl = globalThis.fetch) {
     if (!Number.isSafeInteger(data.size) || data.size > 512 * 1024) throw new Error('GITHUB_FILE_TOO_LARGE');
     let bytes;
     try {
-      const binary = atob(data.content.replace(/\\s/g, ''));
+      const binary = atob(data.content.replace(/\s/g, ''));
       bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
       const content = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-      if (content.includes('\\0')) throw new Error('binary');
+      if (bytes.some(byte => byte === 0)) throw new Error('binary');
       return { path: filePath, content, size: data.size };
     } catch { throw new Error('GITHUB_FILE_NOT_TEXT'); }
   }
