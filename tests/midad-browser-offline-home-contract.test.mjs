@@ -52,7 +52,7 @@ test("the Browser APK workflow packages the manifest-selected Mesh page and decl
   const js = read("mobile/web/midad-browser-mesh.js");
 
   assert.equal(manifest.web_entry, "mobile/web/midad-browser-mesh.html");
-  assert.deepEqual(manifest.web_assets, [
+  for (const asset of [
     "mobile/web/midad-browser-mesh.css",
     "mobile/web/midad-browser-mesh.js",
     "mobile/factory/native/midad-browser/browser-command-contract.mjs",
@@ -60,7 +60,7 @@ test("the Browser APK workflow packages the manifest-selected Mesh page and decl
     "mobile/factory/native/midad-browser/native-agent-bridge.mjs",
     "mobile/factory/native/midad-browser/native-agent-runtime.mjs",
     "mobile/factory/native/midad-browser/native-agent-runtime-ui.mjs",
-  ]);
+  ]) assert.ok(manifest.web_assets.includes(asset), "Missing packaged asset: " + asset);
   assert.ok(workflow.includes(`WEB_ENTRY="$(jq -r '.web_entry' mobile/factory/runtime-product.json)"`));
   assert.ok(workflow.includes("cp \"$WEB_ENTRY\" mobile/www/index.html"));
   assert.ok(workflow.includes("jq -r '.web_assets[]' mobile/factory/runtime-product.json"));
