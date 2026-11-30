@@ -469,9 +469,42 @@
         card.append(node("b", "", title), node("span", "github-result-state", status),
           node("small", "", (item.branch || "branch unknown") + " · " + safeDate(item.updated_at || item.created_at)));
         if (item.url) card.append(safeLink(item.url, kind === "pull requests" ? "Review PR ↗" : "View run ↗"));
+        if (kind === "workflow runs" && Number.isSafeInteger(item.id)) {
+          const details = node("button", "secondary-btn github-job-details-button", "تفاصيل المهام");
+          details.type = "button";
+          details.addEventListener("click", () => loadWorkflowJobs(item));
+          card.append(details);
+        }
         box.append(card);
       });
     };
+    async function loadWorkflowJobs(run) {
+      const panel = $("#githubWorkflowJobDetails");
+      panel.hidden = false;
+      $("#githubWorkflowJobTitle").textContent = run.title || run.name || "Workflow jobs";
+      const box = $("#githubWorkflowJobs");
+      clear(box);
+      box.append(node("p", "muted-note", "Loading job details…"));
+      try {
+        const result = await api.listWorkflowRunJobs(loadedRepository, run.id);
+        clear(box);
+        if (!result.items.length) box.append(node("p", "muted-note", "No jobs returned for this workflow run."));
+        result.items.forEach(job => {
+          const card = node("article", "github-result-card");
+          card.append(node("b", "", job.name),
+            node("span", "github-result-state", job.status.toUpperCase() + (job.conclusion ? " · " + job.conclusion.toUpperCase() : "")));
+          if (job.started_at) card.append(node("small", "", "Started · " + safeDate(job.started_at)));
+          job.steps.forEach(step => card.append(node("small", "", step.status.toUpperCase() + " · " + step.name)));
+          box.append(card);
+        });
+        message("Workflow job details loaded (read-only).");
+      } catch (error) {
+        clear(box);
+        box.append(node("p", "muted-note", "تعذر تحميل تفاصيل التشغيل: " + (error.message || "UNKNOWN_ERROR")));
+        message("تعذر تحميل تفاصيل GitHub Actions.", true);
+      }
+    }
+
     const renderCommits = commits => {
       const box = $("#githubCommitHistory");
       clear(box);
@@ -603,6 +636,7 @@
     loadButton.addEventListener("click", load);
     branchSelect.addEventListener("change", () => { if (loadedRepository) load(); });
     $("#githubPreviewClose").addEventListener("click", () => { $("#githubFilePreview").hidden = true; });
+    $("#githubWorkflowJobClose").addEventListener("click", () => { $("#githubWorkflowJobDetails").hidden = true; });
     $("#githubCompareBase").addEventListener("change", () => {
       $("#githubCompareButton").disabled = !$("#githubCompareHead").value ||
         $("#githubCompareHead").value === $("#githubCompareBase").value;
