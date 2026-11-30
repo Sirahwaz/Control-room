@@ -84,3 +84,17 @@ test('ships the GitHub Workbench UI and module in the native browser product', a
   assert.ok(manifest.web_assets.includes('mobile/web/midad-github-developer-workbench.mjs'));
   assert.match(html, /READ-ONLY/);
 });
+
+test('rejects repository links whose path only shares a repository-name prefix', async () => {
+  const api = createGitHubWorkbench(async () => response({
+    full_name: 'owner/repo', private: false, default_branch: 'main',
+    html_url: 'https://github.com/owner/repository-shadow'
+  }));
+  await assert.rejects(() => api.getRepository('owner/repo'), { message: 'GITHUB_API_RESPONSE_INVALID' });
+});
+
+test('rejects text previews containing non-text control bytes', async () => {
+  const encoded = Buffer.from([1, 2, 3, 4]).toString('base64');
+  const api = createGitHubWorkbench(async () => response({ type: 'file', encoding: 'base64', size: 4, content: encoded }));
+  await assert.rejects(() => api.getFileContent('owner/repo', 'opaque.dat', 'main'), { message: 'GITHUB_FILE_NOT_TEXT' });
+});
