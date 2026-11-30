@@ -1,0 +1,139 @@
+const API_ROOT = 'https://api.github.com';
+const PAGE_SIZE = 50;
+const TREE_LIMIT = 200;
+
+export function normalizeRepository(input) {
+  if (typeof input !== 'string') throw new Error('GITHUB_REPOSITORY_INVALID');
+  const match = input.trim().match(/^([A-Za-z0-9](?:[A-Za-z0-9-]{0,38})?)\/([A-Za-z0-9._-]{1,100})$/);
+  if (!match || match[2] === '.' || match[2] === '..' || match[2].endsWith('.git')) {
+    throw new Error('GITHUB_REPOSITORY_INVALID');
+  }
+  return { owner: match[1], repo: match[2], slug: match[1] + '/' + match[2] };
+}
+
+function normalizeBranch(input) {
+  if (typeof input !== 'string' || input.length > 128 ||
+      !/^[A-Za-z0-9._/-]+$/.test(input) ||
+      input.startsWith('/') || input.endsWith('/') ||
+      input.split('/').some(part => !part || part === '.' || part === '..' || part.startsWith('.') || part.endsWith('.lock'))) {
+    throw new Error('GITHUB_BRANCH_INVALID');
+  }
+  return input;
+}
+
+function safeGitHubUrl(value, expectedPath) {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && url.hostname === 'github.com' &&
+      url.pathname.startsWith(expectedPath) ? url.href : null;
+  } catch { return null; }
+}
+
+export function createGitHubWorkbench(fetchImpl = globalThis.fetch) {
+  if (typeof fetchImpl !== 'function') throw new Error('GITHUB_FETCH_UNAVAILABLE');
+
+  async function request(path) {
+    const url = API_ROOT + path;
+    let response;
+    try {
+      response = await fetchImpl(url, {
+        method: 'GET',
+        headers: { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+        redirect: 'error',
+        credentials: 'omit',
+        cache: 'no-store',
+      });
+    } catch {
+      throw new Error('GITHUB_NETWORK_UNAVAILABLE');
+    }
+    if (response.status === 403 && response.headers?.get?.('x-ratelimit-remaining') === '0') {
+      throw new Error('GITHUB_API_RATE_LIMITED');
+    }
+    if (response.status === 404 || response.status === 401) throw new Error('GITHUB_REPOSITORY_UNAVAILABLE');
+    if (!response.ok) throw new Error('GITHUB_API_REQUEST_FAILED_' + response.status);
+    try { return await response.json(); } catch { throw new Error('GITHUB_API_RESPONSE_INVALID'); }
+  }
+
+  async function getRepository(input) {
+    const { owner, repo, slug } = normalizeRepository(input);
+    const data = await request('/repos/' + encodeURIComponent(owner) + '/' + encodeURIComponent(repo));
+    if (data.private === true) throw new Error('GITHUB_PRIVATE_REPOSITORY_UNSUPPORTED');
+    const url = safeGitHubUrl(data.html_url, '/' + slug);
+    if (!url || typeof data.default_branch !== 'string') throw new Error('GITHUB_API_RESPONSE_INVALID');
+    return {
+      full_name: slug,
+      description: typeof data.description === 'string' ? data.description : '',
+      default_branch: data.default_branch,
+      visibility: data.visibility || 'public',
+      stars: Number.isFinite(data.stargazers_count) ? data.stargazers_count : 0,
+      forks: Number.isFinite(data.forks_count) ? data.forks_count : 0,
+      open_issues: Number.isFinite(data.open_issues_count) ? data.open_issues_count : 0,
+      updated_at: data.updated_at || null,
+      url,
+    };
+  }
+
+  async function listBranches(input, selectedBranch) {
+    const { owner, repo } = normalizeRepository(input);
+    if (selectedBranch !== undefined) normalizeBranch(selectedBranch);
+    const data = await request('/repos/' + encodeURIComponent(owner) + '/' + encodeURIComponent(repo) + '/branches?per_page=' + PAGE_SIZE);
+    if (!Array.isArray(data)) throw new Error('GITHUB_API_RESPONSE_INVALID');
+    return data.slice(0, PAGE_SIZE).map(item => ({
+      name: normalizeBranch(item.name),
+      sha: typeof item.commit?.sha === 'string' ? item.commit.sha : '',
+      protected: item.protected === true,
+    }));
+  }
+
+  async function listPullRequests(input) {
+    const { owner, repo } = normalizeRepository(input);
+    const data = await request('/repos/' + encodeURIComponent(owner) + '/' + encodeURIComponent(repo) + '/pulls?state=open&per_page=20&sort=updated&direction=desc');
+    if (!Array.isArray(data)) throw new Error('GITHUB_API_RESPONSE_INVALID');
+    return data.slice(0, 20).map(item => ({
+      number: Number(item.number),
+      title: String(item.title || '').slice(0, 240),
+      state: item.draft ? 'draft' : 'open',
+      branch: String(item.head?.ref || '').slice(0, 128),
+      updated_at: item.updated_at || null,
+      url: safeGitHubUrl(item.html_url, '/' + owner + '/' + repo + '/pull/'),
+    })).filter(item => Number.isInteger(item.number) && item.url);
+  }
+
+  async function listWorkflowRuns(input) {
+    const { owner, repo } = normalizeRepository(input);
+    const data = await request('/repos/' + encodeURIComponent(owner) + '/' + encodeURIComponent(repo) + '/actions/runs?per_page=20');
+    if (!Array.isArray(data.workflow_runs)) throw new Error('GITHUB_API_RESPONSE_INVALID');
+    return {
+      total_count: Number.isFinite(data.total_count) ? data.total_count : data.workflow_runs.length,
+      items: data.workflow_runs.slice(0, 20).map(item => ({
+        id: Number(item.id),
+        name: String(item.name || 'Workflow').slice(0, 120),
+        title: String(item.display_title || item.name || 'Workflow').slice(0, 180),
+        status: String(item.status || 'unknown'),
+        conclusion: item.conclusion || null,
+        branch: String(item.head_branch || '').slice(0, 128),
+        sha: String(item.head_sha || '').slice(0, 12),
+        created_at: item.created_at || null,
+        url: safeGitHubUrl(item.html_url, '/' + owner + '/' + repo + '/actions/runs/'),
+      })).filter(item => Number.isSafeInteger(item.id) && item.url),
+    };
+  }
+
+  async function getRepositoryTree(input, branch = 'main') {
+    const { owner, repo, slug } = normalizeRepository(input);
+    const selected = normalizeBranch(branch);
+    const repository = await getRepository(slug);
+    const data = await request('/repos/' + encodeURIComponent(owner) + '/' + encodeURIComponent(repo) +
+      '/git/trees/' + encodeURIComponent(selected) + '?recursive=1');
+    if (!Array.isArray(data.tree)) throw new Error('GITHUB_API_RESPONSE_INVALID');
+    const entries = data.tree.filter(item => item && (item.type === 'blob' || item.type === 'tree') &&
+      typeof item.path === 'string').slice(0, TREE_LIMIT).map(item => ({
+        path: item.path.slice(0, 500),
+        type: item.type,
+        sha: typeof item.sha === 'string' ? item.sha : '',
+      }));
+    return { repository, branch: selected, entries, truncated: data.truncated === true || data.tree.length > TREE_LIMIT };
+  }
+
+  return { getRepository, listBranches, listPullRequests, listWorkflowRuns, getRepositoryTree };
+}
