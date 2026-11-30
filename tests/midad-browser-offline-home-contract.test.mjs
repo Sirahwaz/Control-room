@@ -12,6 +12,12 @@ test("MIDAD Browser home is served from packaged APK assets, not the network", (
 
   assert.match(activity, /https:\/\/appassets\.androidplatform\.net\/assets\/public\/index\.html/);
   assert.match(activity, /WebViewAssetLoader/);
+  assert.ok(activity.includes("isMidadLocalAssetUrl(Uri uri)"));
+  assert.ok(activity.includes('"appassets.androidplatform.net"'));
+  assert.ok(activity.includes('uri.getPath().startsWith("/assets/")'));
+  assert.ok(activity.includes("isMidadHomeUrl(Uri uri)"));
+  assert.ok(activity.includes("error.getErrorCode() != WebViewClient.ERROR_HOST_LOOKUP"));
+  assert.ok(activity.includes("!isMidadLocalAssetUrl(finishedUri)"));
   assert.match(activity, /new WebViewAssetLoader\.AssetsPathHandler\(this\)/);
   assert.match(activity, /assetLoader\.shouldInterceptRequest\(request\.getUrl\(\)\)/);
   assert.match(activity, /settings\.setAllowFileAccess\(false\)/);
