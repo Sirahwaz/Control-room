@@ -95,8 +95,9 @@ test("Android preparation pins GeckoView, configures Mozilla Maven, and keeps AP
   includes(prepare, "maven.mozilla.org/maven2");
   includes(prepare, "ROOT_BUILD_GRADLE = ANDROID / \"build.gradle\"");
   includes(prepare, "allprojects\\s*\\{\\s*repositories\\s*\\{");
-  includes(prepare, "geckoview-stable");
-  includes(prepare, "163.0.20261129091950");
+  includes(prepare, "org.mozilla.geckoview:geckoview:");
+  includes(prepare, "161.0.20261118180411");
+  assert.equal(prepare.includes("geckoview-stable"), false);
   includes(prepare, "minSdkVersion");
   includes(prepare, "compileSdkVersion");
   includes(prepare, "JavaVersion.VERSION_17");
