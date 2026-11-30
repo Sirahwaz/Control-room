@@ -20,6 +20,7 @@ test("GeckoView is a separate native engine and preserves the WebView activity",
   includes(activity, "GECKOVIEW_PAGE_LOADED");
   includes(activity, "resource://android/assets/gecko-smoke.html");
   includes(activity, "midad.browser.gecko.smoke");
+  includes(activity, "currentUrl = GECKO_SMOKE_URI");
   includes(activity, "GeckoView engine unavailable");
   includes(activity, "finish()");
   includes(browser, "GeckoBrowserActivity");
