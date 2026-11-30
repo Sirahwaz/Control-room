@@ -10,6 +10,8 @@ test("GeckoView is a separate native engine and does not replace the WebView act
   assert.match(activity, /extends Activity/);
   assert.match(activity, /org\\.mozilla\\.geckoview\\.GeckoView/);
   assert.match(activity, /GeckoRuntime\\.create/);
+  assert.match(activity, /setProgressDelegate/);
+  assert.match(activity, /GECKOVIEW_PAGE_LOADED/);
   assert.match(browser, /GeckoBrowserActivity/);
   assert.match(browser, /فتح محرك Firefox/);
 });
