@@ -2,7 +2,7 @@ name: MIDAD GitHub Developer Workbench Contract Tests
 
 on:
   pull_request:
-    branches: [main, feature/midad-extension-center-ui]
+    branches: [main]
     paths:
       - "mobile/web/midad-github-developer-workbench.mjs"
       - "mobile/web/midad-github-developer-workbench.test.mjs"
