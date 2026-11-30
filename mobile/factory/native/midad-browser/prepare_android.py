@@ -180,7 +180,7 @@ for activity in list(app.findall("activity")):
 gecko = ET.SubElement(app, "activity", {
     A + "name": ".GeckoBrowserActivity",
     A + "label": "MIDAD Firefox Engine",
-    A + "exported": "false",
+    A + "exported": "true",
     A + "configChanges": "orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode",
     A + "windowSoftInputMode": "stateUnspecified|adjustResize"
 })
