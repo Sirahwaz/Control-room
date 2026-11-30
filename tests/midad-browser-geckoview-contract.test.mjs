@@ -18,6 +18,8 @@ test("GeckoView is a separate native engine and preserves the WebView activity",
   includes(activity, "setContentDelegate(new GeckoSession.ContentDelegate() {})");
   includes(activity, "setProgressDelegate");
   includes(activity, "GECKOVIEW_PAGE_LOADED");
+  includes(activity, "resource://android/assets/gecko-smoke.html");
+  includes(activity, "midad.browser.gecko.smoke");
   includes(activity, "GeckoView engine unavailable");
   includes(activity, "finish()");
   includes(browser, "GeckoBrowserActivity");
@@ -60,10 +62,20 @@ test("GeckoView navigation blocks non-web schemes and leaves TLS validation to G
 test("Android emulator smoke verifies GeckoView navigation and reports DNS skips honestly", () => {
   const smoke = read("../mobile/factory/native/midad-browser/runtime-smoke.sh");
   includes(smoke, "GeckoBrowserActivity");
+  includes(smoke, "GECKOVIEW_OFFLINE_SMOKE_PASSED");
+  includes(smoke, "GECKOVIEW_PAGE_LOADED:android/assets/gecko-smoke.html");
   includes(smoke, "GECKOVIEW_PAGE_LOADED:example.com");
   includes(smoke, "GECKOVIEW_PAGE_FAILED:example.com");
   includes(smoke, "ONLINE_MAIN_FRAME_ERROR:example.com:-2");
   includes(smoke, "MIDAD_BROWSER_ANDROID_SMOKE_PARTIAL_PASSED");
+});
+
+
+test("GeckoView offline fixture is a packaged inert page", () => {
+  const fixture = read("../mobile/factory/native/midad-browser/gecko-smoke.html");
+  includes(fixture, "GECKOVIEW_OFFLINE_SMOKE_OK");
+  includes(fixture, "MIDAD GeckoView Offline Smoke");
+  assert.equal(fixture.includes("<script"), false);
 });
 
 test("Android preparation pins GeckoView, configures Mozilla Maven, and keeps API floor explicit", () => {
@@ -76,5 +88,7 @@ test("Android preparation pins GeckoView, configures Mozilla Maven, and keeps AP
   includes(prepare, "JavaVersion.VERSION_17");
   includes(prepare, "windowSoftInputMode");
   includes(prepare, "GeckoBrowserActivity");
+  includes(prepare, "GECKO_SMOKE_SRC");
+  includes(prepare, "GECKO_SMOKE_DST");
   includes(prepare, '".BrowserActivity", ".GeckoBrowserActivity"');
 });
