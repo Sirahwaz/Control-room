@@ -25,7 +25,7 @@ class Repo(unittest.TestCase):
         found = sorted(d for d in os.listdir(ROOT)
                        if os.path.isfile(os.path.join(ROOT, d, "SKILL.md")))
         self.assertTrue(set(SKILLS).issubset(found), f"Missing upstream skills: {set(SKILLS) - set(found)}")
-        self.assertTrue(all(s in SKILLS or s in VERCEL_SKILLS or s.startswith("midad-") or s in ("leanrea", "stageshow") for s in found), f"Unexpected skill folder: {set(found) - set(SKILLS) - set(VERCEL_SKILLS)})
+        self.assertTrue(all(s in SKILLS or s in VERCEL_SKILLS or s.startswith("midad-") or s in ("leanrea", "stageshow") for s in found), f"Unexpected skill folder: {set(found) - set(SKILLS) - set(VERCEL_SKILLS)}")
 
 
     def test_vercel_skill_imports_have_expected_files_and_names(self):
