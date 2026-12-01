@@ -9,6 +9,7 @@ SKILLS = ["replica-recon", "replica-architect", "replica-design", "replica-build
           "replica-backend", "replica-test", "replica-diff", "replica-entrepreneur",
           "replica-brand", "replica-launch", "replica-deploy"]
 VERCEL_SKILLS = ["find-skills", "vercel-react-best-practices", "vercel-composition-patterns", "web-design-guidelines"]
+KNOWN_EXTRA_SKILLS = ["leanrea", "stageshow", "modern-web-guidance"]
 ABOUT = ("Eleven free Claude skills that clone any app: reverse-engineer it, rebuild it, "
          "test it for bugs, then fix what its users hate. Free, MIT.")
 
@@ -25,7 +26,8 @@ class Repo(unittest.TestCase):
         found = sorted(d for d in os.listdir(ROOT)
                        if os.path.isfile(os.path.join(ROOT, d, "SKILL.md")))
         self.assertTrue(set(SKILLS).issubset(found), f"Missing upstream skills: {set(SKILLS) - set(found)}")
-        self.assertTrue(all(s in SKILLS or s in VERCEL_SKILLS or s.startswith("midad-") or s in ("leanrea", "stageshow") for s in found), f"Unexpected skill folder: {set(found) - set(SKILLS) - set(VERCEL_SKILLS)}")
+        unexpected = {s for s in found if s not in SKILLS and s not in VERCEL_SKILLS and not s.startswith("midad-") and s not in KNOWN_EXTRA_SKILLS}
+        self.assertEqual(set(), unexpected, f"Unexpected skill folder: {unexpected}")
 
 
     def test_vercel_skill_imports_have_expected_files_and_names(self):
