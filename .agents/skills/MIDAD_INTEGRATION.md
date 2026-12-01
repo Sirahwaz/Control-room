@@ -59,3 +59,17 @@ See `midad-replica-lab/NANOBOT_MIDAD_INTEGRATION.md` and `mobile/factory/REPLICA
 Run: `python3 -m unittest discover -s .agents/skills/tests -v`
 
 The integration guide is a blueprint only. No Nanobot service or paid host was started by this change.
+
+
+## Vercel Agent Skills
+
+Four project-local skills from the Vercel open Agent Skills ecosystem are available in this repository under `.agents/skills/`:
+
+- `find-skills`: discovers candidate skills in the wider ecosystem. Check the skills.sh leaderboard, source reputation, task fit, license, dependencies, permissions and provenance before suggesting or installing a skill.
+- `web-design-guidelines`: audits web UI code for accessibility, interaction, visual and implementation guidance. Read its bundled `references/command.md` before every review; the snapshot is pinned and attributed in `VERCEL_SKILLS.md`.
+- `vercel-react-best-practices`: use only for React and Next.js code. Read the bundled `AGENTS.md` for rule detail. Do not apply React-specific guidance to vanilla HTML/CSS/JavaScript projects.
+- `vercel-composition-patterns`: use for React component API and composition design. Read the bundled `AGENTS.md`; apply React 19 guidance only after verifying the actual React version.
+
+These skills are conditional engineering references, not new runtimes or permissions. They do not install browser binaries, grant network access, add credentials, deploy services, or authorize external actions. MIDAD policy takes precedence: audit and preserve existing components; keep secrets server-side; test changes; retain least privilege; and require explicit human approval for production deployment, financial or irreversible actions.
+
+Source revisions, licenses, exclusions and the project-local installation boundary are documented in `VERCEL_SKILLS.md`. This is not a global `-g` installation.

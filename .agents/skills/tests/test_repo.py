@@ -8,6 +8,8 @@ from _load import ROOT
 SKILLS = ["replica-recon", "replica-architect", "replica-design", "replica-build",
           "replica-backend", "replica-test", "replica-diff", "replica-entrepreneur",
           "replica-brand", "replica-launch", "replica-deploy"]
+VERCEL_SKILLS = ["find-skills", "vercel-react-best-practices", "vercel-composition-patterns", "web-design-guidelines"]
+KNOWN_EXTRA_SKILLS = ["leanrea", "stageshow", "modern-web-guidance"]
 ABOUT = ("Eleven free Claude skills that clone any app: reverse-engineer it, rebuild it, "
          "test it for bugs, then fix what its users hate. Free, MIT.")
 
@@ -24,7 +26,24 @@ class Repo(unittest.TestCase):
         found = sorted(d for d in os.listdir(ROOT)
                        if os.path.isfile(os.path.join(ROOT, d, "SKILL.md")))
         self.assertTrue(set(SKILLS).issubset(found), f"Missing upstream skills: {set(SKILLS) - set(found)}")
-        self.assertTrue(all(s in SKILLS or s.startswith("midad-") or s in ("leanrea", "stageshow") for s in found), f"Unexpected skill folder: {set(found) - set(SKILLS)}")
+        unexpected = {s for s in found if s not in SKILLS and s not in VERCEL_SKILLS and not s.startswith("midad-") and s not in KNOWN_EXTRA_SKILLS}
+        self.assertEqual(set(), unexpected, f"Unexpected skill folder: {unexpected}")
+
+
+    def test_vercel_skill_imports_have_expected_files_and_names(self):
+        expected = {
+            "find-skills": [],
+            "vercel-react-best-practices": ["AGENTS.md"],
+            "vercel-composition-patterns": ["AGENTS.md"],
+            "web-design-guidelines": ["references/command.md"],
+        }
+        for skill, support_files in expected.items():
+            skill_dir = os.path.join(ROOT, skill)
+            fm, _ = frontmatter(os.path.join(skill_dir, "SKILL.md"))
+            self.assertIn("name: %s" % skill, fm)
+            for relative_path in support_files:
+                self.assertTrue(os.path.isfile(os.path.join(skill_dir, relative_path)),
+                                "%s is missing %s" % (skill, relative_path))
 
     def test_frontmatter_name_and_description(self):
         for s in SKILLS:
@@ -67,6 +86,10 @@ class Repo(unittest.TestCase):
         bad = []
         for dirpath, dirnames, filenames in os.walk(ROOT):
             dirnames[:] = [d for d in dirnames if d not in (".git", "__pycache__")]
+            relative_dir = os.path.relpath(dirpath, ROOT)
+            if relative_dir.split(os.sep)[0] in VERCEL_SKILLS:
+                dirnames[:] = []
+                continue  # Vendored upstream content keeps its original typography.
             for fn in filenames:
                 if fn.endswith((".md", ".py", ".json", ".ts", ".csv")):
                     path = os.path.join(dirpath, fn)
