@@ -85,3 +85,17 @@ python revenue_radar_eval.py --fail-on-review --output /tmp/midad-revenue-radar-
 The report includes accuracy, ready/blocked confusion counts, false-ready rate, expected-blocker assertions, and action-safety checks. A non-PASS gate returns exit code 2 when `--fail-on-review` is set. No network, paid model, browser job, external submission, database write, or financial action is performed. CI runs this evaluation after the existing unit tests and retains the JSON report as a short-lived artifact.
 
 Update the fixture version only with reviewed expected outcomes and keep reference times deterministic. Synthetic outcomes are regression evidence; they do not prove a live listing is funded or payable.
+
+## Credential Intelligence — safe multi-platform import (parser increment)
+
+`credential_import.py` parses one owner-supplied CSV, TSV, JSON, or optional XLSX file into separate platform/account records. It applies an exact HTTPS hostname allowlist, file/row/field limits, duplicate detection, and XLSX archive expansion limits. Passwords are held only in memory during parsing and are excluded from repr and the UI-safe `preview_import()` result.
+
+Install the optional XLSX reader and run the offline contract tests:
+```sh
+cd tools/midad-browser-runtime
+python -m pip install --disable-pip-version-check -r requirements-import.txt
+python -m unittest -v test_credential_import
+```
+
+This is the parser increment only. It does not write credentials to disk, call the central Vault, open websites, or test logins. The next integration gate is an owner-authenticated server-side Vault import endpoint plus a Browser worker adapter for short-lived Vault leases. Never expose the Vault admin key in the APK or public Control Panel. See [MIDAD Credential Import v1](../../docs/architecture/MIDAD_CREDENTIAL_IMPORT_V1.md).
+

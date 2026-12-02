@@ -1,0 +1,2 @@
+# Optional spreadsheet reader for Credential Intelligence imports.
+openpyxl==3.1.5
