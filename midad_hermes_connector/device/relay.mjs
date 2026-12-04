@@ -1,6 +1,5 @@
-import os from "node:os";
+import os, { homedir } from "node:os";
 import { readFileSync } from "node:fs";
-import { homedir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -13,9 +12,9 @@ const POLL_INTERVAL_MS = 2_500;
 function readHermesApiKey() {
   try {
     const content = readFileSync(join(homedir(), ".hermes", ".env"), "utf8");
-    const line = content.split(/\\r?\\n/).find(value => /^\\s*API_SERVER_KEY\\s*=/.test(value));
+    const line = content.split(/\r?\n/).find(value => /^\s*API_SERVER_KEY\s*=/.test(value));
     if (!line) return "";
-    return line.replace(/^\\s*API_SERVER_KEY\\s*=\\s*/, "").trim().replace(/^(['"])(.*)\\1$/, "$2");
+    return line.replace(/^\s*API_SERVER_KEY\s*=\s*/, "").trim().replace(/^([\'"])(.*)\1$/, "$2");
   } catch {
     return "";
   }
