@@ -51,6 +51,24 @@ function containsSensitive(value, depth = 0) {
   if (!isRecord(value)) return false;
   return Object.entries(value).some(([key, child]) => SECRET_KEY.test(key) || containsSensitive(child, depth + 1));
 }
+function redactHermesText(value) {
+  return String(value).slice(0, 8000)
+    .replace(/-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----[\s\S]*?-----END (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/gi, '[REDACTED_PRIVATE_KEY]')
+    .replace(/\b(?:gh[pousr]_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9_-]{20,}|eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})\b/g, '[REDACTED_TOKEN]')
+    .replace(/\b(password|passcode|api[_-]?key|secret|access[_ -]?token|refresh[_ -]?token|authorization)\s*[:=]\s*(?:Bearer\s+)?(?:"[^"]*"|'[^']*'|[^\s,;]+)/gi, '$1=[REDACTED]')
+    .replace(/\bBearer\s+[A-Za-z0-9._~+/=-]{12,}/gi, 'Bearer [REDACTED]');
+}
+function redactHermesResult(value, depth = 0) {
+  if (depth > 8) return '[TRUNCATED]';
+  if (typeof value === 'string') return redactHermesText(value);
+  if (Array.isArray(value)) return value.slice(0, 100).map(item => redactHermesResult(item, depth + 1));
+  if (!isRecord(value)) return value;
+  const output = {};
+  for (const [key, child] of Object.entries(value).slice(0, 64)) {
+    output[key] = SECRET_KEY.test(key) ? '[REDACTED]' : redactHermesResult(child, depth + 1);
+  }
+  return output;
+}
 function requiredCapabilities(task) {
   const workload = {
     CPU_BATCH: ['cpu-batch'],
@@ -573,10 +591,11 @@ export class MidadContinuityLedger {
     }
     if (path.startsWith('/v1/browser/ui/')) return this.browserUi(req, path, body);
     if (path.startsWith('/v1/vault/secrets/')) return handleVaultAdmin(this, path, req, body);
-    if (['/v1/nodes/enroll', '/v1/nodes/revoke', '/v1/tasks/enqueue'].includes(path)) {
+    if (['/v1/nodes/enroll', '/v1/nodes/revoke', '/v1/tasks/enqueue', '/v1/tasks/status'].includes(path)) {
       if (!await this.adminAuth(req)) return response(401, { ok: false, error: 'ADMIN_AUTH_REQUIRED' });
       if (path === '/v1/nodes/enroll') return this.enroll(body);
       if (path === '/v1/nodes/revoke') return this.revoke(body);
+      if (path === '/v1/tasks/status') return this.taskStatus(body);
       return this.enqueue(body);
     }
     if (path === '/v1/browser/run/smoke' || path === '/v1/browser/run/close') {
@@ -741,6 +760,32 @@ export class MidadContinuityLedger {
       catch { try { socket.close(1011, 'wake delivery failed'); } catch {} }
     }
     return response(200, { ok: true, event_id: event.event_id, delivered, delivery: 'best_effort_wake_hint' });
+  }
+  async taskStatus(body) {
+    if (!validId(body.task_id) || !validId(body.owner_id)) {
+      return response(422, { ok: false, error: 'TASK_ID_OWNER_INVALID' });
+    }
+    const row = this.one(
+      `SELECT task_id,owner_id,workload,status,attempt,max_attempts,result_json,created_at_ms,updated_at_ms
+       FROM continuity_tasks WHERE task_id=? AND owner_id=? AND workload='HERMES_TASK'`,
+      body.task_id, body.owner_id,
+    );
+    if (!row) return response(404, { ok: false, error: 'HERMES_TASK_NOT_FOUND' });
+    let result = null;
+    if (row.result_json) {
+      try { result = redactHermesResult(JSON.parse(row.result_json)); }
+      catch { result = { unavailable: true, reason: 'RESULT_PARSE_FAILED' }; }
+    }
+    if (result !== null && JSON.stringify(result).length > 16000) {
+      result = { truncated: true, preview: JSON.stringify(result).slice(0, 15000) };
+    }
+    return response(200, {
+      ok: true, task_id: row.task_id, workload: row.workload, state: row.status,
+      attempt: row.attempt, max_attempts: row.max_attempts,
+      created_at: new Date(row.created_at_ms).toISOString(),
+      updated_at: new Date(row.updated_at_ms).toISOString(),
+      result,
+    });
   }
   async enqueue(body) {
     if (!validId(body.task_id) || !validId(body.owner_id) ||
