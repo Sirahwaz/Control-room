@@ -831,14 +831,19 @@ test('Hermes task status is admin-only, owner-scoped and secret-redacted', async
   const acquired=await claim(ledger,'hermes-node',token,90,'hermes-status');
   const completed=await read(await ledger.fetch(post('/v1/tasks/complete',{
     task_id:'hermes-status',lease_token:acquired.body.task.lease_token,
-    result:{
+    result:{ summary:'Hermes gateway is running.', lines:['plain output'] },
+  },nodeHeaders('hermes-node',token))));
+  assert.equal(completed.status,200);
+  // Simulate a legacy or compromised persisted result: status reads must still redact it.
+  storage.db.prepare('UPDATE continuity_tasks SET result_json=? WHERE task_id=?').run(
+    JSON.stringify({
       summary:'Hermes gateway is running.',
       debug:'Authorization: Bearer abcdefghijklmnopqrstuvwxyz012345',
       api_key:'must-never-be-returned',
       lines:['plain output','password=do-not-return'],
-    },
-  },nodeHeaders('hermes-node',token))));
-  assert.equal(completed.status,200);
+    }),
+    'hermes-status',
+  );
 
   const unauthenticated=await read(await ledger.fetch(post('/v1/tasks/status',{
     task_id:'hermes-status',owner_id:'owner-a',
