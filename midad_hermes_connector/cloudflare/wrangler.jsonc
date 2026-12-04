@@ -5,6 +5,12 @@
   "compatibility_date": "2026-11-09",
   "compatibility_flags": ["global_fetch_strictly_public"],
   "workers_dev": true,
+  "kv_namespaces": [
+    {
+      "binding": "OAUTH_KV",
+      "id": "6579f0f36ad04d84ae500d396b67b7a1"
+    }
+  ],
   "services": [
     {
       "binding": "CONTINUITY_LEDGER",
