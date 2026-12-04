@@ -24,7 +24,7 @@ No Cloudflare account, namespace, DNS record, secret, deployment or billing sett
 ## Deployment gate — not yet performed
 1. Authenticate Wrangler to the intended Cloudflare account.
 2. Create the two Queue resources referenced by `wrangler.jsonc`: `wrangler queues create midad-continuity-wake` and `wrangler queues create midad-continuity-wake-dlq`.
-3. Set generated 32+ character secrets using `wrangler secret put MIDAD_LEDGER_ADMIN_KEY` and `wrangler secret put MIDAD_WAKE_INTERNAL_KEY`. Never commit or paste either value into Git.
+3. Set generated 32+ character secrets using `wrangler secret put MIDAD_LEDGER_ADMIN_KEY` and `wrangler secret put MIDAD_WAKE_INTERNAL_KEY`. For the Hermes connector, optionally set `MIDAD_HERMES_INTERNAL_KEY` (32+ characters) as a separate secret; it is required only when the Hermes internal status/task routes are enabled. Never commit or paste secret values into Git.
 4. From this folder, run `wrangler deploy`; `wrangler.jsonc` provisions the SQLite-backed Durable Object class with additive outbox-table initialization and configures the Queue consumer.
 5. Verify `GET /health`, then enroll a test node with explicit owner consent, send a fresh heartbeat, connect its authenticated WebSocket, enqueue a harmless test task, and verify the wake hint followed by pull-claim.
 6. Only after validation, connect a MIDAD gateway. Keep the current Supabase gateway and worker unchanged until separate cutover approval.
@@ -43,10 +43,11 @@ One-time GitHub setup, after the PR chain reaches `main`:
    - `CLOUDFLARE_ACCOUNT_ID`
    - `MIDAD_LEDGER_ADMIN_KEY`
    - `MIDAD_WAKE_INTERNAL_KEY`
+   - `MIDAD_HERMES_INTERNAL_KEY` (optional until Hermes connector deployment)
    - `MIDAD_VAULT_KEYRING_JSON`
    - `MIDAD_VAULT_ACTIVE_KEY_VERSION`
 3. The two MIDAD keys must each be at least 32 characters. Generate them privately; never paste them into chat, issue comments, workflow inputs or repository files. The workflow itself does not reveal their values.
-The ledger admin and wake internal keys must each contain at least 32 characters. The Vault keyring JSON must include one or more base64url-encoded 32-byte keys, and the active version must exist in that keyring. Generate all key material privately; never paste it into chat, issue comments, workflow inputs or repository files.
+The ledger admin and wake internal keys must each contain at least 32 characters. If configured, the Hermes internal key must also contain at least 32 characters and is stored separately from the wake key. The Vault keyring JSON must include one or more base64url-encoded 32-byte keys, and the active version must exist in that keyring. Generate all key material privately; never paste it into chat, issue comments, workflow inputs or repository files.
 4. Create an account-scoped Cloudflare API token for the intended account. For the first deployment, Wrangler needs Workers product-level **Admin** to create a new Worker, plus account-level **Queues Edit** to create the two Queues. This initial Workers permission is broad. After the Worker exists, rotate the token and replace it with Workers **Editor** scoped only to `midad-continuity-ledger`, while retaining account-level Queues access for the workflow. Do not grant DNS, billing, R2, KV or unrelated product permissions.
 5. Open **Actions → MIDAD Continuity — Cloudflare Deploy → Run workflow** on `main`. Choose `dry-run` first. When all six required environment secrets and environment protection are ready, choose `deploy` and type `DEPLOY` in the confirmation field.
 
