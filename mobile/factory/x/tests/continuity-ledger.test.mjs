@@ -817,3 +817,47 @@ test('expired HERMES_TASK leases are quarantined and are never automatically rep
     assert.equal(row.max_attempts,1);
   } finally { Date.now=originalNow; storage.close(); }
 });
+
+
+test('Hermes task status is admin-only, owner-scoped and secret-redacted', async () => {
+  const {storage,ledger}=setup();
+  const token=await enroll(ledger,'hermes-node','owner-a',['hermes-agent-execution','hermes-api-loopback']);
+  await heartbeat(ledger,'hermes-node',token,{
+    capabilities:['hermes-agent-execution','hermes-api-loopback'],
+  });
+  await enqueue(ledger,task('hermes-status',{
+    workload:'HERMES_TASK',payload:{task:'Inspect status.'},
+  }));
+  const acquired=await claim(ledger,'hermes-node',token,90,'hermes-status');
+  const completed=await read(await ledger.fetch(post('/v1/tasks/complete',{
+    task_id:'hermes-status',lease_token:acquired.body.task.lease_token,
+    result:{
+      summary:'Hermes gateway is running.',
+      debug:'Authorization: Bearer abcdefghijklmnopqrstuvwxyz012345',
+      api_key:'must-never-be-returned',
+      lines:['plain output','password=do-not-return'],
+    },
+  },nodeHeaders('hermes-node',token))));
+  assert.equal(completed.status,200);
+
+  const unauthenticated=await read(await ledger.fetch(post('/v1/tasks/status',{
+    task_id:'hermes-status',owner_id:'owner-a',
+  })));
+  assert.equal(unauthenticated.status,401);
+
+  const wrongOwner=await read(await ledger.fetch(post('/v1/tasks/status',{
+    task_id:'hermes-status',owner_id:'owner-b',
+  },admin())));
+  assert.equal(wrongOwner.status,404);
+
+  const visible=await read(await ledger.fetch(post('/v1/tasks/status',{
+    task_id:'hermes-status',owner_id:'owner-a',
+  },admin())));
+  assert.equal(visible.status,200);
+  assert.equal(visible.body.state,'COMPLETED');
+  assert.equal(visible.body.result.summary,'Hermes gateway is running.');
+  assert.equal(visible.body.result.api_key,'[REDACTED]');
+  assert.match(visible.body.result.debug,/Bearer \[REDACTED\]/);
+  assert.equal(visible.body.result.lines[1],'password=[REDACTED]');
+  storage.close();
+});
