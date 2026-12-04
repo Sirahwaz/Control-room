@@ -651,7 +651,7 @@
       "domain": "external-agent-integration",
       "kind": "mcp-connector",
       "paths": [
-        "midad_hermes_connector/**",
+        "midad_hermes_connector/",
         "docs/architecture/MIDAD_HERMES_CONNECTOR_V1.md"
       ],
       "status": "experimental",
