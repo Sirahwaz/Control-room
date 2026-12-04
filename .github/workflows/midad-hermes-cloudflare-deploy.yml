@@ -1,0 +1,134 @@
+name: MIDAD Hermes Connector — Cloudflare Deploy
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "midad_hermes_connector/**"
+      - ".github/workflows/midad-hermes-cloudflare-deploy.yml"
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: "Type DEPLOY to publish the OAuth/MCP Worker to production."
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: midad-hermes-cloudflare-deploy
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install pinned connector dependencies
+        working-directory: midad_hermes_connector
+        run: npm install --no-audit --no-fund
+      - name: Run connector and relay tests
+        working-directory: midad_hermes_connector
+        run: npm test
+      - name: Validate Cloudflare Worker bundle without deploying
+        working-directory: midad_hermes_connector
+        run: npm run check:worker
+
+  deploy:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment: cloudflare-production
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: midad_hermes_connector
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+      MIDAD_OAUTH_ISSUER: ${{ secrets.MIDAD_OAUTH_ISSUER }}
+      MIDAD_MCP_RESOURCE: ${{ secrets.MIDAD_MCP_RESOURCE }}
+      MIDAD_HERMES_INTERNAL_KEY: ${{ secrets.MIDAD_HERMES_INTERNAL_KEY }}
+      DEPLOY_CONFIRMATION: ${{ inputs.confirmation }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Validate explicit authorization and deployment configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+            echo "::error::Production deployment is permitted only from main."
+            exit 1
+          fi
+          if [[ "$DEPLOY_CONFIRMATION" != "DEPLOY" ]]; then
+            echo "::error::Type DEPLOY to authorize production publication."
+            exit 1
+          fi
+          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID SUPABASE_URL SUPABASE_ANON_KEY MIDAD_OAUTH_ISSUER MIDAD_MCP_RESOURCE MIDAD_HERMES_INTERNAL_KEY; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "::error::Required environment secret is missing: $name"
+              exit 1
+            fi
+          done
+          if [[ "${#MIDAD_HERMES_INTERNAL_KEY}" -lt 32 || "${#SUPABASE_ANON_KEY}" -lt 20 ]]; then
+            echo "::error::A configured key does not meet the minimum length policy."
+            exit 1
+          fi
+          node --input-type=module - <<'NODE'
+          const issuer = new URL(process.env.MIDAD_OAUTH_ISSUER);
+          const resource = new URL(process.env.MIDAD_MCP_RESOURCE);
+          const supabase = new URL(process.env.SUPABASE_URL);
+          if (issuer.protocol !== "https:" || issuer.pathname !== "/" || issuer.search || issuer.hash) throw new Error("Invalid MIDAD_OAUTH_ISSUER");
+          if (resource.protocol !== "https:" || resource.origin !== issuer.origin || resource.pathname !== "/mcp" || resource.search || resource.hash) throw new Error("Invalid MIDAD_MCP_RESOURCE");
+          if (supabase.protocol !== "https:" || !supabase.hostname.endsWith(".supabase.co") || supabase.pathname !== "/" || supabase.search || supabase.hash) throw new Error("Invalid SUPABASE_URL");
+          console.log("Deployment URL configuration validated.");
+          NODE
+      - name: Install pinned connector dependencies
+        run: npm install --no-audit --no-fund
+      - name: Run connector and relay tests
+        run: npm test
+      - name: Validate Worker bundle
+        run: npm run check:worker
+      - name: Publish OAuth and MCP Worker
+        run: npx wrangler deploy --config cloudflare/wrangler.jsonc
+      - name: Set runtime secrets without logging values
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          SECRET_FILE="$RUNNER_TEMP/midad-hermes-worker-secrets.json"
+          node - "$SECRET_FILE" <<'NODE'
+          const fs = require("node:fs");
+          const values = {
+            SUPABASE_URL: process.env.SUPABASE_URL,
+            SUPABASE_ANON_KEY: process.env.SUPABASE_ANON_KEY,
+            MIDAD_OAUTH_ISSUER: process.env.MIDAD_OAUTH_ISSUER,
+            MIDAD_MCP_RESOURCE: process.env.MIDAD_MCP_RESOURCE,
+            MIDAD_HERMES_INTERNAL_KEY: process.env.MIDAD_HERMES_INTERNAL_KEY
+          };
+          fs.writeFileSync(process.argv[2], JSON.stringify(values), { mode: 0o600 });
+          NODE
+          npx wrangler secret bulk "$SECRET_FILE" --name midad-hermes-connector --config cloudflare/wrangler.jsonc
+          rm -f "$SECRET_FILE"
+      - name: Verify public metadata endpoint
+        shell: bash
+        run: |
+          set -euo pipefail
+          for endpoint in "/.well-known/oauth-authorization-server" "/.well-known/oauth-protected-resource"; do
+            status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --max-time 10 "${MIDAD_OAUTH_ISSUER%/}$endpoint")"
+            if [[ "$status" != "200" ]]; then
+              echo "::error::Metadata endpoint $endpoint returned HTTP $status."
+              exit 1
+            fi
+          done
+          echo "OAuth and protected-resource metadata endpoints returned HTTP 200."
