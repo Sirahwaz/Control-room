@@ -1,0 +1,17 @@
+{
+  "$schema": "https://schemas.cloudflare.com/wrangler/config-schema.json",
+  "name": "midad-hermes-connector",
+  "main": "index.mjs",
+  "compatibility_date": "2026-11-09",
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  "workers_dev": true,
+  "services": [
+    {
+      "binding": "CONTINUITY_LEDGER",
+      "service": "midad-continuity-ledger"
+    }
+  ],
+  "observability": {
+    "enabled": true
+  }
+}
