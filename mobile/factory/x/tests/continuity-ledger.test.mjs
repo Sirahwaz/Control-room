@@ -930,3 +930,48 @@ test('internal Hermes connector key can enqueue and read only owner-scoped Herme
 
   storage.close();
 });
+
+test('internal Hermes node status requires the connector key and returns only the authenticated owner device summary', async () => {
+  const storage = new Storage();
+  const hermesKey = 'test-hermes-internal-key-with-at-least-32-characters';
+  const ledger = new MidadContinuityLedger({ storage }, {
+    MIDAD_LEDGER_ADMIN_KEY: ADMIN,
+    MIDAD_HERMES_INTERNAL_KEY: hermesKey,
+  });
+  const hermesHeaders = { 'x-midad-hermes-key': hermesKey };
+  try {
+    const token = await enroll(ledger, 'hermes-status-node', 'owner-a', [
+      'hermes-agent-execution', 'hermes-api-loopback',
+    ]);
+    await heartbeat(ledger, 'hermes-status-node', token, {
+      capabilities: ['hermes-agent-execution', 'hermes-api-loopback'],
+    });
+
+    const denied = await read(await ledger.fetch(post('/internal/hermes/nodes/status', { owner_id: 'owner-a' })));
+    assert.equal(denied.status, 401);
+
+    const invalid = await read(await ledger.fetch(post('/internal/hermes/nodes/status', {
+      owner_id: 'owner-a', node_id: 'other-owner-node',
+    }, hermesHeaders)));
+    assert.equal(invalid.status, 422);
+
+    const status = await read(await ledger.fetch(post('/internal/hermes/nodes/status', {
+      owner_id: 'owner-a',
+    }, hermesHeaders)));
+    assert.equal(status.status, 200);
+    assert.equal(status.body.paired, true);
+    assert.equal(status.body.eligible, true);
+    assert.equal(status.body.nodes.length, 1);
+    assert.equal(status.body.nodes[0].node_id, 'hermes-status-node');
+    assert.equal(Object.hasOwn(status.body.nodes[0], 'token_hash'), false);
+
+    const wrongOwner = await read(await ledger.fetch(post('/internal/hermes/nodes/status', {
+      owner_id: 'owner-b',
+    }, hermesHeaders)));
+    assert.equal(wrongOwner.status, 200);
+    assert.equal(wrongOwner.body.paired, false);
+    assert.equal(wrongOwner.body.nodes.length, 0);
+  } finally {
+    storage.close();
+  }
+});
