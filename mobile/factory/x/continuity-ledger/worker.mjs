@@ -294,6 +294,12 @@ export class MidadContinuityLedger {
     if (typeof expected !== 'string' || expected.length < 32 || supplied.length < 32) return false;
     return constantTimeEqual(await sha256(supplied), await sha256(expected));
   }
+  async hermesInternalAuth(req) {
+    const expected = this.env.MIDAD_HERMES_INTERNAL_KEY;
+    const supplied = req.headers.get('x-midad-hermes-key') || '';
+    if (typeof expected !== 'string' || expected.length < 32 || supplied.length < 32) return false;
+    return constantTimeEqual(await sha256(supplied), await sha256(expected));
+  }
   async nodeAuth(req) {
     const nodeId = req.headers.get('x-midad-node-id') || '';
     const supplied = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
@@ -591,6 +597,26 @@ export class MidadContinuityLedger {
     }
     if (path.startsWith('/v1/browser/ui/')) return this.browserUi(req, path, body);
     if (path.startsWith('/v1/vault/secrets/')) return handleVaultAdmin(this, path, req, body);
+    if (path === '/internal/hermes/tasks/enqueue' || path === '/internal/hermes/tasks/status') {
+      if (!await this.hermesInternalAuth(req)) return response(401, { ok: false, error: 'HERMES_CONNECTOR_AUTH_REQUIRED' });
+      if (path === '/internal/hermes/tasks/status') return this.taskStatus(body);
+      const allowed = new Set(['task_id', 'owner_id', 'idempotency_key', 'payload']);
+      if (Object.keys(body).some(key => !allowed.has(key))) {
+        return response(422, { ok: false, error: 'HERMES_CONNECTOR_TASK_FIELDS_INVALID' });
+      }
+      return this.enqueue({
+        ...body,
+        workload: 'HERMES_TASK',
+        required_capabilities: [],
+        min_cpu_cores: 0,
+        min_memory_mb: 0,
+        units: 1,
+        estimated_seconds_per_unit: 1,
+        max_cost_usd: 0,
+        retry_mode: 'HUMAN_RECONCILIATION',
+        max_attempts: 1,
+      }, 'midad-hermes-connector');
+    }
     if (['/v1/nodes/enroll', '/v1/nodes/revoke', '/v1/tasks/enqueue', '/v1/tasks/status'].includes(path)) {
       if (!await this.adminAuth(req)) return response(401, { ok: false, error: 'ADMIN_AUTH_REQUIRED' });
       if (path === '/v1/nodes/enroll') return this.enroll(body);
@@ -787,7 +813,7 @@ export class MidadContinuityLedger {
       result,
     });
   }
-  async enqueue(body) {
+  async enqueue(body, actor = 'admin') {
     if (!validId(body.task_id) || !validId(body.owner_id) ||
         typeof body.idempotency_key !== 'string' || body.idempotency_key.length < 8 || body.idempotency_key.length > 200 ||
         !WORKLOADS.has(body.workload) || !isRecord(body.payload) ||
@@ -835,7 +861,7 @@ export class MidadContinuityLedger {
         body.task_id, body.owner_id, body.idempotency_key, payloadHash, JSON.stringify(body.payload),
         body.workload, JSON.stringify(required), normalized.min_cpu_cores, normalized.min_memory_mb,
         body.units, body.estimated_seconds_per_unit, body.max_cost_usd, retry, attempts, now, now, now);
-      this.event(body.task_id, 'TASK_ENQUEUED', 'admin', { workload: body.workload, units: body.units });
+      this.event(body.task_id, 'TASK_ENQUEUED', actor, { workload: body.workload, units: body.units });
       if (typeof this.env.CONTINUITY_WAKE_QUEUE?.send === 'function') {
         this.exec(
           'INSERT INTO continuity_wake_outbox(event_id,task_id,owner_id,created_at_ms,published_at_ms) VALUES(?,?,?,?,NULL)',
