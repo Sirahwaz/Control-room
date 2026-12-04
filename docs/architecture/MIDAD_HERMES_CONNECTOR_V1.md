@@ -16,22 +16,24 @@ The public MCP service must never expose a device's local Hermes API, terminal, 
 - OnDev Hermes Gateway already runs locally on the Android device.
 - Hermes has a documented local API server interface, but the API server was not enabled in the last observed device check.
 - MIDAD Control Room is the canonical control plane and audit owner.
-- Existing Cloudflare Worker patterns and the Continuity Ledger/Vault code are reference implementations only; this connector must not reuse their production namespaces, Durable Objects, queues, or secrets without an explicit compatibility review.
-- Existing browser-agent gateway and task queue remain separate; this connector does not create a competing browser queue.
+- The existing `mobile/factory/x/continuity-ledger` Worker is now the selected relay foundation after source and contract-test audit. Reuse its `MidadContinuityLedger`, existing task/lease tables, owner-scoped node enrollment, heartbeat, wake outbox, Queue and WebSocket wake path; do not create a parallel Durable Object, task table or Queue for Hermes.
+- A source-only `HERMES_TASK` workload has been added to that existing ledger. It requires `hermes-agent-execution` and `hermes-api-loopback`, is isolated from CPU/WebGPU/Browser Run/generic workloads, rejects unbounded or credential-bearing task envelopes, and forces one attempt with `HUMAN_RECONCILIATION` on uncertain outcomes.
+- The Continuity Ledger source and tests exist in GitHub but the Worker, Queues and Vault secrets are not yet deployed. Reuse does not imply deployment or live device access.
+- Existing browser-agent gateway and task queue remain unchanged and separate. Hermes uses the Continuity Ledger's own relay lane; no browser queue is repurposed.
 
 ## 3. Target topology
 
 ```
 ChatGPT client
-   | MCP Streamable HTTP + OAuth 2.1
+   | MCP Streamable HTTP + OAuth 2.1 (resource-bound access token)
    v
-MIDAD Public Connector (stateless Cloudflare Worker)
-   | authenticated, user-scoped task envelope
+MIDAD Public Connector (Cloudflare Worker + workers-oauth-provider v1)
+   | verified user subject + owner-scoped operation
    v
-Per-user relay/session coordinator (isolated Durable Object or equivalent)
-   ^ outbound authenticated polling/stream from Android
+Existing MidadContinuityLedger (Durable Object / SQLite / Queue / wake)
+   ^ outbound authenticated polling + task lease from Android
    |
-OnDev device agent
+OnDev Hermes relay agent
    | loopback only; authenticated local request
    v
 Hermes API Server (127.0.0.1)
@@ -42,21 +44,22 @@ The Android device initiates all network connections. No inbound port forwarding
 ## 4. Authentication and pairing
 
 ### ChatGPT-facing authentication
-- Implement the OAuth flow required by the ChatGPT public MCP app submission.
-- Use authorization code flow with PKCE where supported/required by the platform contract.
-- Access tokens are short-lived, audience-bound, and scoped to one MIDAD account.
-- Refresh tokens, if issued, are rotated and revocable.
-- Every MCP request resolves to a stable internal user subject; caller-supplied user IDs are never trusted.
-- The MCP endpoint rejects missing, expired, wrong-audience, or wrong-scope tokens.
+- Implement the remote MCP OAuth flow with Cloudflare's maintained `@cloudflare/workers-oauth-provider` v1, using Authorization Code + PKCE, protected-resource metadata, and the RFC 8707 `resource` parameter in both authorization and token exchange.
+- The Cloudflare authorization server issues its own short-lived MIDAD MCP access token whose audience is the exact canonical MCP resource. Do not pass a generic Supabase `aud=authenticated` token directly to ChatGPT.
+- The Cloudflare OAuth provider requires a real upstream identity/login handler and a real consent screen. No static or demo user identity is permitted. The selected upstream identity provider is not yet approved/configured.
+- Supabase `midad-core` remains a candidate upstream MIDAD account store, not the ChatGPT-facing OAuth authorization server. It is currently ACTIVE_HEALTHY but has 0 Auth users; the older `midad-ai` project has an existing email identity but remains a separate account/project and is not silently reused.
+- Access tokens are short-lived, resource-bound and scoped to one MIDAD account. Refresh tokens, if issued, are rotated and revocable.
+- Every MCP request resolves to a stable user subject from a verified token; caller-supplied user IDs are never trusted. The subject is mapped to the same owner ID used for the paired Continuity Ledger node.
+- The MCP endpoint rejects missing, expired, wrong-issuer, wrong-resource, wrong-scope, malformed and unregistered-client tokens.
 
 ### Device pairing
-- Pairing begins from an authenticated MIDAD account.
-- Generate a high-entropy, short-lived, single-use pairing code.
-- Pairing code is redeemed by the Android device agent and then invalidated.
-- Store only a salted hash of device credentials at rest; never log the code or credential.
-- Device identity is bound to the owning MIDAD user.
-- Revoke device access independently of ChatGPT OAuth sessions.
-- A user may inspect and revoke paired devices.
+- Pairing begins from the authenticated MIDAD owner subject produced by the Cloudflare OAuth login.
+- Use the existing Continuity Ledger's admin-protected node-enrollment operation only through the trusted MIDAD Worker; the user ID is derived from the verified token, never supplied by the device.
+- The user explicitly confirms device enrollment. A high-entropy one-time device bearer token is returned only to the authenticated pairing flow; the ledger stores only its SHA-256 digest.
+- The node's enrolled capabilities are limited to `hermes-agent-execution` and `hermes-api-loopback`; heartbeat cannot elevate capabilities.
+- Device identity is bound to the same owner subject; task claims are owner-scoped and require the fresh READY heartbeat.
+- Revoke the device through the existing node-revocation operation independently of ChatGPT OAuth sessions.
+- A user-facing pairing page must show and allow revocation of paired devices before broad task execution is enabled.
 
 ## 5. MCP tool surface — staged rollout
 
@@ -67,7 +70,10 @@ The Android device initiates all network connections. No inbound port forwarding
 
 ### Stage B: task dispatch
 - `hermes_run_task`: submit a natural-language task to the paired Hermes agent.
-- Tool input includes task text, optional bounded context, and an idempotency key.
+- Tool input includes task text and optional bounded object context. The MCP adapter generates a stable task ID and idempotency key from the initiating request; caller-supplied owner IDs are never used.
+- The adapter enqueues only the dedicated `HERMES_TASK` workload through the existing Continuity Ledger with a zero-cost ceiling.
+- The ledger requires `hermes-agent-execution` and `hermes-api-loopback`; generic CPU, WebGPU, Browser Run and SINGLE nodes cannot consume these tasks.
+- Hermes tasks are forced to one attempt and `HUMAN_RECONCILIATION`. An expired lease becomes `RECONCILIATION_REQUIRED`, never an automatic duplicate execution.
 - The relay returns a task ID and explicit state: `QUEUED`, `RUNNING`, `SUCCEEDED`, `FAILED`, `BLOCKED`, or `UNKNOWN`.
 - Long-running work is polled through `hermes_task_status`; do not hold an MCP request open indefinitely.
 - Output is size-bounded, redacted, and associated with task evidence.
