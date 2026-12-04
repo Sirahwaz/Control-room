@@ -857,7 +857,8 @@ test('Hermes task status is admin-only, owner-scoped and secret-redacted', async
   assert.equal(visible.body.state,'COMPLETED');
   assert.equal(visible.body.result.summary,'Hermes gateway is running.');
   assert.equal(visible.body.result.api_key,'[REDACTED]');
-  assert.match(visible.body.result.debug,/Bearer \[REDACTED\]/);
+  assert.doesNotMatch(visible.body.result.debug,/abcdefghijklmnopqrstuvwxyz012345/);
+  assert.match(visible.body.result.debug,/\[REDACTED\]/);
   assert.equal(visible.body.result.lines[1],'password=[REDACTED]');
   storage.close();
 });
