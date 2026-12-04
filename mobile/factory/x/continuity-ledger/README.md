@@ -159,3 +159,17 @@ Enroll that node through the authenticated Ledger admin endpoint `POST /v1/nodes
 When all three settings are absent, the workflow exits without claiming work. Scheduled runs poll every five minutes on a best-effort basis and claim at most one CPU_BATCH task belonging to the configured owner. They do not execute WEBGPU_BATCH, BROWSER_SESSION, arbitrary commands or work for another owner. Manual `workflow_dispatch` runs remain exact-task scoped and require matching owner/task/event inputs.
 
 **Current activation status:** this PR changes source and tests only. The Worker has not been deployed, no `github-actions-cpu-batch` node has been enrolled, and the three Actions settings have not been verified or added by this change. Do not treat scheduled CPU execution as live until the first authenticated task is checkpointed and completed in the deployed ledger.
+
+## Hermes task workload — integration contract (source-only)
+
+The ledger now defines a separate `HERMES_TASK` workload for a paired OnDev Hermes node. It reuses the same SQLite task table, lease state machine, Durable Object, wake outbox, Queue and WebSocket wake path; it does not create another relay or queue.
+
+- A Hermes node must be owner-enrolled with both `hermes-agent-execution` and `hermes-api-loopback` capabilities. Heartbeats may report only the capabilities approved during enrollment.
+- A Hermes task requires the exact capability pair above and is never eligible for CPU, WebGPU, Browser Run or generic nodes.
+- The accepted payload is bounded to `{ "task": "...", "context": { ... } }`: task text is non-empty and at most 4,000 characters; optional JSON-object context is at most 8,000 serialized characters; unknown fields and sensitive credential-like keys/values are rejected.
+- The owner ID comes from the authenticated MIDAD identity mapping in the future MCP adapter. It must not be copied from untrusted task arguments.
+- `HERMES_TASK` is forced to `HUMAN_RECONCILIATION` with exactly one attempt. A dropped heartbeat, expired lease or ambiguous execution is quarantined for reconciliation; the relay never silently starts the same Hermes task again.
+- The MCP adapter must enqueue with a zero-cost ceiling unless an explicitly approved nonzero budget is introduced. Device heartbeat must verify zero execution cost for this path.
+- This is a scheduler/lease contract only. There is still no Android Hermes consumer, no local API key, no Cloudflare deployment, and no active paired Hermes node. Keep Hermes API loopback-only.
+
+The feature is covered by the Continuity Ledger contract test suite and the pull-request Cloudflare bundle dry-run. Production deployment remains governed by the manual `workflow_dispatch` + `DEPLOY` confirmation + protected `cloudflare-production` environment gate described above.
