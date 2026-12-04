@@ -123,3 +123,27 @@ test("rejects tokens signed with a key not in the trusted JWKS", async () => {
   const unrelated = await signedToken();
   await assert.rejects(verifySupabaseAccessToken(signed.token, verifyOptions(unrelated.jwks, signed.now)), /signature_invalid/);
 });
+
+test("verifies a Supabase Auth user session without requiring an OAuth client_id", async () => {
+  const { token, jwks, now } = await signedToken({
+    overrides: { aud: "authenticated", client_id: undefined }
+  });
+  const { verifySupabaseUserSession } = await import("./supabase-oauth.mjs");
+  const result = await verifySupabaseUserSession(token, { issuer, jwks, nowSeconds: now });
+  assert.equal(result.userId, userId);
+  assert.equal(result.role, "authenticated");
+});
+
+test("rejects Supabase session with wrong audience or role", async () => {
+  const { verifySupabaseUserSession } = await import("./supabase-oauth.mjs");
+  for (const overrides of [
+    { aud: "other-resource" },
+    { role: "service_role" },
+    { exp: 1_797_999_900 }
+  ]) {
+    const signed = await signedToken({ overrides: { aud: "authenticated", ...overrides } });
+    await assert.rejects(
+      verifySupabaseUserSession(signed.token, { issuer, jwks: signed.jwks, nowSeconds: signed.now })
+    );
+  }
+});
