@@ -8,9 +8,9 @@
 
 Use the existing MIDAD Supabase project as the candidate identity and OAuth authorization server. Do not create a second identity store or a new Supabase project.
 
-Supabase Auth documents an OAuth 2.1 / OpenID Connect authorization server with Authorization Code + PKCE, refresh tokens, dynamic client registration, JWKS, and a dedicated MCP authentication guide. This provides a plausible no-new-provider-cost path. Authentication MAU quotas and any plan-specific limits still apply.
+Supabase Auth documents an OAuth 2.1 / OpenID Connect authorization server with Authorization Code + PKCE, refresh tokens, dynamic client registration, JWKS, and a guide for building third-party MCP servers that use Supabase Auth. This provides a plausible no-new-provider path. Authentication MAU quotas and any plan-specific limits still apply.
 
-This decision is architectural, not proof that the project's OAuth feature is enabled or configured.
+This decision is architectural, not proof that the project's OAuth feature is enabled or configured. Supabase explicitly describes this as an authorization server that an MCP developer integrates with their own MCP server; Supabase itself does not provide the MCP server runtime.
 
 ## 2. Observed project state
 
@@ -23,31 +23,45 @@ Read-only checks on 2026-12-04 found:
 - Existing Edge Functions `midad_model_gateway_v3` and `midad-task-executor` are active, both with `verify_jwt=false`. Their inspected request paths use dedicated MIDAD header/Bearer keys. They are not a user-facing OAuth identity layer and must remain untouched by this connector work.
 - No production configuration, migration, edge function, secret, domain, or deployment was changed as part of this assessment.
 
-## 3. Supabase OAuth requirements
+## 3. Supabase OAuth requirements and observed protocol
 
 Official Supabase documentation:
 - OAuth server overview: https://supabase.com/docs/guides/auth/oauth-server
 - MCP authentication: https://supabase.com/docs/guides/auth/oauth-server/mcp-authentication
 - OAuth flows: https://supabase.com/docs/guides/auth/oauth-server/oauth-flows
 - Token security and signing: https://supabase.com/docs/guides/auth/oauth-server/token-security
+- Custom Access Token Hook: https://supabase.com/docs/guides/auth/auth-hooks/custom-access-token-hook
 
-The authorization server must be configured and exercised with a real user login and explicit consent. The client must use Authorization Code + PKCE (S256). The consent frontend must resolve the authorization request and approve/deny it through the documented Supabase Auth OAuth methods. A configured Site URL and authorization path are therefore prerequisites.
+Supabase documents Authorization Code + PKCE (S256), refresh tokens, an OAuth authorization/consent frontend, optional dynamic client registration, and project JWKS. The consent frontend must resolve the authorization request and approve/deny it through the documented Supabase Auth OAuth methods. A configured Site URL and authorization path are prerequisites.
 
-Supabase access tokens use a project issuer and a JWT signing key published through JWKS. The connector must validate the signature and the expected claims on every request. Use an asymmetric signing algorithm supported by the configured project (prefer RS256 or ES256) and rotate keys safely.
+The documented Supabase OAuth access-token example uses:
+- issuer `https://<project-ref>.supabase.co/auth/v1`
+- default audience `authenticated`
+- `sub` as the user UUID
+- `role=authenticated`
+- OAuth-specific `client_id`
+
+The example token does not require a separate `user_id` claim. The connector verifier therefore treats `sub` as the authoritative subject and only checks `user_id` for consistency when that optional claim is present.
 
 ## 4. Resource-audience compatibility is a release blocker
 
-Supabase documents the default JWT audience as `authenticated`. OpenAI's remote MCP authorization requirements bind an access token to the protected MCP resource; a generic Supabase `authenticated` audience must not be accepted as proof that a token was issued for this connector.
+OpenAI's remote MCP authorization requirements:
+https://developers.openai.com/plugins/build/auth
 
-OpenAI authorization reference: https://developers.openai.com/plugins/build/auth
+OpenAI requires the MCP resource server to publish protected-resource metadata, and the OAuth authorization flow must echo the canonical `resource` identifier in both authorization and token requests. The resulting access token must be bound to the exact MCP resource (commonly through the `aud` claim). Every request must validate signature, issuer, audience, expiry, and authorization policy.
+
+Supabase's documented OAuth flow does not currently describe the RFC 8707 `resource` parameter in its authorization or token exchange instructions. Its documented default is `aud=authenticated`, which is not sufficient for this connector.
+
+Supabase's Custom Access Token Hook receives `authentication_method` and the current `claims`; the OAuth token example includes `client_id`. A hook could potentially set a fixed MIDAD resource audience for an explicitly allowlisted OAuth client while preserving the original audience for other clients. However, that alone does **not** prove that Supabase accepts and echoes ChatGPT's `resource` parameter end to end. This compatibility remains unverified.
 
 Before enabling an MCP endpoint:
 
 1. Fix the canonical resource identifier, including the final MCP route.
-2. Implement a Supabase Custom Access Token Hook (or another verified issuer mechanism) that binds the issued access token to that exact resource audience and preserves the stable user subject and OAuth client identity.
-3. Confirm that the actual Supabase OAuth flow accepts and correctly propagates the OAuth `resource` parameter through authorization and token exchange. Do not assume this from generic OAuth support.
-4. Perform a real ChatGPT-compatible OAuth authorization-code + PKCE exchange and verify the resulting token's `iss`, exact `aud`, `sub`, `exp`, and `client_id`.
-5. Reject missing, expired, wrong-resource, wrong-issuer, unregistered-client, or malformed tokens. Keep a server-side allowlist of approved OAuth client identities where the platform flow permits it.
+2. Enable OAuth only after the authorization/consent frontend and client registration strategy are ready.
+3. Prove with an actual authorization request and token exchange that Supabase accepts the same `resource` value at both stages and that the issued token is bound to that exact resource. Inspect metadata and token claims without exposing the token in logs.
+4. If this cannot be proven, use a standards-compliant OAuth broker/identity provider that supports the required resource indicator. Do not weaken the audience check to accept `authenticated`.
+5. Perform a real ChatGPT-compatible OAuth authorization-code + PKCE exchange and verify the resulting token's `iss`, exact `aud`, `sub`, `exp`, and `client_id`.
+6. Reject missing, expired, wrong-resource, wrong-issuer, unregistered-client, or malformed tokens. Keep a server-side allowlist of approved OAuth client identities where the platform flow permits it.
 
 The repository's `supabase-oauth.mjs` currently implements a local verifier primitive for RS256/ES256 and strict issuer/resource-audience/expiry/subject/client checks. It does not configure Supabase Auth, create OAuth clients, implement a token hook, or establish that the real ChatGPT resource-parameter flow works.
 
@@ -79,7 +93,7 @@ Implemented in this branch:
 - Device/task ownership primitives.
 - Secret-redaction helpers.
 - Supabase OAuth discovery/JWKS URL and protected-resource metadata helpers.
-- RS256/ES256 JWT signature and claim-verification primitive with tests.
+- RS256/ES256 JWT signature and claim-verification primitive with tests, including acceptance of the standard `sub` claim without requiring a redundant `user_id`.
 
 Not implemented:
 - Supabase Auth configuration, OAuth client registration, consent/login frontend, or custom token hook.
