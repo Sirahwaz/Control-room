@@ -1,65 +1,62 @@
-# MIDAD Hermes Connector
+# MIDAD Hermes ↔ ChatGPT Connector
 
-Security-first connector foundation for a ChatGPT MCP application connected to a privately paired OnDev Hermes device.
+Security-first connector for a publicly reviewed ChatGPT app that reaches the owner's privately paired OnDev Hermes runtime on Android.
 
-## Selected identity architecture
+## Approved design
 
-The owner selected Supabase project `midad-core` (`btkxsrqjgriaafzsacei`) as MIDAD's canonical identity source. The intended OAuth authorization server is Supabase Auth's native OAuth 2.1 implementation (Authorization Code + PKCE, optional Dynamic Client Registration, JWKS, explicit login/consent UI). Cloudflare is reserved for the MCP resource server and the existing Continuity Ledger relay; a second OAuth broker is intentionally excluded.
+- **Identity source:** Supabase `midad-core` project `btkxsrqjgriaafzsacei`, selected by the owner.
+- **ChatGPT-facing OAuth issuer:** Cloudflare `@cloudflare/workers-oauth-provider@1.4.0`, not Supabase's native OAuth server.
+- **MCP endpoint:** Cloudflare Resource Worker secured by `OAuthResourceServer`.
+- **OAuth standards:** MCP 2026-07-28, OAuth 2.1, PKCE S256, CIMD, RFC 8707 resource indicators/audience binding, RFC 9728 protected-resource metadata, RFC 8414 discovery.
+- **Task plane:** existing MIDAD Continuity Ledger and its current HERMES_TASK workload.
+- **Phone:** outbound Android relay adapter calling Hermes API at `127.0.0.1` only.
 
-The project is currently ACTIVE_HEALTHY but the verified Auth inventory has zero users and zero identities. OAuth Server activation, signing keys, DCR policy, Site URL, authorization path and consent UI are not yet verified. No identity has been fabricated and no auth settings have been changed.
+Cloudflare's OAuth Provider handles standards-compliant MCP resource tokens. The authorization UI authenticates the user against Supabase Auth and maps the verified Supabase `sub` to a Cloudflare grant. Never forward a Supabase bearer token to the MCP endpoint.
 
-## Current implementation
+## Why this OAuth split is required
 
-- `policy.mjs`: bounded task validation, task-state validation, user/device ownership checks and output secret redaction.
+OpenAI requires the authorization server to preserve the `resource` parameter through authorization and token exchange and bind it to the access-token audience. Cloudflare's maintained OAuth Provider implements resource indicators, audience validation, PKCE, CIMD and current MCP authorization discovery. Supabase's native OAuth documentation does not document the required `resource` echo semantics, so it must not be assumed compatible as the direct ChatGPT token issuer.
+
+## ChatGPT distribution constraint
+
+Private custom MCP connections and full MCP are currently for Business and Enterprise/Edu on ChatGPT web. Pro custom MCP support is read/fetch only, and custom MCP connections are not supported on mobile. This repository therefore targets a public reviewed plugin/app directory listing. Submission requires an eligible publisher identity and `api.apps.write`, public HTTPS endpoint, app package and review materials. Directory publication does not guarantee availability on every plan, region or client surface. Verify Free + Android support after approval and publication.
+
+## Existing implementation
+
+- `policy.mjs`: bounded task validation, state validation, ownership checks and output secret redaction.
 - `relay-protocol.mjs`: strict heartbeat, relay-task, idempotency, freshness, ownership and result normalization.
-- `supabase-oauth.mjs`: canonical Supabase discovery/JWKS URL helpers, protected-resource metadata and strict RS256/ES256 JWT signature/claim verification.
-- Node built-in tests; no new runtime dependencies in this package.
+- `supabase-oauth.mjs`: Supabase discovery/JWKS URL helpers, protected-resource metadata and RS256/ES256 JWT signature/claim verification primitives.
+- Node built-in policy/protocol tests.
 
-## Important implementation boundary
+These are tested primitives, not a live connector.
 
-These modules are tested primitives, not a production connector. The repository does **not** yet contain a production MCP endpoint, a configured Supabase OAuth Server, first-user login, consent UI, custom access-token hook, Cloudflare Worker resource server, device pairing service or Android relay agent. No device is connected by this code.
+## Verified blockers
 
-Supabase's documented default OAuth access token has `aud=authenticated`, and OAuth tokens retain normal authenticated-user permissions. The connector verifier requires the exact MCP resource audience; a Custom Access Token Hook must set that audience only for authorized OAuth clients. Verify the actual token exchange and ChatGPT `resource` behavior before enabling tools. Supabase currently documents only standard OAuth scopes, so authorization must be enforced by the narrow MCP surface and owner/device checks, not by assumed custom scopes.
+The selected Supabase project is `ACTIVE_HEALTHY`, but read-only inventory showed zero `auth.users` and zero `auth.identities`. First-user onboarding and upstream authentication are not set up.
 
-A token is accepted by the verifier only when its signature chains to the supplied JWKS and its issuer, exact resource audience, expiry, UUID subject, `sub`/`user_id`, `authenticated` role and allowlisted OAuth `client_id` all validate. The allowlisted client IDs and expected resource URI must come from trusted server configuration, never the caller.
+The repository does not yet contain the Cloudflare OAuth Authorization Worker, MCP Resource Worker, login/consent UI, Supabase identity adapter, `OAUTH_KV` binding, deployed Worker routes, production MCP endpoint or Android outbound relay adapter. No device pairing or real ChatGPT→Hermes task has succeeded.
 
-## Security boundary
+The Continuity Ledger and HERMES_TASK work remain on the existing architecture; source and CI dry-runs are not proof of production deployment.
 
-Do not deploy the public endpoint or enable Hermes API exposure until all of these are implemented and verified:
+## Mandatory security boundaries
 
-1. Supabase OAuth 2.1 enabled with a real user login and explicit consent UI.
-2. Custom Access Token Hook binds the signed token to the exact MCP resource; ordinary sessions retain their normal audience.
-3. OAuth issuer discovery, PKCE, token exchange, client identity, JWT signature and resource validation pass with the actual ChatGPT client.
-4. Per-user device pairing and revocation; device credentials stored as hashes and never logged.
-5. Authenticated outbound device channel with replay protection and idempotent task delivery.
-6. Existing Continuity Ledger deployed and verified; no parallel Queue/DO/task database.
-7. Bounded outputs, redaction, audit records, rate limits, zero-cost policy and human approval gates.
-8. Cross-user isolation, offline/failure tests, and an end-to-end harmless Android task round-trip.
+1. Use Cloudflare OAuth Provider tokens bound to one exact MCP resource. Do not use raw Supabase session tokens as MCP bearer tokens.
+2. Authenticate the user with Supabase; bind only the verified JWT subject to the Cloudflare grant.
+3. Require explicit client + resource + scope consent, CSRF protection and safe HTML rendering.
+4. Verify OAuth token issuer, signature, audience, expiry, client, owner, device, freshness and scope on every protected operation.
+5. Use CIMD when supported; use DCR only as an explicit compatibility fallback with registration controls.
+6. Keep Hermes API loopback-only. Android initiates outbound connections.
+7. Reuse existing Continuity Ledger tables, DO, Queue, Vault and wake path; do not make a parallel relay.
+8. Keep tasks bounded, zero-cost, one-attempt with reconciliation on ambiguity, redacted output and explicit approval for high-impact actions.
+9. No paid resources, production secrets, Supabase migrations, phone configuration, or production deployments without explicit approval.
 
-## Relay contract
+## Next implementation stages
 
-The Android agent sends a heartbeat with only:
-- `userId`, `deviceId`
-- `gatewayState`, `apiState`
-- `hermesVersion`, `sentAt`
+1. Cloudflare OAuth Worker v1.4.0 + Supabase sign-in/identity mapping.
+2. Cloudflare MCP Resource Worker over existing Continuity Ledger.
+3. OAuth/PKCE/CIMD/resource-audience conformance tests.
+4. Android outbound adapter + authenticated pairing.
+5. Harmless end-to-end task round-trip.
+6. Public plugin package, publisher verification, OpenAI review, publication, then Free/Android availability verification.
 
-A queued task carries:
-- `taskId`, `deviceId`, `userId`
-- `idempotencyKey`, bounded natural-language `task`, optional bounded object `context`
-- `createdAt`
-
-A result carries:
-- `taskId`, state in `QUEUED | RUNNING | SUCCEEDED | FAILED | BLOCKED | UNKNOWN`
-- bounded `result`, optional `completedAt`
-
-All ownership decisions use the verified Supabase subject and the matching owner-enrolled Continuity Ledger node, never a caller-supplied user ID. The protocol helpers validate structure; they do not authenticate callers or devices.
-
-## Local verification
-
-```sh
-npm test
-```
-
-The connector test workflow runs for pull requests and pushes to `main` or `feat/midad-hermes-chatgpt-connector`.
-
-No production secrets, Supabase migrations, Cloudflare resources, phone settings or deployments are part of this package.
+No production resources were created or changed by this PR update.
