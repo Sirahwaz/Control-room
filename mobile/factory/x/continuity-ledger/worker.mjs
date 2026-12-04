@@ -3,7 +3,7 @@ import { dispatchGitHubWorkflow } from './github-dispatch.mjs';
 import { initVaultSchema, handleVaultAdmin, handleVaultNode } from './vault-service.mjs';
 import { GITHUB_ACTIONS_OIDC_POLICY, verifyGitHubActionsOidcToken } from './github-oidc.mjs';
 
-const WORKLOADS = new Set(['CPU_BATCH', 'WEBGPU_BATCH', 'BROWSER_SESSION', 'SINGLE']);
+const WORKLOADS = new Set(['CPU_BATCH', 'WEBGPU_BATCH', 'BROWSER_SESSION', 'HERMES_TASK', 'SINGLE']);
 const SECRET_KEY = /(?:secret|token|password|private[_-]?key|mnemonic|seed|authorization|cookie)/i;
 const SECRET_VALUE_PATTERNS = [
   /\b(?:sk-or-|sk-)[A-Za-z0-9_-]{20,}\b/,
@@ -56,6 +56,7 @@ function requiredCapabilities(task) {
     CPU_BATCH: ['cpu-batch'],
     WEBGPU_BATCH: ['webgpu-compute'],
     BROWSER_SESSION: ['interactive-browser-execution', 'persistent-browser-session', 'encrypted-session-store'],
+    HERMES_TASK: ['hermes-agent-execution', 'hermes-api-loopback'],
     SINGLE: ['generic-execution'],
   }[task.workload];
   return [...new Set([...workload, ...task.required_capabilities])];
@@ -755,9 +756,18 @@ export class MidadContinuityLedger {
     if (required.length > 32 || required.some(x => typeof x !== 'string' || !/^[a-z0-9][a-z0-9._:-]{0,79}$/.test(x))) {
       return response(422, { ok: false, error: 'REQUIRED_CAPABILITIES_INVALID' });
     }
-    const retry = body.workload !== 'BROWSER_SESSION' && body.retry_mode === 'AT_LEAST_ONCE_IDEMPOTENT'
+    if (body.workload === 'HERMES_TASK') {
+      const payload = body.payload;
+      if (!isRecord(payload) || Object.keys(payload).some(key => !['task', 'context'].includes(key)) ||
+          typeof payload.task !== 'string' || !payload.task.trim() || payload.task.length > 4000 ||
+          (payload.context !== undefined && (!isRecord(payload.context) || JSON.stringify(payload.context).length > 8000))) {
+        return response(422, { ok: false, error: 'HERMES_TASK_PAYLOAD_INVALID' });
+      }
+    }
+    const retry = !['BROWSER_SESSION', 'HERMES_TASK'].includes(body.workload) && body.retry_mode === 'AT_LEAST_ONCE_IDEMPOTENT'
       ? 'AT_LEAST_ONCE_IDEMPOTENT' : 'HUMAN_RECONCILIATION';
-    const attempts = Number.isInteger(body.max_attempts) ? Math.max(1, Math.min(3, body.max_attempts)) : 3;
+    const attempts = body.workload === 'HERMES_TASK' ? 1 :
+      (Number.isInteger(body.max_attempts) ? Math.max(1, Math.min(3, body.max_attempts)) : 3);
     const normalized = {
       task_id: body.task_id, owner_id: body.owner_id, idempotency_key: body.idempotency_key,
       payload: body.payload, workload: body.workload, required_capabilities: required,
