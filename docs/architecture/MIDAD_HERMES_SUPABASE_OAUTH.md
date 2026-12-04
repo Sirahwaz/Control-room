@@ -2,6 +2,47 @@
 
 **Assessment date:** 2026-12-04  
 **Project:** `midad-core` (`btkxsrqjgriaafzsacei`, `eu-central-1`)  
+**Status:** Supabase is a candidate upstream MIDAD identity store; do not use its default access token directly as the ChatGPT MCP bearer token.
+
+## Updated architecture decision — 2026-12-04
+
+Cloudflare's maintained `@cloudflare/workers-oauth-provider` v1 is the preferred ChatGPT-facing authorization-server implementation. It supports the current remote MCP OAuth profile, including Authorization Code + PKCE, protected-resource metadata, and the RFC 8707 `resource` parameter in the authorization and token requests. It issues MIDAD connector access tokens that can be bound to the exact MCP resource audience.
+
+This avoids weakening the MCP resource-audience check to accept Supabase's generic `aud=authenticated` token. Supabase can remain an upstream MIDAD account/login provider if the user approves that identity path; its Supabase access token must be verified server-side and must not be forwarded to ChatGPT as the connector access token.
+
+The Cloudflare authorization provider is a software component, not a deployed service. A real login handler, consent UI, OAuth KV store, secure signing/secret configuration, MCP resource server, and a public HTTPS deployment are still required. No KV namespace, OAuth client, new secret, Worker deployment or production setting was created in this work.
+
+## Verified identity separation
+
+- `midad-core` (`btkxsrqjgriaafzsacei`) is ACTIVE_HEALTHY in `eu-central-1`, with 0 Auth users and 0 Auth identities. OAuth tables exist, but their existence does not prove that OAuth is configured or enabled.
+- The independent older `midad-ai` project (`froegigfmpmvtecztfbf`) is ACTIVE_HEALTHY and has 1 Auth user with 1 `email` identity. It also has an existing owner-bound `control_room_sessions` workflow used by MIDAD's browser-agent bridge.
+- These are separate Supabase projects/accounts. Do not copy users, merge identities, or silently reuse the older browser-bridge session for the new connector.
+- The owner-bound MIDAD session implementation is a useful compatibility reference; it is not yet a standardized OAuth authorization server for the ChatGPT remote MCP connector.
+
+## Cloudflare OAuth provider implementation requirements
+
+Official references:
+- https://developers.cloudflare.com/workers-oauth-provider/
+- https://developers.cloudflare.com/agents/guides/remote-mcp-server/
+- https://developers.cloudflare.com/workers-oauth-provider/guides/authorization-code-grant/
+
+1. Use the supported `OAuthProvider` / `OAuthAuthorizationServer` / `OAuthResourceServer` interfaces; pin and test a compatible package version.
+2. Keep the protected resource identifier canonical and stable, including the final MCP route. Validate the token audience against that exact URI.
+3. Preserve the `resource` parameter across authorization and token exchange. Do not accept a missing or different resource.
+4. Use Authorization Code + PKCE S256, state/CSRF protection, secure short-lived cookies, strict redirect URI validation, and an explicit consent page that displays the OAuth client, hostname and requested scopes.
+5. The authorization handler must authenticate a real MIDAD user. No static subject, demo user, or trust in caller-provided user ID is permitted.
+6. Mint connector tokens with a stable user subject, client binding, exact MCP resource audience, scopes, issue/expiry times, and revocation/rotation semantics.
+7. Protect OAuth state/code/refresh-token storage with a dedicated KV binding and appropriate lifecycle limits. Enable CIMD only with the documented secure fetch compatibility setting.
+8. Keep upstream identity secrets and signing material in Cloudflare Worker secrets; never commit them or print them in logs.
+9. Add tests for PKCE, wrong resource, wrong audience, expired/revoked token, wrong issuer/client, CSRF, invalid redirect URI, consent denial, and cross-user isolation.
+
+**Resource provisioning is a separate approval gate.** The current Continuity Ledger Worker does not have an OAuth KV binding. Creating a KV namespace and adding its binding is a Cloudflare resource/configuration change. Confirm the account's free quota and request approval before provisioning or deploying anything.
+
+---
+
+
+**Assessment date:** 2026-12-04  
+**Project:** `midad-core` (`btkxsrqjgriaafzsacei`, `eu-central-1`)  
 **Status:** Candidate identity provider; activation and end-to-end compatibility are not verified.
 
 ## 1. Decision
