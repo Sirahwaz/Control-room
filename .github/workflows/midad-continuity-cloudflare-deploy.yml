@@ -89,6 +89,7 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       MIDAD_LEDGER_ADMIN_KEY: ${{ secrets.MIDAD_LEDGER_ADMIN_KEY }}
       MIDAD_WAKE_INTERNAL_KEY: ${{ secrets.MIDAD_WAKE_INTERNAL_KEY }}
+      MIDAD_HERMES_INTERNAL_KEY: ${{ secrets.MIDAD_HERMES_INTERNAL_KEY }}
       MIDAD_VAULT_KEYRING_JSON: ${{ secrets.MIDAD_VAULT_KEYRING_JSON }}
       MIDAD_VAULT_ACTIVE_KEY_VERSION: ${{ secrets.MIDAD_VAULT_ACTIVE_KEY_VERSION }}
       MIDAD_GITHUB_APP_ID: ${{ secrets.MIDAD_GITHUB_APP_ID }}
@@ -123,6 +124,10 @@ jobs:
           fi
           if [[ "${#MIDAD_LEDGER_ADMIN_KEY}" -lt 32 || "${#MIDAD_WAKE_INTERNAL_KEY}" -lt 32 ]]; then
             echo "::error::MIDAD worker secrets must each contain at least 32 characters."
+            exit 1
+          fi
+          if [[ -n "$MIDAD_HERMES_INTERNAL_KEY" && "${#MIDAD_HERMES_INTERNAL_KEY}" -lt 32 ]]; then
+            echo "::error::MIDAD_HERMES_INTERNAL_KEY must contain at least 32 characters when configured."
             exit 1
           fi
           node --input-type=module - <<'NODE'
@@ -186,6 +191,10 @@ jobs:
             MIDAD_VAULT_KEYRING_JSON: process.env.MIDAD_VAULT_KEYRING_JSON,
             MIDAD_VAULT_ACTIVE_KEY_VERSION: process.env.MIDAD_VAULT_ACTIVE_KEY_VERSION,
           };
+          if (typeof process.env.MIDAD_HERMES_INTERNAL_KEY === 'string' && process.env.MIDAD_HERMES_INTERNAL_KEY.length > 0) {
+            if (process.env.MIDAD_HERMES_INTERNAL_KEY.length < 32) throw new Error('Hermes internal key is too short');
+            values.MIDAD_HERMES_INTERNAL_KEY = process.env.MIDAD_HERMES_INTERNAL_KEY;
+          }
           if (typeof values.MIDAD_LEDGER_ADMIN_KEY !== 'string' || values.MIDAD_LEDGER_ADMIN_KEY.length < 32 ||
               typeof values.MIDAD_WAKE_INTERNAL_KEY !== 'string' || values.MIDAD_WAKE_INTERNAL_KEY.length < 32 ||
               typeof values.MIDAD_VAULT_KEYRING_JSON !== 'string' || values.MIDAD_VAULT_KEYRING_JSON.length === 0 ||
