@@ -8,6 +8,7 @@ on:
       - "mobile/factory/x/tests/continuity-ledger.test.mjs"
       - "mobile/factory/x/tests/hermes-internal.test.mjs"
       - ".github/workflows/midad-hermes-connector-tests.yml"
+      - ".github/workflows/midad-hermes-cloudflare-deploy.yml"
   push:
     branches: [main, "feat/midad-hermes-chatgpt-connector"]
     paths:
@@ -16,6 +17,7 @@ on:
       - "mobile/factory/x/tests/continuity-ledger.test.mjs"
       - "mobile/factory/x/tests/hermes-internal.test.mjs"
       - ".github/workflows/midad-hermes-connector-tests.yml"
+      - ".github/workflows/midad-hermes-cloudflare-deploy.yml"
 
 permissions:
   contents: read
