@@ -933,6 +933,8 @@ test('internal Hermes connector key can enqueue and read only owner-scoped Herme
 
 test('internal Hermes node status requires the connector key and returns only the authenticated owner device summary', async () => {
   const storage = new Storage();
+  const ownerA = '123e4567-e89b-42d3-a456-426614174000';
+  const ownerB = '123e4567-e89b-42d3-a456-426614174002';
   const hermesKey = 'test-hermes-internal-key-with-at-least-32-characters';
   const ledger = new MidadContinuityLedger({ storage }, {
     MIDAD_LEDGER_ADMIN_KEY: ADMIN,
@@ -940,23 +942,23 @@ test('internal Hermes node status requires the connector key and returns only th
   });
   const hermesHeaders = { 'x-midad-hermes-key': hermesKey };
   try {
-    const token = await enroll(ledger, 'hermes-status-node', 'owner-a', [
+    const token = await enroll(ledger, 'hermes-status-node', ownerA, [
       'hermes-agent-execution', 'hermes-api-loopback',
     ]);
     await heartbeat(ledger, 'hermes-status-node', token, {
       capabilities: ['hermes-agent-execution', 'hermes-api-loopback'],
     });
 
-    const denied = await read(await ledger.fetch(post('/internal/hermes/nodes/status', { owner_id: 'owner-a' })));
+    const denied = await read(await ledger.fetch(post('/internal/hermes/nodes/status', { owner_id: ownerA })));
     assert.equal(denied.status, 401);
 
     const invalid = await read(await ledger.fetch(post('/internal/hermes/nodes/status', {
-      owner_id: 'owner-a', node_id: 'other-owner-node',
+      owner_id: ownerA, node_id: 'other-owner-node',
     }, hermesHeaders)));
     assert.equal(invalid.status, 422);
 
     const status = await read(await ledger.fetch(post('/internal/hermes/nodes/status', {
-      owner_id: 'owner-a',
+      owner_id: ownerA,
     }, hermesHeaders)));
     assert.equal(status.status, 200);
     assert.equal(status.body.paired, true);
@@ -966,7 +968,7 @@ test('internal Hermes node status requires the connector key and returns only th
     assert.equal(Object.hasOwn(status.body.nodes[0], 'token_hash'), false);
 
     const wrongOwner = await read(await ledger.fetch(post('/internal/hermes/nodes/status', {
-      owner_id: 'owner-b',
+      owner_id: ownerB,
     }, hermesHeaders)));
     assert.equal(wrongOwner.status, 200);
     assert.equal(wrongOwner.body.paired, false);
