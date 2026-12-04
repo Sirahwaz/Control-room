@@ -598,13 +598,15 @@ export class MidadContinuityLedger {
     }
     if (path.startsWith('/v1/browser/ui/')) return this.browserUi(req, path, body);
     if (path.startsWith('/v1/vault/secrets/')) return handleVaultAdmin(this, path, req, body);
-    if (path === '/internal/hermes/nodes/status') {
+    if (path === '/internal/hermes/nodes/status' || path === '/internal/hermes/nodes/enroll') {
       if (!await this.hermesInternalAuth(req)) return response(401, { ok: false, error: 'HERMES_CONNECTOR_AUTH_REQUIRED' });
       try {
         const query = normalizeHermesInternalRequest(path, body);
+        if (path === '/internal/hermes/nodes/enroll') return this.enroll(query);
         return this.hermesNodeStatus(query);
       } catch (error) {
-        return response(422, { ok: false, error: String(error?.message || 'HERMES_NODE_STATUS_INVALID') });
+        const fallback = path.endsWith('/enroll') ? 'HERMES_NODE_ENROLLMENT_INVALID' : 'HERMES_NODE_STATUS_INVALID';
+        return response(422, { ok: false, error: String(error?.message || fallback) });
       }
     }
     if (path === '/internal/hermes/tasks/enqueue' || path === '/internal/hermes/tasks/status') {
