@@ -1,0 +1,27 @@
+name: MIDAD Hermes Connector Policy Tests
+
+on:
+  pull_request:
+    paths:
+      - "midad_hermes_connector/**"
+      - ".github/workflows/midad-hermes-connector-tests.yml"
+  push:
+    branches: [main]
+    paths:
+      - "midad_hermes_connector/**"
+      - ".github/workflows/midad-hermes-connector-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  policy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Run connector policy tests
+        working-directory: midad_hermes_connector
+        run: npm test
