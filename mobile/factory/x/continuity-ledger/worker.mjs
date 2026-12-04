@@ -1,6 +1,7 @@
 import { closeBrowserRunSession, createBrowserRunLiveView, runBrowserRunSmoke, validateBrowserRunTarget } from './browser-run-runtime.mjs';
 import { dispatchGitHubWorkflow } from './github-dispatch.mjs';
 import { initVaultSchema, handleVaultAdmin, handleVaultNode } from './vault-service.mjs';
+import { normalizeHermesInternalRequest, summarizeHermesNodes } from './hermes-internal.mjs';
 import { GITHUB_ACTIONS_OIDC_POLICY, verifyGitHubActionsOidcToken } from './github-oidc.mjs';
 
 const WORKLOADS = new Set(['CPU_BATCH', 'WEBGPU_BATCH', 'BROWSER_SESSION', 'HERMES_TASK', 'SINGLE']);
@@ -597,6 +598,15 @@ export class MidadContinuityLedger {
     }
     if (path.startsWith('/v1/browser/ui/')) return this.browserUi(req, path, body);
     if (path.startsWith('/v1/vault/secrets/')) return handleVaultAdmin(this, path, req, body);
+    if (path === '/internal/hermes/nodes/status') {
+      if (!await this.hermesInternalAuth(req)) return response(401, { ok: false, error: 'HERMES_CONNECTOR_AUTH_REQUIRED' });
+      try {
+        const query = normalizeHermesInternalRequest(path, body);
+        return this.hermesNodeStatus(query);
+      } catch (error) {
+        return response(422, { ok: false, error: String(error?.message || 'HERMES_NODE_STATUS_INVALID') });
+      }
+    }
     if (path === '/internal/hermes/tasks/enqueue' || path === '/internal/hermes/tasks/status') {
       if (!await this.hermesInternalAuth(req)) return response(401, { ok: false, error: 'HERMES_CONNECTOR_AUTH_REQUIRED' });
       if (path === '/internal/hermes/tasks/status') return this.taskStatus(body);
@@ -786,6 +796,18 @@ export class MidadContinuityLedger {
       catch { try { socket.close(1011, 'wake delivery failed'); } catch {} }
     }
     return response(200, { ok: true, event_id: event.event_id, delivered, delivery: 'best_effort_wake_hint' });
+  }
+  async hermesNodeStatus(body) {
+    const rows = this.query(
+      `SELECT node_id,owner_id,state,enrolled_capabilities_json,capabilities_json,
+              agent_version,heartbeat_at_ms,revoked_at_ms
+       FROM enrolled_nodes
+       WHERE owner_id=? AND revoked_at_ms IS NULL
+       ORDER BY updated_at_ms DESC
+       LIMIT 20`,
+      body.owner_id,
+    );
+    return response(200, { ok: true, ...summarizeHermesNodes(rows, body.owner_id) });
   }
   async taskStatus(body) {
     if (!validId(body.task_id) || !validId(body.owner_id)) {
