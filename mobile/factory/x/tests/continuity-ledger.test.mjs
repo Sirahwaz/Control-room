@@ -737,3 +737,83 @@ test('browser multi-action checkpoint persists an ordered cursor and rejects reg
     storage.close();
   }
 });
+
+
+test('HERMES_TASK is a distinct workload requiring both approved Hermes capabilities', async () => {
+  const {storage,ledger}=setup();
+  const cpuToken=await enroll(ledger,'cpu-node','owner-a',['cpu-batch']);
+  const hermesToken=await enroll(ledger,'hermes-node','owner-a',['hermes-agent-execution','hermes-api-loopback']);
+  assert.equal((await heartbeat(ledger,'cpu-node',cpuToken,{capabilities:['cpu-batch']})).status,200);
+  assert.equal((await heartbeat(ledger,'hermes-node',hermesToken,{
+    capabilities:['hermes-agent-execution','hermes-api-loopback'],
+  })).status,200);
+  const created=await enqueue(ledger,task('hermes-one',{
+    workload:'HERMES_TASK',
+    payload:{task:'Inspect Hermes gateway health and return a sanitized status.'},
+    retry_mode:'AT_LEAST_ONCE_IDEMPOTENT',
+    max_attempts:3,
+  }));
+  assert.equal(created.status,201);
+  assert.equal((await claim(ledger,'cpu-node',cpuToken)).body.task,null);
+  const acquired=await claim(ledger,'hermes-node',hermesToken);
+  assert.equal(acquired.body.task.task_id,'hermes-one');
+  assert.equal(acquired.body.task.workload,'HERMES_TASK');
+  assert.deepEqual(acquired.body.task.required_capabilities,undefined);
+  const row=storage.db.prepare('SELECT retry_mode,max_attempts FROM continuity_tasks WHERE task_id=?').get('hermes-one');
+  assert.equal(row.retry_mode,'HUMAN_RECONCILIATION');
+  assert.equal(row.max_attempts,1);
+  storage.close();
+});
+
+test('HERMES_TASK rejects empty, oversized and structurally unsafe task envelopes', async () => {
+  const {storage,ledger}=setup();
+  const valid=task('hermes-valid',{
+    workload:'HERMES_TASK',
+    payload:{task:'Read-only inspect Hermes status.'},
+  });
+  assert.equal((await enqueue(ledger,valid)).status,201);
+  assert.equal((await enqueue(ledger,task('hermes-empty',{
+    workload:'HERMES_TASK',payload:{task:'   '},
+  }))).status,422);
+  assert.equal((await enqueue(ledger,task('hermes-long',{
+    workload:'HERMES_TASK',payload:{task:'x'.repeat(4001)},
+  }))).status,422);
+  assert.equal((await enqueue(ledger,task('hermes-extra',{
+    workload:'HERMES_TASK',payload:{task:'status',shell:'rm -rf /'},
+  }))).status,422);
+  assert.equal((await enqueue(ledger,task('hermes-secret',{
+    workload:'HERMES_TASK',payload:{task:'status',context:{api_token:'never-store'}},
+  }))).status,400);
+  const rows=storage.db.prepare('SELECT COUNT(*) AS n FROM continuity_tasks').get().n;
+  assert.equal(rows,1);
+  storage.close();
+});
+
+test('expired HERMES_TASK leases are quarantined and are never automatically replayed', async () => {
+  const {storage,ledger}=setup(); let now=NOW; Date.now=()=>now;
+  try {
+    const token=await enroll(ledger,'hermes-node','owner-a',['hermes-agent-execution','hermes-api-loopback']);
+    await heartbeat(ledger,'hermes-node',token,{
+      capabilities:['hermes-agent-execution','hermes-api-loopback'],
+    });
+    await enqueue(ledger,task('hermes-expired',{
+      workload:'HERMES_TASK',
+      payload:{task:'Read-only status inspection.'},
+      retry_mode:'AT_LEAST_ONCE_IDEMPOTENT',
+      max_attempts:3,
+    }));
+    const first=await claim(ledger,'hermes-node',token,15,'hermes-expired');
+    assert.equal(first.body.task.task_id,'hermes-expired');
+    now=Date.parse(first.body.task.lease_expires_at);
+    await heartbeat(ledger,'hermes-node',token,{
+      capabilities:['hermes-agent-execution','hermes-api-loopback'],
+    });
+    const retry=await claim(ledger,'hermes-node',token,90,'hermes-expired');
+    assert.equal(retry.body.task,null);
+    const row=storage.db.prepare('SELECT status,attempt,retry_mode,max_attempts FROM continuity_tasks WHERE task_id=?').get('hermes-expired');
+    assert.equal(row.status,'RECONCILIATION_REQUIRED');
+    assert.equal(row.attempt,1);
+    assert.equal(row.retry_mode,'HUMAN_RECONCILIATION');
+    assert.equal(row.max_attempts,1);
+  } finally { Date.now=originalNow; storage.close(); }
+});
