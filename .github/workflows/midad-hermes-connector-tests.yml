@@ -6,7 +6,7 @@ on:
       - "midad_hermes_connector/**"
       - ".github/workflows/midad-hermes-connector-tests.yml"
   push:
-    branches: [main]
+    branches: [main, "feat/midad-hermes-chatgpt-connector"]
     paths:
       - "midad_hermes_connector/**"
       - ".github/workflows/midad-hermes-connector-tests.yml"
