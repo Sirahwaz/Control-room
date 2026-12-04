@@ -25,9 +25,9 @@ test("normalizes a valid Hermes heartbeat without secrets", () => {
 test("rejects malformed heartbeat identity and unsupported states", () => {
   assert.throws(() => normalizeDeviceHeartbeat({ userId: "x", deviceId }), /invalid_device_identity/);
   assert.throws(() => normalizeDeviceHeartbeat({
-    userId, deviceId, gatewayState: "RUNNING", apiState: "READY",
-    hermesVersion: "x", sentAt: "2026-12-04T10:00:00Z", apiKey: "must-not-be-accepted"
-  }), /invalid_api_state/);
+    userId, deviceId, gatewayState: "ACTIVE", apiState: "READY",
+    hermesVersion: "x", sentAt: "2026-12-04T10:00:00Z"
+  }), /invalid_gateway_state/);
 });
 
 test("rejects stale or future relay requests", () => {
