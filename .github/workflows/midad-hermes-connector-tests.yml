@@ -28,8 +28,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
-          cache-dependency-path: midad_hermes_connector/package-lock.json
       - name: Install pinned connector dependencies
         working-directory: midad_hermes_connector
         run: npm install --no-audit --no-fund
