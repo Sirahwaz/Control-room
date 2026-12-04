@@ -398,7 +398,7 @@ async function handleMcp(request, env, ctx) {
     switch (parsed.method) {
       case "initialize": {
         const requested = parsed.params?.protocolVersion;
-        const protocolVersion = PROTOCOL_VERSIONS.has(requested) ? requested : "2025-11-25";
+        const protocolVersion = PROTOCOL_VERSIONS.has(requested) ? requested : "2026-07-28";
         return mcpResult(parsed.id, {
           protocolVersion,
           capabilities: { tools: { listChanged: false } },
