@@ -146,7 +146,7 @@ export async function verifySupabaseAccessToken(token, {
   if (claims.iss !== issuer) throw new Error("issuer_mismatch");
   if (!audienceIncludes(claims.aud, audience)) throw new Error("audience_mismatch");
   if (typeof claims.sub !== "string" || !UUID.test(claims.sub)) throw new Error("subject_invalid");
-  if (claims.user_id !== claims.sub) throw new Error("subject_mismatch");
+  if (claims.user_id !== undefined && claims.user_id !== claims.sub) throw new Error("subject_mismatch");
   if (claims.role !== "authenticated") throw new Error("role_not_allowed");
   if (typeof claims.client_id !== "string" || !claims.client_id) throw new Error("oauth_client_id_missing");
   if (!allowedClientIds.includes(claims.client_id)) throw new Error("oauth_client_not_allowed");
