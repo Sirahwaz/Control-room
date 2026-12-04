@@ -25,16 +25,20 @@ Private custom MCP connections and full MCP are currently for Business and Enter
 
 - `policy.mjs`: bounded task validation, state validation, ownership checks and output secret redaction.
 - `relay-protocol.mjs`: strict heartbeat, relay-task, idempotency, freshness, ownership and result normalization.
-- `supabase-oauth.mjs`: Supabase discovery/JWKS URL helpers, protected-resource metadata and RS256/ES256 JWT signature/claim verification primitives.
-- Node built-in policy/protocol tests.
+- `supabase-oauth.mjs`: Supabase discovery/JWKS URL helpers, protected-resource metadata and RS256/ES256 JWT signature/claim verification primitives, including a separate Supabase user-session verifier.
+- `cloudflare/index.mjs`: Cloudflare OAuth Authorization Server + MCP Resource Worker source, Supabase sign-in/sign-up and consent UI, resource-bound MCP token validation, owner-bound device/task status and task submission tools.
+- `cloudflare/shared/contracts.mjs`: verified-owner binding, bounded task envelope, scope checks and JSON-RPC validation.
+- `cloudflare/wrangler.jsonc`: Worker entrypoint and existing Continuity Ledger service binding.
+- `mobile/factory/x/continuity-ledger/hermes-internal.mjs`: owner-scoped internal Hermes node status contract.
+- Node built-in policy/protocol/session tests and a Wrangler bundle dry-run.
 
-These are tested primitives, not a live connector.
+The Worker source and bundle are validated; the OAuth browser flow and real MCP token exchange have not yet been integration-tested against a deployed Cloudflare Worker.
 
 ## Verified blockers
 
 The selected Supabase project is `ACTIVE_HEALTHY`, but read-only inventory showed zero `auth.users` and zero `auth.identities`. First-user onboarding and upstream authentication are not set up.
 
-The repository does not yet contain the Cloudflare OAuth Authorization Worker, MCP Resource Worker, login/consent UI, Supabase identity adapter, `OAUTH_KV` binding, deployed Worker routes, production MCP endpoint or Android outbound relay adapter. No device pairing or real ChatGPT→Hermes task has succeeded.
+The Cloudflare OAuth Authorization Worker, MCP Resource Worker, login/consent UI and Supabase Auth adapter now exist in source. Remaining blockers: provision a Cloudflare KV namespace and bind it as `OAUTH_KV`; configure Worker runtime variables/secrets and deploy; integration-test OAuth/PKCE/token exchange; implement the Android outbound relay adapter and authenticated pairing. No production MCP endpoint, device pairing or real ChatGPT→Hermes task has succeeded.
 
 The Continuity Ledger and HERMES_TASK work remain on the existing architecture; source and CI dry-runs are not proof of production deployment.
 
@@ -50,13 +54,13 @@ The Continuity Ledger and HERMES_TASK work remain on the existing architecture; 
 8. Keep tasks bounded, zero-cost, one-attempt with reconciliation on ambiguity, redacted output and explicit approval for high-impact actions.
 9. No paid resources, production secrets, Supabase migrations, phone configuration, or production deployments without explicit approval.
 
-## Next implementation stages
+## Remaining activation stages
 
-1. Cloudflare OAuth Worker v1.4.0 + Supabase sign-in/identity mapping.
-2. Cloudflare MCP Resource Worker over existing Continuity Ledger.
-3. OAuth/PKCE/CIMD/resource-audience conformance tests.
-4. Android outbound adapter + authenticated pairing.
-5. Harmless end-to-end task round-trip.
-6. Public plugin package, publisher verification, OpenAI review, publication, then Free/Android availability verification.
+1. Create a Cloudflare KV namespace and bind `OAUTH_KV`; configure `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `MIDAD_OAUTH_ISSUER`, `MIDAD_MCP_RESOURCE` and the separate `MIDAD_HERMES_INTERNAL_KEY` without committing secrets.
+2. Deploy the OAuth/MCP Worker and verify health, protected-resource metadata, authorization-code + PKCE exchange, refresh and audience-bound MCP access tokens.
+3. Create the first MIDAD Supabase Auth user and complete owner consent.
+4. Implement the Android outbound adapter and one-time owner-approved device pairing; keep the Hermes API on `127.0.0.1` only.
+5. Verify a harmless task from ChatGPT to the paired Hermes runtime and back, including timeout/reconciliation behavior.
+6. Package the public app, verify publisher eligibility and `api.apps.write`, submit for review, then verify Free/Android availability after approval.
 
-No production resources were created or changed by this PR update.
+No Cloudflare resource, production secret, Supabase setting, phone setting or production deployment was changed by this PR update.
