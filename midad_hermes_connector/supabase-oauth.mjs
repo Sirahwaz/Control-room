@@ -168,3 +168,80 @@ export async function verifySupabaseAccessToken(token, {
     expiresAt: claims.exp
   };
 }
+
+/**
+ * Verify a Supabase Auth user session used only for upstream MIDAD login.
+ * This is deliberately separate from MCP resource-token verification:
+ * Supabase session JWTs are not accepted as ChatGPT MCP bearer tokens.
+ */
+export async function verifySupabaseUserSession(token, {
+  issuer,
+  jwks,
+  nowSeconds = Math.floor(Date.now() / 1000),
+  clockToleranceSeconds = 30
+} = {}) {
+  if (typeof token !== "string") throw new Error("session_token_required");
+  const parts = token.split(".");
+  if (parts.length !== 3 || parts.some(part => !part)) throw new Error("malformed_jwt");
+  if (!requireHttpsUrl(issuer, "invalid_issuer").pathname.endsWith("/auth/v1")) {
+    throw new Error("invalid_supabase_issuer");
+  }
+  if (!Number.isInteger(nowSeconds) || !Number.isInteger(clockToleranceSeconds) ||
+      clockToleranceSeconds < 0 || clockToleranceSeconds > 300) {
+    throw new Error("invalid_clock_settings");
+  }
+  if (!jwks || !Array.isArray(jwks.keys)) throw new Error("invalid_jwks");
+
+  const header = decodeJsonSegment(parts[0]);
+  const claims = decodeJsonSegment(parts[1]);
+  const algorithm = header?.alg;
+  if (!SUPPORTED_ALGORITHMS.has(algorithm)) throw new Error("unsupported_jwt_algorithm");
+  if (header.typ !== undefined && header.typ !== "JWT") throw new Error("invalid_jwt_type");
+  if (typeof header.kid !== "string" || !header.kid) throw new Error("jwt_key_id_required");
+
+  const parameters = signingParameters(algorithm);
+  const jwk = jwks.keys.find(key => key && key.kid === header.kid);
+  if (!jwk) throw new Error("signing_key_not_found");
+  if (jwk.kty !== parameters.keyType || (jwk.use && jwk.use !== "sig") ||
+      (jwk.alg && jwk.alg !== algorithm)) {
+    throw new Error("signing_key_type_mismatch");
+  }
+
+  const subtle = globalThis.crypto?.subtle;
+  if (!subtle) throw new Error("webcrypto_unavailable");
+  let signatureValid = false;
+  try {
+    const publicKey = await subtle.importKey("jwk", jwk, parameters.import, false, ["verify"]);
+    signatureValid = await subtle.verify(
+      parameters.verify,
+      publicKey,
+      decodeBase64Url(parts[2]),
+      new TextEncoder().encode(`${parts[0]}.${parts[1]}`)
+    );
+  } catch {
+    throw new Error("signature_verification_failed");
+  }
+  if (!signatureValid) throw new Error("signature_invalid");
+
+  if (claims.iss !== issuer) throw new Error("issuer_mismatch");
+  if (!audienceIncludes(claims.aud, "authenticated")) throw new Error("session_audience_mismatch");
+  if (typeof claims.sub !== "string" || !UUID.test(claims.sub)) throw new Error("subject_invalid");
+  if (claims.user_id !== undefined && claims.user_id !== claims.sub) throw new Error("subject_mismatch");
+  if (claims.role !== "authenticated") throw new Error("role_not_allowed");
+  if (!Number.isInteger(claims.exp) || claims.exp <= nowSeconds - clockToleranceSeconds) {
+    throw new Error("token_expired");
+  }
+  if (!Number.isInteger(claims.iat) || claims.iat > nowSeconds + clockToleranceSeconds) {
+    throw new Error("invalid_token_issued_at");
+  }
+  if (claims.nbf !== undefined && (!Number.isInteger(claims.nbf) || claims.nbf > nowSeconds + clockToleranceSeconds)) {
+    throw new Error("token_not_yet_valid");
+  }
+
+  return {
+    userId: claims.sub,
+    role: claims.role,
+    email: typeof claims.email === "string" ? claims.email : null,
+    expiresAt: claims.exp
+  };
+}
