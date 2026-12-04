@@ -758,7 +758,7 @@ test('HERMES_TASK is a distinct workload requiring both approved Hermes capabili
   const acquired=await claim(ledger,'hermes-node',hermesToken);
   assert.equal(acquired.body.task.task_id,'hermes-one');
   assert.equal(acquired.body.task.workload,'HERMES_TASK');
-  assert.deepEqual(acquired.body.task.required_capabilities,undefined);
+  assert.equal(acquired.body.task.payload.task,'Inspect Hermes gateway health and return a sanitized status.');
   const row=storage.db.prepare('SELECT retry_mode,max_attempts FROM continuity_tasks WHERE task_id=?').get('hermes-one');
   assert.equal(row.retry_mode,'HUMAN_RECONCILIATION');
   assert.equal(row.max_attempts,1);
