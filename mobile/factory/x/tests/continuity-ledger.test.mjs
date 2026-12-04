@@ -931,6 +931,48 @@ test('internal Hermes connector key can enqueue and read only owner-scoped Herme
   storage.close();
 });
 
+test('internal Hermes enrollment requires connector auth and returns a one-time node token only for the exact consented capability set', async () => {
+  const storage = new Storage();
+  const ownerId = '123e4567-e89b-42d3-a456-426614174000';
+  const nodeId = '123e4567-e89b-42d3-a456-426614174001';
+  const hermesKey = 'test-hermes-internal-key-with-at-least-32-characters';
+  const ledger = new MidadContinuityLedger({ storage }, {
+    MIDAD_LEDGER_ADMIN_KEY: ADMIN,
+    MIDAD_HERMES_INTERNAL_KEY: hermesKey,
+  });
+  const hermesHeaders = { 'x-midad-hermes-key': hermesKey };
+  const enrollment = {
+    node_id: nodeId,
+    owner_id: ownerId,
+    consent_confirmed: true,
+    capabilities: ['hermes-agent-execution', 'hermes-api-loopback'],
+  };
+  try {
+    const denied = await read(await ledger.fetch(post('/internal/hermes/nodes/enroll', enrollment)));
+    assert.equal(denied.status, 401);
+
+    const extraCapability = await read(await ledger.fetch(post('/internal/hermes/nodes/enroll', {
+      ...enrollment, capabilities: [...enrollment.capabilities, 'generic-execution'],
+    }, hermesHeaders)));
+    assert.equal(extraCapability.status, 422);
+
+    const enrolled = await read(await ledger.fetch(post('/internal/hermes/nodes/enroll', enrollment, hermesHeaders)));
+    assert.equal(enrolled.status, 201);
+    assert.equal(enrolled.body.ok, true);
+    assert.equal(enrolled.body.node_id, nodeId);
+    assert.equal(typeof enrolled.body.enrollment_token, 'string');
+    assert.ok(enrolled.body.enrollment_token.length >= 32);
+    assert.equal(enrolled.body.token_delivery, 'one_time_response_never_persisted_in_plaintext');
+
+    const stored = storage.db.prepare('SELECT owner_id,token_hash,enrolled_capabilities_json FROM enrolled_nodes WHERE node_id=?').get(nodeId);
+    assert.equal(stored.owner_id, ownerId);
+    assert.notEqual(stored.token_hash, enrolled.body.enrollment_token);
+    assert.deepEqual(JSON.parse(stored.enrolled_capabilities_json), enrollment.capabilities);
+  } finally {
+    storage.close();
+  }
+});
+
 test('internal Hermes node status requires the connector key and returns only the authenticated owner device summary', async () => {
   const storage = new Storage();
   const ownerA = '123e4567-e89b-42d3-a456-426614174000';
