@@ -79,6 +79,12 @@ test("verifies a valid RS256 Supabase OAuth access token and returns minimal ide
   assert.deepEqual(result, { userId, clientId, issuer, audience: resource, expiresAt: now + 600 });
 });
 
+test("accepts Supabase-style OAuth JWTs that identify the user through sub without user_id", async () => {
+  const { token, jwks, now } = await signedToken({ overrides: { user_id: undefined } });
+  const result = await verifySupabaseAccessToken(token, verifyOptions(jwks, now));
+  assert.equal(result.userId, userId);
+});
+
 test("verifies ES256 tokens using the matching asymmetric JWKS key", async () => {
   const { token, jwks, now } = await signedToken({ algorithm: "ES256" });
   const result = await verifySupabaseAccessToken(token, verifyOptions(jwks, now));
@@ -97,7 +103,7 @@ test("rejects expired, wrong-issuer, wrong-audience and non-OAuth tokens", async
   }
 });
 
-test("rejects unregistered OAuth clients and mismatched user identifiers", async () => {
+test("rejects unregistered OAuth clients and mismatched user identifiers when present", async () => {
   const otherClient = await signedToken({ overrides: { client_id: "untrusted-client" } });
   await assert.rejects(verifySupabaseAccessToken(otherClient.token, verifyOptions(otherClient.jwks, otherClient.now)), /oauth_client_not_allowed/);
   const wrongUser = await signedToken({ overrides: { user_id: "123e4567-e89b-42d3-a456-426614174001" } });
