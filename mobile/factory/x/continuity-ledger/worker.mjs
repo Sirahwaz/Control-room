@@ -4,7 +4,7 @@ import { initVaultSchema, handleVaultAdmin, handleVaultNode } from './vault-serv
 import { GITHUB_ACTIONS_OIDC_POLICY, verifyGitHubActionsOidcToken } from './github-oidc.mjs';
 
 const WORKLOADS = new Set(['CPU_BATCH', 'WEBGPU_BATCH', 'BROWSER_SESSION', 'HERMES_TASK', 'SINGLE']);
-const SECRET_KEY = /(?:secret|token|password|private[_-]?key|mnemonic|seed|authorization|cookie)/i;
+const SECRET_KEY = /(?:secret|token|password|private[_-]?key|api[_-]?key|credential|mnemonic|seed|authorization|cookie)/i;
 const SECRET_VALUE_PATTERNS = [
   /\b(?:sk-or-|sk-)[A-Za-z0-9_-]{20,}\b/,
   /\bgh[pousr]_[A-Za-z0-9]{20,}\b/,
