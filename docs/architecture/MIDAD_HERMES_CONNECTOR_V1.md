@@ -1,153 +1,151 @@
 # MIDAD Hermes Connector — Architecture Contract v1
 
-**Status:** Proposed contract; implementation and deployment are not yet claimed.
-**Target:** Public ChatGPT MCP application with private, per-user access to an OnDev Hermes instance.
-**Repository:** `Sirahwaz/Control-room`
-**Branch:** `feat/midad-hermes-chatgpt-connector`
+**Status:** Approved architecture; implementation remains source-only and release-blocked.
+**Identity source selected by owner:** Supabase project `midad-core` (`btkxsrqjgriaafzsacei`, `eu-central-1`).
+**Target:** ChatGPT MCP application connected to the owner's privately paired OnDev Hermes instance.
 
 ## 1. Product contract
 
-A ChatGPT user invokes the public MIDAD Connector. The connector authenticates that user, routes an authorized task to the user's paired OnDev Hermes device, and returns Hermes execution evidence to the same user.
+A ChatGPT user authorizes the MIDAD Connector, pairs their own OnDev Hermes device, submits a bounded natural-language task, and receives its task state and redacted execution evidence. Each user can access only their own enrolled device and tasks.
 
-The public MCP service must never expose a device's local Hermes API, terminal, files, sessions, or credentials to unauthenticated callers or other users.
+The connector must not expose the Android loopback API, terminal, files, sessions, or credentials to unauthenticated callers or other users.
 
 ## 2. Existing assets to preserve
 
-- OnDev Hermes Gateway already runs locally on the Android device.
-- Hermes has a documented local API server interface, but the API server was not enabled in the last observed device check.
-- MIDAD Control Room is the canonical control plane and audit owner.
-- The existing `mobile/factory/x/continuity-ledger` Worker is now the selected relay foundation after source and contract-test audit. Reuse its `MidadContinuityLedger`, existing task/lease tables, owner-scoped node enrollment, heartbeat, wake outbox, Queue and WebSocket wake path; do not create a parallel Durable Object, task table or Queue for Hermes.
-- A source-only `HERMES_TASK` workload has been added to that existing ledger. It requires `hermes-agent-execution` and `hermes-api-loopback`, is isolated from CPU/WebGPU/Browser Run/generic workloads, rejects unbounded or credential-bearing task envelopes, and forces one attempt with `HUMAN_RECONCILIATION` on uncertain outcomes.
-- The Continuity Ledger source and tests exist in GitHub but the Worker, Queues and Vault secrets are not yet deployed. Reuse does not imply deployment or live device access.
-- Existing browser-agent gateway and task queue remain unchanged and separate. Hermes uses the Continuity Ledger's own relay lane; no browser queue is repurposed.
+- OnDev Hermes Gateway runs locally on Android. Its API server was not responding on the last verified loopback check.
+- MIDAD Control Room remains the canonical control plane and audit owner.
+- Reuse the existing `mobile/factory/x/continuity-ledger` Worker, `MidadContinuityLedger`, SQLite task/lease tables, owner-scoped node enrollment, heartbeat, wake outbox, Queue and WebSocket wake path.
+- The dedicated `HERMES_TASK` workload already exists in source and contract tests. It requires both `hermes-agent-execution` and `hermes-api-loopback`, is isolated from CPU/WebGPU/Browser Run/generic nodes, validates bounded task payloads, and uses one attempt with `HUMAN_RECONCILIATION` for uncertain outcomes.
+- The Continuity Ledger Worker, Queues and Vault secrets are not deployed. Source code is not live device connectivity.
+- Existing browser-agent gateway and queue remain unchanged. Do not build a parallel task database, Durable Object, Queue or second agent runtime.
 
-## 3. Target topology
+## 3. Selected topology
 
 ```
 ChatGPT client
-   | MCP Streamable HTTP + OAuth 2.1 (resource-bound access token)
+   | MCP Streamable HTTP + OAuth 2.1
+   | protected-resource metadata / resource-bound access token
    v
-MIDAD Public Connector (Cloudflare Worker + workers-oauth-provider v1)
-   | verified user subject + owner-scoped operation
+MIDAD MCP Resource Server (Cloudflare Worker)
+   | verify Supabase JWT signature, issuer, audience, expiry and client_id
+   | derive owner exclusively from verified sub
    v
 Existing MidadContinuityLedger (Durable Object / SQLite / Queue / wake)
-   ^ outbound authenticated polling + task lease from Android
+   ^ authenticated outbound polling + task lease
    |
-OnDev Hermes relay agent
-   | loopback only; authenticated local request
+OnDev Hermes relay agent (Android)
+   | loopback-only authenticated API call
    v
 Hermes API Server (127.0.0.1)
+ 
+Supabase midad-core Auth
+   | native OAuth 2.1 Authorization Code + PKCE, DCR, JWKS
+   +---- login and explicit user consent UI
 ```
 
-The Android device initiates all network connections. No inbound port forwarding, public tunnel to the phone, or public exposure of `127.0.0.1:8642` is permitted.
+Supabase Auth is the selected OAuth Authorization Server. Cloudflare hosts the MCP resource server and relay boundary; a second Cloudflare OAuth authorization server is not part of this design. The phone initiates outbound connections only. No public tunnel or inbound port forwarding to Android is permitted.
 
-## 4. Authentication and pairing
+## 4. Authentication and identity
 
-### ChatGPT-facing authentication
-- Implement the remote MCP OAuth flow with Cloudflare's maintained `@cloudflare/workers-oauth-provider` v1, using Authorization Code + PKCE, protected-resource metadata, and the RFC 8707 `resource` parameter in both authorization and token exchange.
-- The Cloudflare authorization server issues its own short-lived MIDAD MCP access token whose audience is the exact canonical MCP resource. Do not pass a generic Supabase `aud=authenticated` token directly to ChatGPT.
-- The Cloudflare OAuth provider requires a real upstream identity/login handler and a real consent screen. No static or demo user identity is permitted. The selected upstream identity provider is not yet approved/configured.
-- Supabase `midad-core` remains a candidate upstream MIDAD account store, not the ChatGPT-facing OAuth authorization server. It is currently ACTIVE_HEALTHY but has 0 Auth users; the older `midad-ai` project has an existing email identity but remains a separate account/project and is not silently reused.
-- Access tokens are short-lived, resource-bound and scoped to one MIDAD account. Refresh tokens, if issued, are rotated and revocable.
-- Every MCP request resolves to a stable user subject from a verified token; caller-supplied user IDs are never trusted. The subject is mapped to the same owner ID used for the paired Continuity Ledger node.
-- The MCP endpoint rejects missing, expired, wrong-issuer, wrong-resource, wrong-scope, malformed and unregistered-client tokens.
+### Canonical identity source
 
-### Device pairing
-- Pairing begins from the authenticated MIDAD owner subject produced by the Cloudflare OAuth login.
-- Use the existing Continuity Ledger's admin-protected node-enrollment operation only through the trusted MIDAD Worker; the user ID is derived from the verified token, never supplied by the device.
-- The user explicitly confirms device enrollment. A high-entropy one-time device bearer token is returned only to the authenticated pairing flow; the ledger stores only its SHA-256 digest.
-- The node's enrolled capabilities are limited to `hermes-agent-execution` and `hermes-api-loopback`; heartbeat cannot elevate capabilities.
-- Device identity is bound to the same owner subject; task claims are owner-scoped and require the fresh READY heartbeat.
-- Revoke the device through the existing node-revocation operation independently of ChatGPT OAuth sessions.
-- A user-facing pairing page must show and allow revocation of paired devices before broad task execution is enabled.
+The owner approved Supabase project `btkxsrqjgriaafzsacei` (`midad-core`) as the canonical MIDAD identity source. The project is `ACTIVE_HEALTHY`; the verified inventory contained zero rows in `auth.users` and `auth.identities`. Existing migrations and Edge Functions were inspected; existing functions remain unchanged. The older `midad-ai` project is a separate identity domain and must not be silently reused.
 
-## 5. MCP tool surface — staged rollout
+### ChatGPT OAuth
 
-### Stage A: safe diagnostics
-- `hermes_device_status`: paired device connectivity, Hermes gateway/API health, version, last heartbeat; no secrets.
-- `hermes_capabilities`: allowlisted available Hermes capabilities and tool descriptions.
+Use Supabase Auth's native OAuth 2.1 authorization server, not a second OAuth broker:
+
+- Discovery: `https://btkxsrqjgriaafzsacei.supabase.co/.well-known/oauth-authorization-server/auth/v1`
+- Authorization/token endpoints and JWKS are discovered from that metadata. The expected JWKS URL is `https://btkxsrqjgriaafzsacei.supabase.co/auth/v1/.well-known/jwks.json`.
+- Require Authorization Code + PKCE S256. Dynamic Client Registration is optional and must be enabled only with explicit user consent and a visible client/redirect URI consent page.
+- Use asymmetric RS256 or ES256 signing. Do not export or share the Supabase JWT signing secret.
+- Supabase OAuth Server is documented as Beta and currently free during its Beta period. This does not imply the hosting, worker or other services are already configured.
+- Supabase's documented default OAuth access token uses `aud=authenticated`; OAuth tokens have a signed `client_id`. The current connector verifier intentionally requires the exact configured MCP resource audience, so a Custom Access Token Hook must set that audience only for authorized OAuth clients while leaving ordinary sessions unchanged. Verify the resulting JWT in a live token exchange before enabling task tools.
+- Supabase currently documents only standard OAuth scopes (`openid`, `email`, `profile`, `phone`), not application-specific scopes. OAuth access tokens retain normal authenticated-user permissions. Therefore the MCP tool surface must remain narrow, must not become a general Supabase SQL/API proxy, and must enforce owner/device/task authorization independently.
+- Verify ChatGPT's `resource` parameter behavior against the actual Supabase discovery and authorization endpoints. A successful JWT unit test is not proof of an interoperable ChatGPT OAuth handshake.
+
+### Consent and user bootstrap
+
+Supabase requires a real authorization UI at the configured Site URL + authorization path. The page must authenticate the user, call `getAuthorizationDetails`, show client identity, redirect URI and requested scopes, and require an explicit approve/deny decision. A real login method must be enabled. Because the selected project currently has no Auth users, the owner must complete first-user registration through the approved MIDAD login flow; no user or password is fabricated by automation.
+
+### Resource-server verification
+
+The MCP Worker must reject missing, expired, malformed, wrong-issuer, wrong-audience, wrong-signature, unsupported-algorithm, missing-client-id and unauthorized-client tokens. Verify against the project's JWKS with bounded caching and fail closed on key/issuer errors. Owner identity is the verified JWT `sub`; never accept an owner ID supplied in a tool argument. The existing `supabase-oauth.mjs` module provides tested RS256/ES256 signature and claim-verification primitives, not a complete server.
+
+## 5. Device pairing
+
+- Pair only after a verified Supabase subject is established.
+- Use the existing Continuity Ledger owner-protected node-enrollment operation through the trusted MIDAD Worker.
+- The user explicitly confirms enrollment. Issue a one-time high-entropy device bearer; persist only its SHA-256 digest.
+- Enrolled capabilities are exactly `hermes-agent-execution` and `hermes-api-loopback`; heartbeat cannot elevate capabilities.
+- Bind node and tasks to the same verified owner subject. Require a fresh READY heartbeat and the exact capability pair.
+- Provide device status and independent revocation before enabling task dispatch.
+- The Android adapter uses the loopback Hermes API only. No inbound access to the phone.
+
+## 6. MCP tool surface — staged
+
+Stage A, after OAuth and pairing are verified:
+- `hermes_device_status`: paired-device connectivity, Hermes gateway/API health, version and last heartbeat; no secrets.
+- `hermes_capabilities`: allowlisted capabilities only.
 - `hermes_task_status`: status and bounded output for a task owned by the authenticated user.
 
-### Stage B: task dispatch
-- `hermes_run_task`: submit a natural-language task to the paired Hermes agent.
-- Tool input includes task text and optional bounded object context. The MCP adapter generates a stable task ID and idempotency key from the initiating request; caller-supplied owner IDs are never used.
-- The adapter enqueues only the dedicated `HERMES_TASK` workload through the existing Continuity Ledger with a zero-cost ceiling.
-- The ledger requires `hermes-agent-execution` and `hermes-api-loopback`; generic CPU, WebGPU, Browser Run and SINGLE nodes cannot consume these tasks.
-- Hermes tasks are forced to one attempt and `HUMAN_RECONCILIATION`. An expired lease becomes `RECONCILIATION_REQUIRED`, never an automatic duplicate execution.
-- The relay returns a task ID and explicit state: `QUEUED`, `RUNNING`, `SUCCEEDED`, `FAILED`, `BLOCKED`, or `UNKNOWN`.
-- Long-running work is polled through `hermes_task_status`; do not hold an MCP request open indefinitely.
-- Output is size-bounded, redacted, and associated with task evidence.
+Stage B, after the Android adapter round-trip passes:
+- `hermes_run_task`: enqueue a bounded natural-language task with an optional bounded JSON context.
+- `hermes_task_status`: poll the durable state; never hold an MCP request open indefinitely.
 
-### Explicitly excluded from the public connector
-- Arbitrary unauthenticated shell access.
-- Access to another user's device, files, tasks, or logs.
-- Secret, token, cookie, OTP, recovery-code, wallet-key or service-role-key retrieval.
-- Financial transactions, trading, withdrawals, or transfer execution.
-- Silent deletion, publication, account-security changes, or other consequential external actions without an explicit approval checkpoint.
+No arbitrary public shell, cross-user access, credential retrieval, wallet keys, financial transactions, trading, withdrawals, silent deletion/publication, or consequential security/account changes. High-impact actions require approval at execution time.
 
-## 6. Execution policy
+## 7. Execution, reliability and data policy
 
-- Hermes remains the execution engine; the connector is a transport and policy boundary, not a second agent runtime.
-- The Android agent accepts work only from the authenticated relay and verifies task ownership and envelope integrity.
-- Task payloads are treated as untrusted input.
-- Enforce per-user rate limits, payload limits, execution deadlines, and output limits.
-- Every task records actor, device, task ID, requested capability, timestamps, state transitions, and redacted result metadata.
-- Retries use stable idempotency keys; uncertain outcomes become `UNKNOWN`, not automatic duplicate execution.
-- High-impact actions require explicit user approval at execution time.
-- Device disconnects must not cause tasks to be reassigned to another user's device.
+- Hermes is the execution engine; MCP is a transport/policy adapter.
+- Use only the dedicated `HERMES_TASK` workload with a zero-cost ceiling.
+- One attempt only. Expired leases or ambiguous outcomes become `RECONCILIATION_REQUIRED`, never an automatic duplicate.
+- Bound request/output sizes, execution deadlines and per-user rates. Redact secrets before returning results.
+- Persist task metadata and redacted summaries only; do not persist raw terminal output by default.
+- Record actor, owner, device, task ID, capability, timestamps and redacted state transitions.
+- Treat task content and device output as untrusted. Enforce idempotency and fail closed on authorization/heartbeat failures.
 
-## 7. Data minimization and retention
+## 8. Required verification and release gates
 
-- Do not persist raw terminal output by default.
-- Retain only task metadata and bounded, redacted result summaries unless the user explicitly requests an artifact.
-- Never store Hermes API keys or device credentials in source control, ChatGPT messages, browser storage, or plaintext logs.
-- Secrets are provisioned through Cloudflare secrets or an approved secret manager, never committed to Git.
-- Define retention and deletion behavior before public submission.
+1. Supabase OAuth 2.1 is enabled and discovery metadata is valid.
+2. First owner identity is registered and can authenticate.
+3. Consent/login UI is live at the configured Site URL and authorization path.
+4. Custom Access Token Hook issues the exact MCP audience for authorized OAuth clients; ordinary sessions remain unchanged.
+5. Live ChatGPT authorization, PKCE token exchange, resource metadata and JWKS verification succeed.
+6. MCP initialize/list-tools/call-tool protocol tests pass, including expired token, wrong audience, wrong client, cross-owner and no-device cases.
+7. Existing Continuity Ledger deployment is verified, not assumed.
+8. Android outbound relay is installed/paired and a harmless task completes with evidence.
+9. Privacy/support/demo requirements and public app submission are prepared; app-directory acceptance and plan availability are separately verified.
+10. Production deploy requires a separate explicit release approval. No PR workflow may silently deploy production.
 
-## 8. Required verification
+## 9. Current verified state and blockers
 
-### Unit tests
-- OAuth token validation and scope enforcement.
-- User/device ownership isolation.
-- Pairing expiry, one-time redemption, and revocation.
-- Task schema validation and payload limits.
-- Idempotency and duplicate task handling.
-- Output redaction and truncation.
-- High-impact action approval gates.
-- Fail-closed behavior when the device is offline or authorization is missing.
+**VERIFIED**
+- Canonical identity project selected and inspected: `btkxsrqjgriaafzsacei`, `ACTIVE_HEALTHY`.
+- Auth inventory: zero users and zero identities.
+- Four existing migrations and two existing Edge Functions inventoried; no existing Edge Function was modified.
+- Supabase documentation supports native OAuth 2.1 with PKCE, dynamic client registration, JWKS and an explicit consent UI. OAuth Server is Beta and free during Beta.
+- Connector unit tests and the prior CI contracts pass on the PR head recorded in GitHub Actions.
 
-### Integration tests
-- ChatGPT-facing MCP initialize/list-tools/call-tool protocol.
-- OAuth authorization and token exchange against the configured issuer.
-- Device heartbeat and task relay over an outbound-only connection.
-- Local Hermes API authentication and error mapping.
-- Cross-user isolation and device revocation.
+**PENDING / BLOCKED**
+- OAuth Server activation, signing-key algorithm, DCR policy, Site URL, authorization path and redirect configuration are not verified; available Supabase tools do not expose these dashboard Auth settings.
+- No Auth user exists yet. The owner's first identity must be created through the approved login UI.
+- No consent/login UI, resource-server Worker, custom access-token hook, registered/approved ChatGPT OAuth client or live ChatGPT handshake exists.
+- Resource-parameter compatibility with Supabase must be proven, not inferred from documentation alone.
+- Continuity Worker/Queues/Vault are source-only and undeployed.
+- No Android Hermes consumer, active pairing, local API key, or live device connection exists. The last device-side health check showed the API server was not listening on loopback.
+- No current chat tool has direct access to the Android OnDev process.
 
-### Release gates
-1. Local tests pass.
-2. Worker bundle dry-run passes.
-3. No secret scanning findings.
-4. OAuth flow is verified with the actual ChatGPT app registration.
-5. Device relay is verified on the Android OnDev installation.
-6. Five positive and three negative MCP test cases pass.
-7. Privacy, terms, support, and demo materials are ready.
-8. Production deploy is manually approved; no automatic production deploy from a pull request.
-
-## 9. Current blockers and assumptions
-
-- The exact ChatGPT public-app OAuth registration and submission requirements must be verified against the current developer portal before implementation is coupled to an assumed flow.
-- A Cloudflare account, deployment token, and workers.dev or custom domain availability must be confirmed before production deployment. Existing repository workflows reference Cloudflare secrets, but this contract does not assume that those secrets are present or authorized for this new Worker.
-- The OnDev Hermes API server is not currently responding on the last tested local endpoint. It must be enabled only after the relay and consumer path are implemented and tested.
-- No current chat tool has direct access to the Android OnDev process. Device-side pairing and local agent installation will require a one-time user-authorized action unless a verified existing device-management channel becomes available.
+No production secrets, Supabase migrations, Cloudflare resources, DNS, billing settings, device settings, or production deployments are changed by this PR.
 
 ## 10. Delivery sequence
 
-1. Confirm this contract and preserve existing MIDAD services.
-2. Implement and test the MCP server's pure protocol/auth/policy layer.
-3. Add isolated relay coordination and device pairing.
-4. Add the Android outbound Hermes adapter with loopback-only API access.
-5. Verify the complete round trip using a harmless diagnostic task.
-6. Prepare public app submission assets and request review.
-7. Deploy production only after explicit release approval.
+1. Complete Supabase Auth control-plane setup and create the first owner identity.
+2. Implement the login/consent UI and token hook; verify the exact JWT claims.
+3. Implement and test the Cloudflare MCP resource server over the existing Continuity Ledger.
+4. Implement the Android outbound Hermes adapter and one-time pairing.
+5. Run the harmless end-to-end ChatGPT → MCP → Continuity Ledger → Android Hermes → evidence round-trip.
+6. Complete security, privacy and app-directory readiness checks.
+7. Deploy production only after a separate explicit approval.
 
-No production secrets, Supabase migrations, paid services, DNS changes, device settings, or production deployments are changed by this contract.
+No production secrets or service resources are required to develop and test the pure protocol modules. No production deployment is claimed by this contract.
