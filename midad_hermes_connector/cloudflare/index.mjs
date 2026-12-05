@@ -87,7 +87,7 @@ function makeMcpResourceServer(oauth, config) {
     requiredScopes: [READ_SCOPE],
     validateToken: env => (resource, token) => oauth.validateToken(resource, token, env),
     handler: {
-      fetch: (request, env, ctx) => handleMcp(request, env, ctx)
+      fetch: (request, env, ctx) => handleMcp(request, env, ctx, config)
     }
   });
 }
@@ -348,7 +348,7 @@ async function handleToolCall(request, env, ctx, name, args) {
   return { isError: true, content: [{ type: "text", text: "Unknown MIDAD Hermes tool." }] };
 }
 
-async function handleMcp(request, env, ctx) {
+async function handleMcp(request, env, ctx, config) {
   if (request.method !== "POST") {
     return new Response(null, { status: 405, headers: { allow: "POST, OPTIONS" } });
   }
