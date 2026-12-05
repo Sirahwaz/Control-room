@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test *.test.mjs cloudflare/shared/*.test.mjs",
+    "test": "node --test *.test.mjs cloudflare/*.test.mjs cloudflare/shared/*.test.mjs",
     "check:worker": "node --check cloudflare/index.mjs && wrangler deploy --dry-run --outdir /tmp/midad-hermes-worker-build --config cloudflare/wrangler.jsonc"
   },
   "engines": {
