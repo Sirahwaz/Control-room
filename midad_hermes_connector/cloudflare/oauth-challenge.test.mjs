@@ -34,5 +34,5 @@ test("OAuth challenge metadata neutralizes line breaks and backslash injection",
   const challenge = result._meta["mcp/www_authenticate"][0];
   assert.equal(challenge.includes("\r"), false);
   assert.equal(challenge.includes("\n"), false);
-  assert.match(challenge, /error_description="write required  error=\\\\"invalid_token\\\\""/);
+  assert.ok(challenge.includes('error_description="write required  error=\\"invalid_token\\""'));
 });
