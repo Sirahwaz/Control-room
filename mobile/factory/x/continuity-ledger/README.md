@@ -37,8 +37,8 @@ This workflow becomes runnable from the Actions tab only after this change reach
 
 One-time GitHub setup, after the PR chain reaches `main`:
 
-1. Open **Repository → Settings → Environments** and create `cloudflare-production`. Restrict deployments to `main` and add a required reviewer/approval gate.
-2. Add these as **environment secrets** in `cloudflare-production`, not plain variables:
+1. Open **Repository → Settings → Environments** and create `midad-cloudflare-production`. Restrict deployments to `main` and add a required reviewer/approval gate.
+2. Add these as **environment secrets** in `midad-cloudflare-production`, not plain variables:
    - `CLOUDFLARE_API_TOKEN`
    - `CLOUDFLARE_ACCOUNT_ID`
    - `MIDAD_LEDGER_ADMIN_KEY`
@@ -173,4 +173,4 @@ The ledger now defines a separate `HERMES_TASK` workload for a paired OnDev Herm
 - The MCP adapter must enqueue with a zero-cost ceiling unless an explicitly approved nonzero budget is introduced. Device heartbeat must verify zero execution cost for this path.
 - This is a scheduler/lease contract only. There is still no Android Hermes consumer, no local API key, no Cloudflare deployment, and no active paired Hermes node. Keep Hermes API loopback-only.
 
-The feature is covered by the Continuity Ledger contract test suite and the pull-request Cloudflare bundle dry-run. Production deployment remains governed by the manual `workflow_dispatch` + `DEPLOY` confirmation + protected `cloudflare-production` environment gate described above.
+The feature is covered by the Continuity Ledger contract test suite and the pull-request Cloudflare bundle dry-run. Production deployment remains governed by the manual `workflow_dispatch` + `DEPLOY` confirmation + protected `midad-cloudflare-production` environment gate described above.
