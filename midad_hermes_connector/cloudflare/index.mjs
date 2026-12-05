@@ -11,6 +11,7 @@ import {
 } from "./shared/contracts.mjs";
 import { redactHermesOutput } from "../policy.mjs";
 import { oauthRequiredToolResult } from "./oauth-challenge.mjs";
+import { toolDefinitions } from "./tool-definitions.mjs";
 
 const READ_SCOPE = "mcp:read";
 const WRITE_SCOPE = "mcp:task:write";
