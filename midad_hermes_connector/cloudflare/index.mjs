@@ -10,6 +10,7 @@ import {
   parseMcpRequest
 } from "./shared/contracts.mjs";
 import { redactHermesOutput } from "../policy.mjs";
+import { oauthRequiredToolResult } from "./oauth-challenge.mjs";
 
 const READ_SCOPE = "mcp:read";
 const WRITE_SCOPE = "mcp:task:write";
@@ -379,12 +380,15 @@ async function handleMcp(request, env, ctx) {
       case "ping":
         return mcpResult(parsed.id, {});
       case "tools/list":
-        return mcpResult(parsed.id, { tools: toolDefinitions(canWrite) });
+        return mcpResult(parsed.id, { tools: toolDefinitions() });
       case "tools/call": {
         const name = parsed.params?.name;
         const args = parsed.params?.arguments ?? {};
         if (name === "hermes_run_task" && !canWrite) {
-          return insufficientScope(ctx.auth, [WRITE_SCOPE], "MIDAD Hermes task submission permission is required.");
+          return mcpResult(parsed.id, oauthRequiredToolResult({
+            resourceMetadataUrl: config.issuer + "/.well-known/oauth-protected-resource/mcp",
+            description: "MIDAD Hermes task submission permission is required."
+          }));
         }
         if (!["hermes_device_status", "hermes_task_status", "hermes_run_task"].includes(name)) {
           return mcpError(parsed.id, -32602, "Unknown tool.");
