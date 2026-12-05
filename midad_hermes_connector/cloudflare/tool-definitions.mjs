@@ -1,16 +1,20 @@
 export function toolDefinitions(canWrite) {
+  const readSecurity = { securitySchemes: [{ type: "oauth2", scopes: ["mcp:read"] }] };
+  const writeSecurity = { securitySchemes: [{ type: "oauth2", scopes: ["mcp:read", "mcp:task:write"] }] };
   const tools = [
     {
       name: "hermes_device_status",
       description: "Read the authenticated user's paired Hermes device state, capabilities and heartbeat age.",
       inputSchema: { type: "object", properties: {}, additionalProperties: false },
-      annotations: { readOnlyHint: true, openWorldHint: true, destructiveHint: false }
+      annotations: { readOnlyHint: true, openWorldHint: false, destructiveHint: false },
+      _meta: readSecurity
     },
     {
       name: "hermes_task_status",
       description: "Read status and redacted result of one Hermes task belonging to the authenticated user.",
       inputSchema: { type: "object", properties: { task_id: { type: "string", format: "uuid" } }, required: ["task_id"], additionalProperties: false },
-      annotations: { readOnlyHint: true, openWorldHint: true, destructiveHint: false }
+      annotations: { readOnlyHint: true, openWorldHint: false, destructiveHint: false },
+      _meta: readSecurity
     }
   ];
   if (canWrite) tools.push({
@@ -25,7 +29,8 @@ export function toolDefinitions(canWrite) {
       required: ["task"],
       additionalProperties: false
     },
-    annotations: { readOnlyHint: false, openWorldHint: true, destructiveHint: false }
+    annotations: { readOnlyHint: false, openWorldHint: true, destructiveHint: false },
+    _meta: writeSecurity
   });
   return tools;
 }
