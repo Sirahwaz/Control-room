@@ -53,3 +53,17 @@ test('Cloudflare production deployment cannot run automatically on push or pull 
     'a merge must never bypass the manual deployment confirmation gate',
   );
 });
+
+
+test('Continuity deployment targets the established MIDAD production environment', () => {
+  assert.match(
+    workflow,
+    /^\s+environment: midad-cloudflare-production$/m,
+    'Continuity must use the existing protected production environment',
+  );
+  assert.doesNotMatch(
+    workflow,
+    /^\s+environment: cloudflare-production$/m,
+    'do not silently target a different environment with missing secrets',
+  );
+});
