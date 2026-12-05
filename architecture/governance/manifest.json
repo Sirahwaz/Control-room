@@ -644,6 +644,19 @@
       ],
       "status": "experimental",
       "description": "Registered ClearCV local-first CV workspace integration; upstream pinned by source descriptor; personal CV data must remain outside the public repository."
+    },
+    {
+      "id": "midad-hermes-chatgpt-connector",
+      "repository": "control-room",
+      "domain": "external-agent-integration",
+      "kind": "mcp-connector",
+      "paths": [
+        "midad_hermes_connector/",
+        "docs/architecture/MIDAD_HERMES_CONNECTOR_V1.md",
+        "docs/architecture/MIDAD_HERMES_SUPABASE_OAUTH.md"
+      ],
+      "status": "experimental",
+      "description": "Public ChatGPT MCP connector architecture, fail-closed task/output policy, and Supabase OAuth verifier groundwork for per-user OnDev Hermes pairing; no production endpoint or device access is implied."
     }
   ],
   "dependencies": [

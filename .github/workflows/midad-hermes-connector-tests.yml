@@ -1,0 +1,41 @@
+name: MIDAD Hermes Connector and Worker Tests
+
+on:
+  pull_request:
+    paths:
+      - "midad_hermes_connector/**"
+      - "mobile/factory/x/continuity-ledger/**"
+      - "mobile/factory/x/tests/continuity-ledger.test.mjs"
+      - "mobile/factory/x/tests/hermes-internal.test.mjs"
+      - ".github/workflows/midad-hermes-connector-tests.yml"
+      - ".github/workflows/midad-hermes-cloudflare-deploy.yml"
+  push:
+    branches: [main, "feat/midad-hermes-chatgpt-connector"]
+    paths:
+      - "midad_hermes_connector/**"
+      - "mobile/factory/x/continuity-ledger/**"
+      - "mobile/factory/x/tests/continuity-ledger.test.mjs"
+      - "mobile/factory/x/tests/hermes-internal.test.mjs"
+      - ".github/workflows/midad-hermes-connector-tests.yml"
+      - ".github/workflows/midad-hermes-cloudflare-deploy.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  policy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install pinned connector dependencies
+        working-directory: midad_hermes_connector
+        run: npm install --no-audit --no-fund
+      - name: Run connector, OAuth and relay contracts
+        working-directory: midad_hermes_connector
+        run: npm test
+      - name: Bundle Worker without deploying
+        working-directory: midad_hermes_connector
+        run: npm run check:worker

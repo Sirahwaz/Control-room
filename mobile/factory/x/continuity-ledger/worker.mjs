@@ -1,9 +1,10 @@
 import { closeBrowserRunSession, createBrowserRunLiveView, runBrowserRunSmoke, validateBrowserRunTarget } from './browser-run-runtime.mjs';
 import { dispatchGitHubWorkflow } from './github-dispatch.mjs';
 import { initVaultSchema, handleVaultAdmin, handleVaultNode } from './vault-service.mjs';
+import { normalizeHermesInternalRequest, summarizeHermesNodes } from './hermes-internal.mjs';
 import { GITHUB_ACTIONS_OIDC_POLICY, verifyGitHubActionsOidcToken } from './github-oidc.mjs';
 
-const WORKLOADS = new Set(['CPU_BATCH', 'WEBGPU_BATCH', 'BROWSER_SESSION', 'SINGLE']);
+const WORKLOADS = new Set(['CPU_BATCH', 'WEBGPU_BATCH', 'BROWSER_SESSION', 'HERMES_TASK', 'SINGLE']);
 const SECRET_KEY = /(?:secret|token|password|private[_-]?key|mnemonic|seed|authorization|cookie)/i;
 const SECRET_VALUE_PATTERNS = [
   /\b(?:sk-or-|sk-)[A-Za-z0-9_-]{20,}\b/,
@@ -51,11 +52,30 @@ function containsSensitive(value, depth = 0) {
   if (!isRecord(value)) return false;
   return Object.entries(value).some(([key, child]) => SECRET_KEY.test(key) || containsSensitive(child, depth + 1));
 }
+function redactHermesText(value) {
+  return String(value).slice(0, 8000)
+    .replace(/-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----[\s\S]*?-----END (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/gi, '[REDACTED_PRIVATE_KEY]')
+    .replace(/\b(?:gh[pousr]_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9_-]{20,}|eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})\b/g, '[REDACTED_TOKEN]')
+    .replace(/\b(password|passcode|api[_-]?key|secret|access[_ -]?token|refresh[_ -]?token|authorization)\s*[:=]\s*(?:Bearer\s+)?(?:"[^"]*"|'[^']*'|[^\s,;]+)/gi, '$1=[REDACTED]')
+    .replace(/\bBearer\s+[A-Za-z0-9._~+/=-]{12,}/gi, 'Bearer [REDACTED]');
+}
+function redactHermesResult(value, depth = 0) {
+  if (depth > 8) return '[TRUNCATED]';
+  if (typeof value === 'string') return redactHermesText(value);
+  if (Array.isArray(value)) return value.slice(0, 100).map(item => redactHermesResult(item, depth + 1));
+  if (!isRecord(value)) return value;
+  const output = {};
+  for (const [key, child] of Object.entries(value).slice(0, 64)) {
+    output[key] = (SECRET_KEY.test(key) || /(?:api[_-]?key|credential)/i.test(key)) ? '[REDACTED]' : redactHermesResult(child, depth + 1);
+  }
+  return output;
+}
 function requiredCapabilities(task) {
   const workload = {
     CPU_BATCH: ['cpu-batch'],
     WEBGPU_BATCH: ['webgpu-compute'],
     BROWSER_SESSION: ['interactive-browser-execution', 'persistent-browser-session', 'encrypted-session-store'],
+    HERMES_TASK: ['hermes-agent-execution', 'hermes-api-loopback'],
     SINGLE: ['generic-execution'],
   }[task.workload];
   return [...new Set([...workload, ...task.required_capabilities])];
@@ -272,6 +292,12 @@ export class MidadContinuityLedger {
   async adminAuth(req) {
     const expected = this.env.MIDAD_LEDGER_ADMIN_KEY;
     const supplied = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+    if (typeof expected !== 'string' || expected.length < 32 || supplied.length < 32) return false;
+    return constantTimeEqual(await sha256(supplied), await sha256(expected));
+  }
+  async hermesInternalAuth(req) {
+    const expected = this.env.MIDAD_HERMES_INTERNAL_KEY;
+    const supplied = req.headers.get('x-midad-hermes-key') || '';
     if (typeof expected !== 'string' || expected.length < 32 || supplied.length < 32) return false;
     return constantTimeEqual(await sha256(supplied), await sha256(expected));
   }
@@ -572,10 +598,42 @@ export class MidadContinuityLedger {
     }
     if (path.startsWith('/v1/browser/ui/')) return this.browserUi(req, path, body);
     if (path.startsWith('/v1/vault/secrets/')) return handleVaultAdmin(this, path, req, body);
-    if (['/v1/nodes/enroll', '/v1/nodes/revoke', '/v1/tasks/enqueue'].includes(path)) {
+    if (path === '/internal/hermes/nodes/status' || path === '/internal/hermes/nodes/enroll') {
+      if (!await this.hermesInternalAuth(req)) return response(401, { ok: false, error: 'HERMES_CONNECTOR_AUTH_REQUIRED' });
+      try {
+        const query = normalizeHermesInternalRequest(path, body);
+        if (path === '/internal/hermes/nodes/enroll') return this.enroll(query);
+        return this.hermesNodeStatus(query);
+      } catch (error) {
+        const fallback = path.endsWith('/enroll') ? 'HERMES_NODE_ENROLLMENT_INVALID' : 'HERMES_NODE_STATUS_INVALID';
+        return response(422, { ok: false, error: String(error?.message || fallback) });
+      }
+    }
+    if (path === '/internal/hermes/tasks/enqueue' || path === '/internal/hermes/tasks/status') {
+      if (!await this.hermesInternalAuth(req)) return response(401, { ok: false, error: 'HERMES_CONNECTOR_AUTH_REQUIRED' });
+      if (path === '/internal/hermes/tasks/status') return this.taskStatus(body);
+      const allowed = new Set(['task_id', 'owner_id', 'idempotency_key', 'payload']);
+      if (Object.keys(body).some(key => !allowed.has(key))) {
+        return response(422, { ok: false, error: 'HERMES_CONNECTOR_TASK_FIELDS_INVALID' });
+      }
+      return this.enqueue({
+        ...body,
+        workload: 'HERMES_TASK',
+        required_capabilities: [],
+        min_cpu_cores: 0,
+        min_memory_mb: 0,
+        units: 1,
+        estimated_seconds_per_unit: 1,
+        max_cost_usd: 0,
+        retry_mode: 'HUMAN_RECONCILIATION',
+        max_attempts: 1,
+      }, 'midad-hermes-connector');
+    }
+    if (['/v1/nodes/enroll', '/v1/nodes/revoke', '/v1/tasks/enqueue', '/v1/tasks/status'].includes(path)) {
       if (!await this.adminAuth(req)) return response(401, { ok: false, error: 'ADMIN_AUTH_REQUIRED' });
       if (path === '/v1/nodes/enroll') return this.enroll(body);
       if (path === '/v1/nodes/revoke') return this.revoke(body);
+      if (path === '/v1/tasks/status') return this.taskStatus(body);
       return this.enqueue(body);
     }
     if (path === '/v1/browser/run/smoke' || path === '/v1/browser/run/close') {
@@ -741,7 +799,45 @@ export class MidadContinuityLedger {
     }
     return response(200, { ok: true, event_id: event.event_id, delivered, delivery: 'best_effort_wake_hint' });
   }
-  async enqueue(body) {
+  async hermesNodeStatus(body) {
+    const rows = this.query(
+      `SELECT node_id,owner_id,state,enrolled_capabilities_json,capabilities_json,
+              agent_version,heartbeat_at_ms,revoked_at_ms
+       FROM enrolled_nodes
+       WHERE owner_id=? AND revoked_at_ms IS NULL
+       ORDER BY updated_at_ms DESC
+       LIMIT 20`,
+      body.owner_id,
+    );
+    return response(200, { ok: true, ...summarizeHermesNodes(rows, body.owner_id) });
+  }
+  async taskStatus(body) {
+    if (!validId(body.task_id) || !validId(body.owner_id)) {
+      return response(422, { ok: false, error: 'TASK_ID_OWNER_INVALID' });
+    }
+    const row = this.one(
+      `SELECT task_id,owner_id,workload,status,attempt,max_attempts,result_json,created_at_ms,updated_at_ms
+       FROM continuity_tasks WHERE task_id=? AND owner_id=? AND workload='HERMES_TASK'`,
+      body.task_id, body.owner_id,
+    );
+    if (!row) return response(404, { ok: false, error: 'HERMES_TASK_NOT_FOUND' });
+    let result = null;
+    if (row.result_json) {
+      try { result = redactHermesResult(JSON.parse(row.result_json)); }
+      catch { result = { unavailable: true, reason: 'RESULT_PARSE_FAILED' }; }
+    }
+    if (result !== null && JSON.stringify(result).length > 16000) {
+      result = { truncated: true, preview: JSON.stringify(result).slice(0, 15000) };
+    }
+    return response(200, {
+      ok: true, task_id: row.task_id, workload: row.workload, state: row.status,
+      attempt: row.attempt, max_attempts: row.max_attempts,
+      created_at: new Date(row.created_at_ms).toISOString(),
+      updated_at: new Date(row.updated_at_ms).toISOString(),
+      result,
+    });
+  }
+  async enqueue(body, actor = 'admin') {
     if (!validId(body.task_id) || !validId(body.owner_id) ||
         typeof body.idempotency_key !== 'string' || body.idempotency_key.length < 8 || body.idempotency_key.length > 200 ||
         !WORKLOADS.has(body.workload) || !isRecord(body.payload) ||
@@ -755,9 +851,18 @@ export class MidadContinuityLedger {
     if (required.length > 32 || required.some(x => typeof x !== 'string' || !/^[a-z0-9][a-z0-9._:-]{0,79}$/.test(x))) {
       return response(422, { ok: false, error: 'REQUIRED_CAPABILITIES_INVALID' });
     }
-    const retry = body.workload !== 'BROWSER_SESSION' && body.retry_mode === 'AT_LEAST_ONCE_IDEMPOTENT'
+    if (body.workload === 'HERMES_TASK') {
+      const payload = body.payload;
+      if (!isRecord(payload) || Object.keys(payload).some(key => !['task', 'context'].includes(key)) ||
+          typeof payload.task !== 'string' || !payload.task.trim() || payload.task.length > 4000 ||
+          (payload.context !== undefined && (!isRecord(payload.context) || JSON.stringify(payload.context).length > 8000))) {
+        return response(422, { ok: false, error: 'HERMES_TASK_PAYLOAD_INVALID' });
+      }
+    }
+    const retry = !['BROWSER_SESSION', 'HERMES_TASK'].includes(body.workload) && body.retry_mode === 'AT_LEAST_ONCE_IDEMPOTENT'
       ? 'AT_LEAST_ONCE_IDEMPOTENT' : 'HUMAN_RECONCILIATION';
-    const attempts = Number.isInteger(body.max_attempts) ? Math.max(1, Math.min(3, body.max_attempts)) : 3;
+    const attempts = body.workload === 'HERMES_TASK' ? 1 :
+      (Number.isInteger(body.max_attempts) ? Math.max(1, Math.min(3, body.max_attempts)) : 3);
     const normalized = {
       task_id: body.task_id, owner_id: body.owner_id, idempotency_key: body.idempotency_key,
       payload: body.payload, workload: body.workload, required_capabilities: required,
@@ -780,7 +885,7 @@ export class MidadContinuityLedger {
         body.task_id, body.owner_id, body.idempotency_key, payloadHash, JSON.stringify(body.payload),
         body.workload, JSON.stringify(required), normalized.min_cpu_cores, normalized.min_memory_mb,
         body.units, body.estimated_seconds_per_unit, body.max_cost_usd, retry, attempts, now, now, now);
-      this.event(body.task_id, 'TASK_ENQUEUED', 'admin', { workload: body.workload, units: body.units });
+      this.event(body.task_id, 'TASK_ENQUEUED', actor, { workload: body.workload, units: body.units });
       if (typeof this.env.CONTINUITY_WAKE_QUEUE?.send === 'function') {
         this.exec(
           'INSERT INTO continuity_wake_outbox(event_id,task_id,owner_id,created_at_ms,published_at_ms) VALUES(?,?,?,?,NULL)',

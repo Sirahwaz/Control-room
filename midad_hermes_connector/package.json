@@ -1,0 +1,19 @@
+{
+  "name": "midad-hermes-connector",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test *.test.mjs cloudflare/shared/*.test.mjs",
+    "check:worker": "node --check cloudflare/index.mjs && wrangler deploy --dry-run --outdir /tmp/midad-hermes-worker-build --config cloudflare/wrangler.jsonc"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@cloudflare/workers-oauth-provider": "1.4.0"
+  },
+  "devDependencies": {
+    "wrangler": "4.115.0"
+  }
+}

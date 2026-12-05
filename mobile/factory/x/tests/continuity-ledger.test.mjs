@@ -737,3 +737,285 @@ test('browser multi-action checkpoint persists an ordered cursor and rejects reg
     storage.close();
   }
 });
+
+
+test('HERMES_TASK is a distinct workload requiring both approved Hermes capabilities', async () => {
+  const {storage,ledger}=setup();
+  const cpuToken=await enroll(ledger,'cpu-node','owner-a',['cpu-batch']);
+  const hermesToken=await enroll(ledger,'hermes-node','owner-a',['hermes-agent-execution','hermes-api-loopback']);
+  assert.equal((await heartbeat(ledger,'cpu-node',cpuToken,{capabilities:['cpu-batch']})).status,200);
+  assert.equal((await heartbeat(ledger,'hermes-node',hermesToken,{
+    capabilities:['hermes-agent-execution','hermes-api-loopback'],
+  })).status,200);
+  const created=await enqueue(ledger,task('hermes-one',{
+    workload:'HERMES_TASK',
+    payload:{task:'Inspect Hermes gateway health and return a sanitized status.'},
+    retry_mode:'AT_LEAST_ONCE_IDEMPOTENT',
+    max_attempts:3,
+  }));
+  assert.equal(created.status,201);
+  assert.equal((await claim(ledger,'cpu-node',cpuToken)).body.task,null);
+  const acquired=await claim(ledger,'hermes-node',hermesToken);
+  assert.equal(acquired.body.task.task_id,'hermes-one');
+  assert.equal(acquired.body.task.workload,'HERMES_TASK');
+  assert.equal(acquired.body.task.payload.task,'Inspect Hermes gateway health and return a sanitized status.');
+  const row=storage.db.prepare('SELECT retry_mode,max_attempts FROM continuity_tasks WHERE task_id=?').get('hermes-one');
+  assert.equal(row.retry_mode,'HUMAN_RECONCILIATION');
+  assert.equal(row.max_attempts,1);
+  storage.close();
+});
+
+test('HERMES_TASK rejects empty, oversized and structurally unsafe task envelopes', async () => {
+  const {storage,ledger}=setup();
+  const valid=task('hermes-valid',{
+    workload:'HERMES_TASK',
+    payload:{task:'Read-only inspect Hermes status.'},
+  });
+  assert.equal((await enqueue(ledger,valid)).status,201);
+  assert.equal((await enqueue(ledger,task('hermes-empty',{
+    workload:'HERMES_TASK',payload:{task:'   '},
+  }))).status,422);
+  assert.equal((await enqueue(ledger,task('hermes-long',{
+    workload:'HERMES_TASK',payload:{task:'x'.repeat(4001)},
+  }))).status,422);
+  assert.equal((await enqueue(ledger,task('hermes-extra',{
+    workload:'HERMES_TASK',payload:{task:'status',shell:'rm -rf /'},
+  }))).status,422);
+  assert.equal((await enqueue(ledger,task('hermes-secret',{
+    workload:'HERMES_TASK',payload:{task:'status',context:{api_token:'never-store'}},
+  }))).status,400);
+  const rows=storage.db.prepare('SELECT COUNT(*) AS n FROM continuity_tasks').get().n;
+  assert.equal(rows,1);
+  storage.close();
+});
+
+test('expired HERMES_TASK leases are quarantined and are never automatically replayed', async () => {
+  const {storage,ledger}=setup(); let now=NOW; Date.now=()=>now;
+  try {
+    const token=await enroll(ledger,'hermes-node','owner-a',['hermes-agent-execution','hermes-api-loopback']);
+    await heartbeat(ledger,'hermes-node',token,{
+      capabilities:['hermes-agent-execution','hermes-api-loopback'],
+    });
+    await enqueue(ledger,task('hermes-expired',{
+      workload:'HERMES_TASK',
+      payload:{task:'Read-only status inspection.'},
+      retry_mode:'AT_LEAST_ONCE_IDEMPOTENT',
+      max_attempts:3,
+    }));
+    const first=await claim(ledger,'hermes-node',token,15,'hermes-expired');
+    assert.equal(first.body.task.task_id,'hermes-expired');
+    now=Date.parse(first.body.task.lease_expires_at);
+    await heartbeat(ledger,'hermes-node',token,{
+      capabilities:['hermes-agent-execution','hermes-api-loopback'],
+    });
+    const retry=await claim(ledger,'hermes-node',token,90,'hermes-expired');
+    assert.equal(retry.body.task,null);
+    const row=storage.db.prepare('SELECT status,attempt,retry_mode,max_attempts FROM continuity_tasks WHERE task_id=?').get('hermes-expired');
+    assert.equal(row.status,'RECONCILIATION_REQUIRED');
+    assert.equal(row.attempt,1);
+    assert.equal(row.retry_mode,'HUMAN_RECONCILIATION');
+    assert.equal(row.max_attempts,1);
+  } finally { Date.now=originalNow; storage.close(); }
+});
+
+
+test('Hermes task status is admin-only, owner-scoped and secret-redacted', async () => {
+  const {storage,ledger}=setup();
+  const token=await enroll(ledger,'hermes-node','owner-a',['hermes-agent-execution','hermes-api-loopback']);
+  await heartbeat(ledger,'hermes-node',token,{
+    capabilities:['hermes-agent-execution','hermes-api-loopback'],
+  });
+  await enqueue(ledger,task('hermes-status',{
+    workload:'HERMES_TASK',payload:{task:'Inspect status.'},
+  }));
+  const acquired=await claim(ledger,'hermes-node',token,90,'hermes-status');
+  const completed=await read(await ledger.fetch(post('/v1/tasks/complete',{
+    task_id:'hermes-status',lease_token:acquired.body.task.lease_token,
+    result:{ summary:'Hermes gateway is running.', lines:['plain output'] },
+  },nodeHeaders('hermes-node',token))));
+  assert.equal(completed.status,200);
+  // Simulate a legacy or compromised persisted result: status reads must still redact it.
+  storage.db.prepare('UPDATE continuity_tasks SET result_json=? WHERE task_id=?').run(
+    JSON.stringify({
+      summary:'Hermes gateway is running.',
+      debug:'Authorization: Bearer abcdefghijklmnopqrstuvwxyz012345',
+      api_key:'must-never-be-returned',
+      lines:['plain output','password=do-not-return'],
+    }),
+    'hermes-status',
+  );
+
+  const unauthenticated=await read(await ledger.fetch(post('/v1/tasks/status',{
+    task_id:'hermes-status',owner_id:'owner-a',
+  })));
+  assert.equal(unauthenticated.status,401);
+
+  const wrongOwner=await read(await ledger.fetch(post('/v1/tasks/status',{
+    task_id:'hermes-status',owner_id:'owner-b',
+  },admin())));
+  assert.equal(wrongOwner.status,404);
+
+  const visible=await read(await ledger.fetch(post('/v1/tasks/status',{
+    task_id:'hermes-status',owner_id:'owner-a',
+  },admin())));
+  assert.equal(visible.status,200);
+  assert.equal(visible.body.state,'COMPLETED');
+  assert.equal(visible.body.result.summary,'Hermes gateway is running.');
+  assert.equal(visible.body.result.api_key,'[REDACTED]');
+  assert.doesNotMatch(visible.body.result.debug,/abcdefghijklmnopqrstuvwxyz012345/);
+  assert.match(visible.body.result.debug,/\[REDACTED\]/);
+  assert.equal(visible.body.result.lines[1],'password=[REDACTED]');
+  storage.close();
+});
+
+
+test('internal Hermes connector key can enqueue and read only owner-scoped Hermes tasks', async () => {
+  const storage=new Storage();
+  const hermesKey='test-hermes-internal-key-with-at-least-32-characters';
+  const ledger=new MidadContinuityLedger({storage},{
+    MIDAD_LEDGER_ADMIN_KEY:ADMIN,
+    MIDAD_HERMES_INTERNAL_KEY:hermesKey,
+  });
+  const hermesHeaders={'x-midad-hermes-key':hermesKey};
+
+  const denied=await read(await ledger.fetch(post('/internal/hermes/tasks/enqueue',{
+    task_id:'hermes-internal',owner_id:'owner-a',
+    idempotency_key:'hermes-internal-001',
+    payload:{task:'Read-only status inspection.'},
+  })));
+  assert.equal(denied.status,401);
+  assert.equal(denied.body.error,'HERMES_CONNECTOR_AUTH_REQUIRED');
+
+  const created=await read(await ledger.fetch(post('/internal/hermes/tasks/enqueue',{
+    task_id:'hermes-internal',owner_id:'owner-a',
+    idempotency_key:'hermes-internal-001',
+    payload:{task:'Read-only status inspection.'},
+  },hermesHeaders)));
+  assert.equal(created.status,201);
+  assert.equal(created.body.state,'QUEUED');
+
+  const row=storage.db.prepare(
+    'SELECT workload,max_cost_usd,retry_mode,max_attempts FROM continuity_tasks WHERE task_id=?',
+  ).get('hermes-internal');
+  assert.equal(row.workload,'HERMES_TASK');
+  assert.equal(row.max_cost_usd,0);
+  assert.equal(row.retry_mode,'HUMAN_RECONCILIATION');
+  assert.equal(row.max_attempts,1);
+
+  const status=await read(await ledger.fetch(post('/internal/hermes/tasks/status',{
+    task_id:'hermes-internal',owner_id:'owner-a',
+  },hermesHeaders)));
+  assert.equal(status.status,200);
+  assert.equal(status.body.workload,'HERMES_TASK');
+  assert.equal(status.body.state,'QUEUED');
+
+  const wrongOwner=await read(await ledger.fetch(post('/internal/hermes/tasks/status',{
+    task_id:'hermes-internal',owner_id:'owner-b',
+  },hermesHeaders)));
+  assert.equal(wrongOwner.status,404);
+
+  const privilegeEscalation=await read(await ledger.fetch(post('/v1/nodes/revoke',{
+    node_id:'any-node',
+  },hermesHeaders)));
+  assert.equal(privilegeEscalation.status,401);
+
+  const unexpectedFields=await read(await ledger.fetch(post('/internal/hermes/tasks/enqueue',{
+    task_id:'hermes-extra',owner_id:'owner-a',
+    idempotency_key:'hermes-extra-001',
+    payload:{task:'Read-only inspect.'},
+    workload:'SINGLE',
+  },hermesHeaders)));
+  assert.equal(unexpectedFields.status,422);
+  assert.equal(unexpectedFields.body.error,'HERMES_CONNECTOR_TASK_FIELDS_INVALID');
+
+  storage.close();
+});
+
+test('internal Hermes enrollment requires connector auth and returns a one-time node token only for the exact consented capability set', async () => {
+  const storage = new Storage();
+  const ownerId = '123e4567-e89b-42d3-a456-426614174000';
+  const nodeId = '123e4567-e89b-42d3-a456-426614174001';
+  const hermesKey = 'test-hermes-internal-key-with-at-least-32-characters';
+  const ledger = new MidadContinuityLedger({ storage }, {
+    MIDAD_LEDGER_ADMIN_KEY: ADMIN,
+    MIDAD_HERMES_INTERNAL_KEY: hermesKey,
+  });
+  const hermesHeaders = { 'x-midad-hermes-key': hermesKey };
+  const enrollment = {
+    node_id: nodeId,
+    owner_id: ownerId,
+    consent_confirmed: true,
+    capabilities: ['hermes-agent-execution', 'hermes-api-loopback'],
+  };
+  try {
+    const denied = await read(await ledger.fetch(post('/internal/hermes/nodes/enroll', enrollment)));
+    assert.equal(denied.status, 401);
+
+    const extraCapability = await read(await ledger.fetch(post('/internal/hermes/nodes/enroll', {
+      ...enrollment, capabilities: [...enrollment.capabilities, 'generic-execution'],
+    }, hermesHeaders)));
+    assert.equal(extraCapability.status, 422);
+
+    const enrolled = await read(await ledger.fetch(post('/internal/hermes/nodes/enroll', enrollment, hermesHeaders)));
+    assert.equal(enrolled.status, 201);
+    assert.equal(enrolled.body.ok, true);
+    assert.equal(enrolled.body.node_id, nodeId);
+    assert.equal(typeof enrolled.body.enrollment_token, 'string');
+    assert.ok(enrolled.body.enrollment_token.length >= 32);
+    assert.equal(enrolled.body.token_delivery, 'one_time_response_never_persisted_in_plaintext');
+
+    const stored = storage.db.prepare('SELECT owner_id,token_hash,enrolled_capabilities_json FROM enrolled_nodes WHERE node_id=?').get(nodeId);
+    assert.equal(stored.owner_id, ownerId);
+    assert.notEqual(stored.token_hash, enrolled.body.enrollment_token);
+    assert.deepEqual(JSON.parse(stored.enrolled_capabilities_json), enrollment.capabilities);
+  } finally {
+    storage.close();
+  }
+});
+
+test('internal Hermes node status requires the connector key and returns only the authenticated owner device summary', async () => {
+  const storage = new Storage();
+  const ownerA = '123e4567-e89b-42d3-a456-426614174000';
+  const ownerB = '123e4567-e89b-42d3-a456-426614174002';
+  const hermesKey = 'test-hermes-internal-key-with-at-least-32-characters';
+  const ledger = new MidadContinuityLedger({ storage }, {
+    MIDAD_LEDGER_ADMIN_KEY: ADMIN,
+    MIDAD_HERMES_INTERNAL_KEY: hermesKey,
+  });
+  const hermesHeaders = { 'x-midad-hermes-key': hermesKey };
+  try {
+    const token = await enroll(ledger, 'hermes-status-node', ownerA, [
+      'hermes-agent-execution', 'hermes-api-loopback',
+    ]);
+    await heartbeat(ledger, 'hermes-status-node', token, {
+      capabilities: ['hermes-agent-execution', 'hermes-api-loopback'],
+    });
+
+    const denied = await read(await ledger.fetch(post('/internal/hermes/nodes/status', { owner_id: ownerA })));
+    assert.equal(denied.status, 401);
+
+    const invalid = await read(await ledger.fetch(post('/internal/hermes/nodes/status', {
+      owner_id: ownerA, node_id: 'other-owner-node',
+    }, hermesHeaders)));
+    assert.equal(invalid.status, 422);
+
+    const status = await read(await ledger.fetch(post('/internal/hermes/nodes/status', {
+      owner_id: ownerA,
+    }, hermesHeaders)));
+    assert.equal(status.status, 200);
+    assert.equal(status.body.paired, true);
+    assert.equal(status.body.eligible, true);
+    assert.equal(status.body.nodes.length, 1);
+    assert.equal(status.body.nodes[0].node_id, 'hermes-status-node');
+    assert.equal(Object.hasOwn(status.body.nodes[0], 'token_hash'), false);
+
+    const wrongOwner = await read(await ledger.fetch(post('/internal/hermes/nodes/status', {
+      owner_id: ownerB,
+    }, hermesHeaders)));
+    assert.equal(wrongOwner.status, 200);
+    assert.equal(wrongOwner.body.paired, false);
+    assert.equal(wrongOwner.body.nodes.length, 0);
+  } finally {
+    storage.close();
+  }
+});
