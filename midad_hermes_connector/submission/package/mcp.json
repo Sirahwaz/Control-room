@@ -1,0 +1,25 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "midad-hermes": {
+      "type": "streamable-http",
+      "url": "https://midad-hermes-connector.midadbot.workers.dev/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "client": {
+              "mode": "cimd"
+            },
+            "resource": "https://midad-hermes-connector.midadbot.workers.dev/mcp",
+            "defaultScopes": [
+              "mcp:read",
+              "mcp:task:write",
+              "offline_access"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

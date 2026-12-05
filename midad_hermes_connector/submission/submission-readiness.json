@@ -1,0 +1,41 @@
+{
+  "schema_version": "midad-openai-submission-readiness-v1",
+  "product_name": "MIDAD AI",
+  "developer_name": {
+    "value": null,
+    "status": "BLOCKED_UNVERIFIED_PUBLISHER_IDENTITY"
+  },
+  "category": "Developer Tools",
+  "publication": {
+    "countries": []
+  },
+  "mcp_servers": [
+    {
+      "name": "MIDAD Hermes MCP",
+      "url": "https://midad-hermes-connector.midadbot.workers.dev/mcp",
+      "status": "DEPLOYED_ENDPOINT_NOT_YET_CONNECTED_IN_OPENAI_PORTAL"
+    }
+  ],
+  "privacy_principles": {
+    "task_data_use": "Tasks are transmitted to the user's paired Hermes runtime for execution and status/result retrieval.",
+    "sale_or_ads": "No sale of user data; no use of task data for advertising.",
+    "retention": "Only as needed for task execution and status/result retrieval; no fixed period asserted until implemented and verified.",
+    "deletion": "Users may request deletion; automated deletion behavior is not yet verified and is not promised."
+  },
+  "listing_urls": {
+    "websiteURL": null,
+    "supportURL": null,
+    "privacyPolicyURL": null,
+    "termsOfServiceURL": null,
+    "status": "BLOCKED_UNVERIFIED_PUBLIC_URLS"
+  },
+  "review_materials": {
+    "test_cases": "./review-cases.draft.json",
+    "positive_cases": 5,
+    "negative_cases": 3,
+    "execution_status": "NOT_RUN",
+    "demo_recording_url": null,
+    "reviewer_test_account": "NOT_PROVISIONED"
+  },
+  "publication_gate": "DO_NOT_SUBMIT_UNTIL_PUBLISHER_VERIFICATION_URLS_REVIEWER_ACCESS_AND_DEMO_ARE_READY"
+}
