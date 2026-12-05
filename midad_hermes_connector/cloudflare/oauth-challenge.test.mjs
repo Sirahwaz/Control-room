@@ -24,3 +24,15 @@ test("OAuth challenge metadata safely escapes quotes in descriptions", () => {
   });
   assert.match(result._meta["mcp/www_authenticate"][0], /error_description="Permission \\"write\\" is required\."/);
 });
+
+
+test("OAuth challenge metadata neutralizes line breaks and backslash injection", () => {
+  const result = oauthRequiredToolResult({
+    resourceMetadataUrl: "https://example.com/.well-known/oauth-protected-resource/mcp",
+    description: "write required\r\nerror=\"invalid_token\""
+  });
+  const challenge = result._meta["mcp/www_authenticate"][0];
+  assert.equal(challenge.includes("\r"), false);
+  assert.equal(challenge.includes("\n"), false);
+  assert.match(challenge, /error_description="write required  error=\\\\"invalid_token\\\\""/);
+});
