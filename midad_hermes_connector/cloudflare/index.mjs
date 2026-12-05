@@ -307,35 +307,6 @@ async function postLedger(env, path, body) {
   return data;
 }
 
-function toolDefinitions(canWrite) {
-  const tools = [
-    {
-      name: "hermes_device_status",
-      description: "Read the authenticated user's paired Hermes device state, capabilities and heartbeat age.",
-      inputSchema: { type: "object", properties: {}, additionalProperties: false }
-    },
-    {
-      name: "hermes_task_status",
-      description: "Read status and redacted result of one Hermes task belonging to the authenticated user.",
-      inputSchema: { type: "object", properties: { task_id: { type: "string", format: "uuid" } }, required: ["task_id"], additionalProperties: false }
-    }
-  ];
-  if (canWrite) tools.push({
-    name: "hermes_run_task",
-    description: "Submit a bounded task to the authenticated user's paired OnDev Hermes agent. High-impact or irreversible tasks remain subject to approval by the device runtime.",
-    inputSchema: {
-      type: "object",
-      properties: {
-        task: { type: "string", minLength: 1, maxLength: 4000 },
-        context: { type: "object" }
-      },
-      required: ["task"],
-      additionalProperties: false
-    }
-  });
-  return tools;
-}
-
 function mcpResult(id, result) {
   return json({ jsonrpc: "2.0", id, result });
 }
