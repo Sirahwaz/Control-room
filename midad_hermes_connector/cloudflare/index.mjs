@@ -10,6 +10,8 @@ import {
   parseMcpRequest
 } from "./shared/contracts.mjs";
 import { redactHermesOutput } from "../policy.mjs";
+import { oauthRequiredToolResult } from "./oauth-challenge.mjs";
+import { toolDefinitions } from "./tool-definitions.mjs";
 
 const READ_SCOPE = "mcp:read";
 const WRITE_SCOPE = "mcp:task:write";
@@ -85,7 +87,7 @@ function makeMcpResourceServer(oauth, config) {
     requiredScopes: [READ_SCOPE],
     validateToken: env => (resource, token) => oauth.validateToken(resource, token, env),
     handler: {
-      fetch: (request, env, ctx) => handleMcp(request, env, ctx)
+      fetch: (request, env, ctx) => handleMcp(request, env, ctx, config)
     }
   });
 }
@@ -346,7 +348,7 @@ async function handleToolCall(request, env, ctx, name, args) {
   return { isError: true, content: [{ type: "text", text: "Unknown MIDAD Hermes tool." }] };
 }
 
-async function handleMcp(request, env, ctx) {
+async function handleMcp(request, env, ctx, config) {
   if (request.method !== "POST") {
     return new Response(null, { status: 405, headers: { allow: "POST, OPTIONS" } });
   }
@@ -379,12 +381,15 @@ async function handleMcp(request, env, ctx) {
       case "ping":
         return mcpResult(parsed.id, {});
       case "tools/list":
-        return mcpResult(parsed.id, { tools: toolDefinitions(canWrite) });
+        return mcpResult(parsed.id, { tools: toolDefinitions() });
       case "tools/call": {
         const name = parsed.params?.name;
         const args = parsed.params?.arguments ?? {};
         if (name === "hermes_run_task" && !canWrite) {
-          return insufficientScope(ctx.auth, [WRITE_SCOPE], "MIDAD Hermes task submission permission is required.");
+          return mcpResult(parsed.id, oauthRequiredToolResult({
+            resourceMetadataUrl: config.issuer + "/.well-known/oauth-protected-resource/mcp",
+            description: "MIDAD Hermes task submission permission is required."
+          }));
         }
         if (!["hermes_device_status", "hermes_task_status", "hermes_run_task"].includes(name)) {
           return mcpError(parsed.id, -32602, "Unknown tool.");
