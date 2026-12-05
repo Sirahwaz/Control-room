@@ -8,9 +8,9 @@ function quote(value) {
 
 export function oauthRequiredToolResult({ resourceMetadataUrl, description }) {
   const challenge = [
-    \`Bearer resource_metadata="\${quote(resourceMetadataUrl)}"\`,
+    'Bearer resource_metadata="' + quote(resourceMetadataUrl) + '"',
     'error="insufficient_scope"',
-    \`error_description="\${quote(description)}"\`
+    'error_description="' + quote(description) + '"'
   ].join(", ");
   return {
     isError: true,
