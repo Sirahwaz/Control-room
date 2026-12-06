@@ -11,6 +11,7 @@ import {
 } from "./shared/contracts.mjs";
 import { redactHermesOutput } from "../policy.mjs";
 import { oauthRequiredToolResult } from "./oauth-challenge.mjs";
+import { classifyApprovalFailure } from "./oauth-approval-errors.mjs";
 import { toolDefinitions } from "./tool-definitions.mjs";
 
 const READ_SCOPE = "mcp:read";
@@ -222,6 +223,7 @@ async function authorizePage(request, env, config, oauth) {
 }
 
 async function approveAuthorization(request, env, config, oauth) {
+  let phase = "request_validation";
   try {
     const body = await request.json();
     if (!body || typeof body.handle !== "string" || body.handle.length > 256 ||
@@ -229,9 +231,12 @@ async function approveAuthorization(request, env, config, oauth) {
         body.scope.some(scope => !OAUTH_SCOPES.includes(scope))) {
       return json({ error: "consent_payload_invalid" }, 422);
     }
+    phase = "supabase_session";
     const user = await readSupabaseUser(env, config, bearerToken(request));
     const api = oauth.getOAuthApi(env);
+    phase = "approve_consent";
     const approved = await api.approveConsent(request, body.handle, { scope: body.scope });
+    phase = "complete_authorization";
     const completed = await api.completeAuthorization({
       request: approved.request,
       userId: user.id,
@@ -243,9 +248,13 @@ async function approveAuthorization(request, env, config, oauth) {
     headers.set("location", completed.redirectTo);
     return new Response(null, { status: 302, headers });
   } catch (error) {
-    const code = String(error?.message || "");
-    const status = code === "SUPABASE_SESSION_REQUIRED" || code === "SUPABASE_SESSION_INVALID" ? 401 : 400;
-    return json({ error: status === 401 ? "midad_sign_in_required" : "authorization_not_completed" }, status);
+    const failure = classifyApprovalFailure(error, phase);
+    console.error("MIDAD_OAUTH_APPROVAL_FAILED", {
+      phase,
+      category: failure.category,
+      errorName: typeof error?.name === "string" ? error.name.slice(0, 64) : "UnknownError"
+    });
+    return json({ error: failure.error }, failure.status);
   }
 }
 
