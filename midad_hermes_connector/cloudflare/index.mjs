@@ -12,6 +12,7 @@ import {
 import { redactHermesOutput } from "../policy.mjs";
 import { oauthRequiredToolResult } from "./oauth-challenge.mjs";
 import { classifyApprovalFailure } from "./oauth-approval-errors.mjs";
+import { authorizationSuccessResponse } from "./authorization-response.mjs";
 import { toolDefinitions } from "./tool-definitions.mjs";
 
 const READ_SCOPE = "mcp:read";
@@ -183,11 +184,23 @@ document.getElementById("signin").onclick=()=>auth("/auth/login").catch(()=>show
 document.getElementById("signup").onclick=()=>auth("/auth/signup").catch(()=>showError("Sign-up service unavailable."));
 document.getElementById("approve").onclick=async()=>{
  if(!accessToken){showError("Sign in first.");return;}
+ const button=document.getElementById("approve");
+ button.disabled=true;
  const scope=[...document.querySelectorAll('input[name="scope"]:checked')].map(input=>input.value);
- const response=await fetch("/authorize/approve",{method:"POST",headers:{"content-type":"application/json","authorization":"Bearer "+accessToken},body:JSON.stringify({handle,scope})});
- if(response.redirected){location.assign(response.url);return;}
- if(response.status>=300&&response.status<400){location.assign(response.headers.get("location"));return;}
- showError((await response.json().catch(()=>({error:"Authorization failed."}))).error||"Authorization failed.");
+ try{
+  const response=await fetch("/authorize/approve",{method:"POST",headers:{"content-type":"application/json","authorization":"Bearer "+accessToken},body:JSON.stringify({handle,scope})});
+  const data=await response.json().catch(()=>({}));
+  if(response.ok&&typeof data.redirect_to==="string"){
+   showError("Authorization complete. Returning to Codex...");
+   location.assign(data.redirect_to);
+   return;
+  }
+  showError(data.error||"Authorization failed. Start a new authorization from Codex.");
+ }catch{
+  showError("The authorization response could not be received. Start a new authorization from Codex; do not press Allow again.");
+ }finally{
+  if(!statusNode.textContent.startsWith("Authorization complete."))button.disabled=false;
+ }
 };
 document.getElementById("deny").onclick=async()=>{
  const response=await fetch("/authorize/deny",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({handle})});
@@ -244,9 +257,7 @@ async function approveAuthorization(request, env, config, oauth) {
       scope: approved.request.scope,
       props: { userId: user.id, email: user.email }
     });
-    const headers = new Headers(approved.headers);
-    headers.set("location", completed.redirectTo);
-    return new Response(null, { status: 302, headers });
+    return authorizationSuccessResponse(approved, completed);
   } catch (error) {
     const failure = classifyApprovalFailure(error, phase);
     console.error("MIDAD_OAUTH_APPROVAL_FAILED", {
