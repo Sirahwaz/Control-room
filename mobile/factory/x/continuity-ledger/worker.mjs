@@ -629,10 +629,11 @@ export class MidadContinuityLedger {
         max_attempts: 1,
       }, 'midad-hermes-connector');
     }
-    if (['/v1/nodes/enroll', '/v1/nodes/revoke', '/v1/tasks/enqueue', '/v1/tasks/status'].includes(path)) {
+    if (['/v1/nodes/enroll', '/v1/nodes/revoke', '/v1/nodes/lookup', '/v1/tasks/enqueue', '/v1/tasks/status'].includes(path)) {
       if (!await this.adminAuth(req)) return response(401, { ok: false, error: 'ADMIN_AUTH_REQUIRED' });
       if (path === '/v1/nodes/enroll') return this.enroll(body);
       if (path === '/v1/nodes/revoke') return this.revoke(body);
+      if (path === '/v1/nodes/lookup') return this.lookupNode(body);
       if (path === '/v1/tasks/status') return this.taskStatus(body);
       return this.enqueue(body);
     }
@@ -671,6 +672,26 @@ export class MidadContinuityLedger {
     if (path === '/v1/tasks/fail') return this.fail(node, body);
     if (path.startsWith('/v1/vault/leases/')) return handleVaultNode(this, path, node, body);
     return response(404, { ok: false, error: 'NOT_FOUND' });
+  }
+  async lookupNode(body) {
+    if (!isRecord(body) || Object.keys(body).some(key => key !== 'node_id') || !validId(body.node_id)) {
+      return response(422, { ok: false, error: 'NODE_ID_INVALID' });
+    }
+    const row = this.one(
+      'SELECT node_id,owner_id,state,consent_confirmed,revoked_at_ms FROM enrolled_nodes WHERE node_id=?',
+      body.node_id,
+    );
+    if (!row) return response(404, { ok: false, error: 'NODE_NOT_FOUND' });
+    return response(200, {
+      ok: true,
+      node: {
+        node_id: row.node_id,
+        owner_id: row.owner_id,
+        state: String(row.state || 'UNKNOWN'),
+        consent_confirmed: row.consent_confirmed === 1,
+        revoked: row.revoked_at_ms !== null,
+      },
+    });
   }
   async enroll(body) {
     if (!validId(body.node_id) || !validId(body.owner_id) || body.consent_confirmed !== true) {

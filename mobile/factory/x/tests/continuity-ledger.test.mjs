@@ -76,6 +76,39 @@ test('enrollment requires admin authentication and explicit owner consent; token
   assert.equal(row.capabilities_json,'[]'); assert.ok(JSON.parse(row.enrolled_capabilities_json).includes('cpu-batch'));
   storage.close();
 });
+test('admin node lookup returns only owner diagnostics and never mutates enrollment', async () => {
+  const {storage,ledger}=setup();
+  const token=await enroll(ledger,'lookup-node','lookup-owner');
+  const before=storage.db.prepare('SELECT * FROM enrolled_nodes WHERE node_id=?').get('lookup-node');
+
+  const denied=await read(await ledger.fetch(post('/v1/nodes/lookup',{node_id:'lookup-node'})));
+  assert.equal(denied.status,401);
+
+  const invalid=await read(await ledger.fetch(post('/v1/nodes/lookup',{node_id:'../other'},admin())));
+  assert.equal(invalid.status,422);
+
+  const missing=await read(await ledger.fetch(post('/v1/nodes/lookup',{node_id:'missing-node'},admin())));
+  assert.equal(missing.status,404);
+
+  const result=await read(await ledger.fetch(post('/v1/nodes/lookup',{node_id:'lookup-node'},admin())));
+  assert.equal(result.status,200);
+  assert.deepEqual(result.body,{
+    ok:true,
+    node:{
+      node_id:'lookup-node',
+      owner_id:'lookup-owner',
+      state:'ENROLLED',
+      consent_confirmed:true,
+      revoked:false,
+    },
+  });
+  assert.equal(JSON.stringify(result.body).includes(token),false);
+  assert.equal(Object.keys(result.body.node).some(key=>/token|secret|hash/i.test(key)),false);
+  const after=storage.db.prepare('SELECT * FROM enrolled_nodes WHERE node_id=?').get('lookup-node');
+  assert.deepEqual(after,before,'lookup must not change any enrollment field');
+  storage.close();
+});
+
 test('idempotency replays same intent and rejects changed payload', async () => {
   const {storage,ledger}=setup();
   assert.equal((await enqueue(ledger,task())).status,201);
