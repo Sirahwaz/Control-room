@@ -12,7 +12,9 @@ on:
   pull_request:
     paths:
       - 'supabase/functions/telegram_bot/telegram-bot-token.mjs'
+      - 'supabase/functions/telegram_bot/telegram-bot-isolation-policy.mjs'
       - 'tests/ibini-token-isolation.test.mjs'
+      - 'tests/ibini-routing-isolation.test.mjs'
       - '.github/workflows/ibini-token-isolation.yml'
   workflow_dispatch:
 permissions:
