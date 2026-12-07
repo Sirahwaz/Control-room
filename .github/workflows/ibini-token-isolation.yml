@@ -5,7 +5,9 @@ on:
       - feat/ibini-bin-tools-isolated-bot
     paths:
       - 'supabase/functions/telegram_bot/telegram-bot-token.mjs'
+      - 'supabase/functions/telegram_bot/telegram-bot-isolation-policy.mjs'
       - 'tests/ibini-token-isolation.test.mjs'
+      - 'tests/ibini-routing-isolation.test.mjs'
       - '.github/workflows/ibini-token-isolation.yml'
   pull_request:
     paths:
@@ -24,4 +26,4 @@ jobs:
         with:
           node-version: '22'
       - name: Run token isolation tests
-        run: node --test tests/ibini-token-isolation.test.mjs
+        run: node --test tests/ibini-token-isolation.test.mjs tests/ibini-routing-isolation.test.mjs
