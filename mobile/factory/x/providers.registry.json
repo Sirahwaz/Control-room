@@ -811,6 +811,85 @@
         "default_port": 4321,
         "installed_coding_cli_login_required_for_agent_execution": true
       }
+    },
+    {
+      "id": "chat-on-steroids",
+      "name": "Chat On Steroids",
+      "kind": "local_agent_workspace",
+      "status": "verification_required",
+      "capabilities": [
+        "code-agent-execution",
+        "agent-orchestration"
+      ],
+      "strengths": [
+        "mcp_core_files_patch_terminal",
+        "multi_agent_worker_sessions",
+        "goal_loop_task_continuity",
+        "external_mcp_plugin_connector"
+      ],
+      "limitations": [
+        "desktop_application_not_android_or_headless_server",
+        "chromium_companion_required_for_browser_linked_worker_features",
+        "custom_mcp_transport_depends_on_chatgpt_plan_workspace_and_client",
+        "not_a_production_task_queue_or_midad_server_orchestrator",
+        "exec_command_runs_with_logged_in_os_user_privileges_outside_approved_folder_boundary",
+        "browser_extension_observes_and_records_chatgpt_browser_content_locally",
+        "upstream_beta_binary_is_unsigned_or_unnotarized"
+      ],
+      "runtime_class": "developer_workstation",
+      "runtime_capabilities": [
+        "code-agent-execution",
+        "agent-orchestration"
+      ],
+      "required_runtime_capabilities": {
+        "code-agent-execution": [
+          "code-agent-execution"
+        ],
+        "agent-orchestration": [
+          "agent-orchestration"
+        ]
+      },
+      "health_requirements": {
+        "capability_handshake": true,
+        "approved_workspace": true,
+        "low_privilege_os_identity": true,
+        "authenticated_mcp_transport": true,
+        "chromium_companion_connected": true
+      },
+      "fallbacks": [],
+      "account_action": "authorized_desktop_host_and_mcp_client_eligibility_required",
+      "integration": "chat-on-steroids-local-dev-pending",
+      "license": "MIT",
+      "version": "2.1.59",
+      "upstream_repo": "https://github.com/totec448-spec/chat-on-steroids",
+      "upstream_release": "https://github.com/totec448-spec/chat-on-steroids/releases/tag/v2.1.59",
+      "evidence_verified_utc": "2026-12-12",
+      "evidence_sources": [
+        "https://github.com/totec448-spec/chat-on-steroids",
+        "https://github.com/totec448-spec/chat-on-steroids/blob/main/SECURITY.md",
+        "https://github.com/totec448-spec/chat-on-steroids/blob/main/docs/setup.md",
+        "https://github.com/totec448-spec/chat-on-steroids/blob/main/docs/tool-surface.md"
+      ],
+      "runtime_requirements": {
+        "supported_hosts": [
+          "Windows 10/11",
+          "macOS 13+",
+          "desktop Linux"
+        ],
+        "browser": "Chrome 125+ or current Edge/Brave",
+        "linux_secret_service_required": true,
+        "mcp_transport": "authenticated tunnel or loopback transport on an authorized local client",
+        "dedicated_low_privilege_os_account": true,
+        "dedicated_worktree": true
+      },
+      "security_notes": [
+        "Approved-folder path checks do not sandbox exec_command; it runs with the logged-in OS user's normal privileges.",
+        "Use an isolated, unprivileged desktop account and disposable Git worktree; never install on a shared production host.",
+        "Keep read-only mode on initially and grant only one approved project folder.",
+        "Keep Desktop control, Local Control API, external plugins and message actions off until a separate threat-model review.",
+        "Never tunnel an unauthenticated local MCP endpoint or store production secrets in the desktop workspace.",
+        "Verify release checksums before installing; upstream beta installers are unsigned or unnotarized."
+      ]
     }
   ],
   "updated": "2026-10-17"
