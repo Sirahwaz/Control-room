@@ -114,7 +114,7 @@ test("Chat On Steroids remains a pending desktop candidate with no production di
   assert.equal(provider.runtime_class, "developer_workstation");
   assert.equal(provider.version, "2.1.59");
   assert.ok(provider.limitations.includes("desktop_application_not_android_or_headless_server"));
-  assert.ok(provider.security_notes.some(note => /does not sandbox exec_command/i.test(note)));
+  assert.ok(provider.security_notes.some(note => /do not sandbox exec_command/i.test(note)));
 
   const adapter = adapters.find(item => item.id === "chat-on-steroids-local-dev-pending");
   assert.ok(adapter, "missing pending Chat On Steroids adapter");
