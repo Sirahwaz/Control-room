@@ -9,7 +9,8 @@ const out=(x:any,s=200)=>new Response(JSON.stringify(x),{status:s,headers:H});
 const clip=(v:any,n=9000)=>String(v??"").replace(/\s+/g," ").trim().slice(0,n);
 const slug=(v:any)=>String(v||"app").toLowerCase().normalize("NFKD").replace(/[^\p{Letter}\p{Number}]+/gu,"-").replace(/^-+|-+$/g,"").slice(0,44)||"app";
 const parse=(s:string)=>{const t=String(s||"").trim(),a=t.indexOf("{"),b=t.lastIndexOf("}");if(a>=0&&b>a){try{return JSON.parse(t.slice(a,b+1))}catch{}}return null};
-const admin=()=>{const url=Deno.env.get("SUPABASE_URL")||"",key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"";if(!url||!key)throw new Error("forge_aasync function internal(req:Request){
+const admin=()=>{const url=Deno.env.get("SUPABASE_URL")||"",key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"";if(!url||!key)throw new Error("forge_admin_not_configured");return {url,key,db:createClient(url,key)}};
+async function internal(req:Request){
  const url=Deno.env.get("SUPABASE_URL")||"",key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"",a=Deno.env.get("MIDAD_INGEST_KEY")||"",b=Deno.env.get("MIDAD_AUTONOMY_KEY")||"";
  const headers={ingestHeader:req.headers.get("x-midad-ingest-key")||"",autonomyHeader:req.headers.get("x-midad-autonomy-key")||"",authorizationHeader:req.headers.get("authorization")||""};
  const configured={ingestKey:a,autonomyKey:b,serviceRoleKey:key,...headers};
