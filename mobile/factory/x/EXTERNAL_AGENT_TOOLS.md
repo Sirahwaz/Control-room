@@ -35,12 +35,12 @@
 
 ### Chat On Steroids 2.1.59
 
-- Upstream source reviewed at [totec448-spec/chat-on-steroids](https://github.com/totec448-spec/chat-on-steroids); MIT license; upstream package version 2.1.59.
+- Upstream release [v2.1.59](https://github.com/totec448-spec/chat-on-steroids/releases/tag/v2.1.59) was published 2026-12-09; its signed release commit is pinned at `7546c4337409f1f174e1ee95056b78eceb87b009`. Repository license: MIT.
 - It is a standalone Electron desktop application with separate Core, Desktop and Plugins MCP connectors. Core exposes approved-folder file operations, patching, terminal commands, plans and workers. A Chromium companion extension is used for browser-linked chat, worker and Goal/Loop features.
 - It is not a server-side orchestration package, a hosted task queue, or an Android runtime. It must not replace Factory X, Hermes, the MIDAD Continuity Ledger or the existing browser gateway.
 - The upstream security policy explicitly states that `exec_command` runs with the logged-in OS user's privileges and is **not confined to approved folders**. External plugin processes also run with the OS user's permissions. The browser companion observes/automates ChatGPT browser UI and records conversation content locally.
 - Start only on a dedicated, low-privilege desktop account with one approved project folder and read-only mode. Keep desktop-control permission, Local Control API, external plugins and message actions disabled until separately audited. Never install on a production server or point it at production secrets.
-- The upstream beta desktop installers are unsigned/unnotarized; verify the exact release checksum before installation.
+- Verify the exact published SHA-256 for the selected release asset before installation. The upstream release notes specifically state that macOS artifacts are publisher-unsigned and unnotarized; that caveat does not apply universally to every OS asset.
 - Custom MCP connection availability depends on the ChatGPT plan, workspace policy and client surface. The current MIDAD operator environment has no connected Desktop Commander host; the user's current ChatGPT Free/Android surface cannot use a private custom MCP connection. Do not treat source registration as a working connection.
 - **Current blocker:** no authorized desktop device is online in this session. The application has therefore **not been installed or launched**. The MIDAD adapter is deliberately `PENDING` with `execution: none`, and no agent binding points to it.
 
