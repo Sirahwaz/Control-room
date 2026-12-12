@@ -834,7 +834,7 @@
         "not_a_production_task_queue_or_midad_server_orchestrator",
         "exec_command_runs_with_logged_in_os_user_privileges_outside_approved_folder_boundary",
         "browser_extension_observes_and_records_chatgpt_browser_content_locally",
-        "upstream_beta_binary_is_unsigned_or_unnotarized"
+        "macos_artifacts_are_publisher_unsigned_and_unnotarized"
       ],
       "runtime_class": "developer_workstation",
       "runtime_capabilities": [
@@ -888,8 +888,10 @@
         "Keep read-only mode on initially and grant only one approved project folder.",
         "Keep Desktop control, Local Control API, external plugins and message actions off until a separate threat-model review.",
         "Never tunnel an unauthenticated local MCP endpoint or store production secrets in the desktop workspace.",
-        "Verify release checksums before installing; upstream beta installers are unsigned or unnotarized."
-      ]
+        "Verify the exact release SHA-256 before installation. The upstream release notes specifically identify macOS artifacts as publisher-unsigned and unnotarized; do not generalize that caveat to other OS assets."
+      ],
+      "upstream_commit": "7546c4337409f1f174e1ee95056b78eceb87b009",
+      "release_date_utc": "2026-12-09"
     }
   ],
   "updated": "2026-10-17"
