@@ -113,6 +113,7 @@ test("Chat On Steroids remains a pending desktop candidate with no production di
   assert.equal(provider.status, "verification_required");
   assert.equal(provider.runtime_class, "developer_workstation");
   assert.equal(provider.version, "2.1.59");
+  assert.equal(provider.upstream_commit, "7546c4337409f1f174e1ee95056b78eceb87b009");
   assert.ok(provider.limitations.includes("desktop_application_not_android_or_headless_server"));
   assert.ok(provider.security_notes.some(note => /do not sandbox exec_command/i.test(note)));
 
