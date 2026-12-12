@@ -329,7 +329,9 @@
       "upstream": "https://github.com/totec448-spec/chat-on-steroids",
       "upstream_release": "https://github.com/totec448-spec/chat-on-steroids/releases/tag/v2.1.59",
       "policy": "Chat On Steroids 2.1.59 is an MIT-licensed desktop beta and a local MCP-enabled workspace, not a hosted MIDAD orchestration service or Android runtime. This registry entry is a discovery/integration descriptor only: the MIDAD desktop host is not connected and the application is not installed or ready. The companion Chromium extension is required for browser-linked worker, Goal/Loop and session-continuity features. Start only on an authorized, dedicated low-privilege workstation with one explicitly approved project folder and read-only permissions. The upstream SECURITY.md states that exec_command runs as the logged-in OS user and is not confined to approved folders; external plugin processes also run with OS-user permissions. Keep shell, desktop control, Local Control API, external plugins and message actions disabled until separately reviewed. Do not connect production credentials or expose its local MCP endpoint publicly. Keep MIDAD adapter execution disabled until runtime, auth, isolation and negative authorization tests pass.",
-      "license": "MIT"
+      "license": "MIT",
+      "upstream_commit": "7546c4337409f1f174e1ee95056b78eceb87b009",
+      "release_date_utc": "2026-12-09"
     }
   ]
 }
