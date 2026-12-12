@@ -834,7 +834,8 @@
         "not_a_production_task_queue_or_midad_server_orchestrator",
         "exec_command_runs_with_logged_in_os_user_privileges_outside_approved_folder_boundary",
         "browser_extension_observes_and_records_chatgpt_browser_content_locally",
-        "macos_artifacts_are_publisher_unsigned_and_unnotarized"
+        "macos_artifacts_are_publisher_unsigned_and_unnotarized",
+        "chatgpt_mobile_client_does_not_support_custom_mcp_connections"
       ],
       "runtime_class": "developer_workstation",
       "runtime_capabilities": [
@@ -868,7 +869,9 @@
         "https://github.com/totec448-spec/chat-on-steroids",
         "https://github.com/totec448-spec/chat-on-steroids/blob/main/SECURITY.md",
         "https://github.com/totec448-spec/chat-on-steroids/blob/main/docs/setup.md",
-        "https://github.com/totec448-spec/chat-on-steroids/blob/main/docs/tool-surface.md"
+        "https://github.com/totec448-spec/chat-on-steroids/blob/main/docs/tool-surface.md",
+        "https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt",
+        "https://help.openai.com/en/articles/20001256-plugins-in-chatgpt"
       ],
       "runtime_requirements": {
         "supported_hosts": [
@@ -880,7 +883,8 @@
         "linux_secret_service_required": true,
         "mcp_transport": "authenticated tunnel or loopback transport on an authorized local client",
         "dedicated_low_privilege_os_account": true,
-        "dedicated_worktree": true
+        "dedicated_worktree": true,
+        "chatgpt_client": "Local MCP plugin support must be tested on ChatGPT Desktop; custom MCP server connections are Business and Enterprise/Edu on web, not mobile."
       },
       "security_notes": [
         "Approved-folder path checks do not sandbox exec_command; it runs with the logged-in OS user's normal privileges.",
