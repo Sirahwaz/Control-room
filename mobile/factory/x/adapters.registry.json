@@ -169,6 +169,19 @@
       "supports": [
         "agent-cli-adapters"
       ]
+    },
+    {
+      "id": "chat-on-steroids-local-dev-pending",
+      "kind": "local_agent_host",
+      "status": "PENDING",
+      "execution": "none",
+      "secrets": "host_managed",
+      "supports": [
+        "code-agent-execution",
+        "agent-orchestration",
+        "mcp-client",
+        "local-workspace"
+      ]
     }
   ]
 }

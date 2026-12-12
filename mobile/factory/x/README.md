@@ -102,10 +102,11 @@ The new `CONTINUITY_FABRIC.md` describes the zero-daemon execution model. P0 pla
 
 ## External Agent Tool Integrations
 
-Factory X now records three reviewed upstream candidates in its registries:
+Factory X now records four reviewed upstream candidates in its registries:
 
 - **DAIV** — self-hosted GitHub/GitLab coding agent with Jobs API and MCP integration.
 - **Friday** — local multi-agent coding orchestration using existing CLI logins and isolated Git worktrees.
+- **Chat On Steroids** — optional desktop ChatGPT/MCP workbench for approved local development folders; not a hosted agent service or Android runtime.
 - **CLI-Anything** — candidate CLI-harness layer for agent-native software tools.
 
-These are discovery/integration candidates, not installed runtimes. Their adapters remain `status: PENDING` and `execution: none`; no agent binding or live dispatch is enabled. See [External Agent Tools](./EXTERNAL_AGENT_TOOLS.md) for requirements and evidence.
+These are discovery/integration candidates, not installed runtimes. Their adapters remain `status: PENDING` and `execution: none`; no agent binding or live dispatch is enabled. Chat On Steroids additionally requires an authorized desktop host, a Chromium companion and a separately reviewed shell-privilege boundary. See [External Agent Tools](./EXTERNAL_AGENT_TOOLS.md) for requirements and evidence.

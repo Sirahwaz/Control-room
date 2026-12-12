@@ -1,8 +1,8 @@
 # MIDAD External Agent Tools — Integration Register
 
-**Decision date:** 2026-11-30  
+**Decision date:** 2026-12-12  
 **Owner:** MIDAD Factory X  
-**Decision:** Register DAIV, Friday Code and CLI-Anything as bounded candidates; preserve current Factory X orchestration and execution contracts.
+**Decision:** Register DAIV, Friday Code, Chat On Steroids and CLI-Anything as bounded candidates; preserve current Factory X orchestration and execution contracts.
 
 ## Integration decision
 
@@ -10,6 +10,7 @@
 |---|---|---|---|
 | [DAIV 3.0.0](https://github.com/srtab/daiv/tree/32d36761eb3d04069114e3b57f71ed464cc66c21) | Self-hosted coding agent: issue → plan → approved patch → pull request; Jobs API and MCP | `REGISTERED_PENDING`; core-only CI smoke added | **P0 candidate** after a dedicated Linux host and sandbox pass security preflight |
 | [Friday Code 0.4.6](https://github.com/splashxmoon/friday-code/tree/d170fa282b7775b60a673dcd29b42cc855272c37) | Local multi-agent coding orchestration, shared board, agent messages, isolated Git worktrees and cross-review | `REGISTERED_PENDING`; upstream tests run in CI only | **P1 candidate** for an authorized workstation/remote-desktop node |
+| [Chat On Steroids 2.1.59](https://github.com/totec448-spec/chat-on-steroids) | Desktop ChatGPT workspace with Core MCP, approved-folder tools, task workers and Chromium companion | `REGISTERED_PENDING`; source and security model reviewed; no connected desktop host | **P1 optional local development workspace**; not a hosted MIDAD worker or Android runtime |
 | [CLI-Anything](https://github.com/HKUDS/CLI-Anything/tree/8a78b5420911eff5e7cc219bf1ecb2a12b562874) | CLI-Hub and generated CLI harnesses for selected desktop software | `REGISTERED_PENDING`; manager preflight only | **P2 adapter layer**; enable per target application only |
 | [LobsterAI](https://github.com/netease-youdao/LobsterAI) | Desktop personal agent for files, browser, office and media tasks | `DEFERRED` | Do not add as another core runtime yet |
 
@@ -30,6 +31,28 @@
 - Requires Node.js 22+ and Git on macOS, Windows or Linux.
 - It drives coding CLIs already installed and authenticated on the same host; it is not a hosted API, Android service or MIDAD server runtime.
 - The current upstream in-memory test and typecheck commands run in CI without real coding CLI credentials. The server defaults to loopback; do not reverse-proxy it publicly.
+
+
+### Chat On Steroids 2.1.59
+
+- Upstream release [v2.1.59](https://github.com/totec448-spec/chat-on-steroids/releases/tag/v2.1.59) was published 2026-12-09; its signed release commit is pinned at `7546c4337409f1f174e1ee95056b78eceb87b009`. Repository license: MIT.
+- It is a standalone Electron desktop application with separate Core, Desktop and Plugins MCP connectors. Core exposes approved-folder file operations, patching, terminal commands, plans and workers. A Chromium companion extension is used for browser-linked chat, worker and Goal/Loop features.
+- It is not a server-side orchestration package, a hosted task queue, or an Android runtime. It must not replace Factory X, Hermes, the MIDAD Continuity Ledger or the existing browser gateway.
+- The upstream security policy explicitly states that `exec_command` runs with the logged-in OS user's privileges and is **not confined to approved folders**. External plugin processes also run with the OS user's permissions. The browser companion observes/automates ChatGPT browser UI and records conversation content locally.
+- Start only on a dedicated, low-privilege desktop account with one approved project folder and read-only mode. Keep desktop-control permission, Local Control API, external plugins and message actions disabled until separately audited. Never install on a production server or point it at production secrets.
+- Verify the exact published SHA-256 for the selected release asset before installation. The upstream release notes specifically state that macOS artifacts are publisher-unsigned and unnotarized; that caveat does not apply universally to every OS asset.
+- **ChatGPT client boundary:** OpenAI's current help page says custom MCP server connections are for Business and Enterprise/Edu on ChatGPT web and explicitly says they are not supported on mobile. Local MCP plugins are a separate ChatGPT Desktop path; their availability must be tested independently. The current MIDAD operator environment has no connected Desktop Commander host, and its active ChatGPT client is Android/Free. Do not promise this integration from that mobile client or treat source registration as a working connection. See [OpenAI custom MCP availability](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) and [Plugins in ChatGPT](https://help.openai.com/en/articles/20001256-plugins-in-chatgpt).
+- **Current blocker:** no authorized desktop device is online in this session. The application has therefore **not been installed or launched**. The MIDAD adapter is deliberately `PENDING` with `execution: none`, and no agent binding points to it.
+
+**Activation gates**
+1. Reconnect an owner-authorized Windows/macOS/desktop-Linux host; verify OS, architecture, keyring, disk and available resources.
+2. Download only the selected official 2.1.59 release asset and verify its published SHA-256 before installation.
+3. Install under a dedicated low-privilege OS account; approve only a disposable MIDAD development worktree.
+4. Keep read-only mode enabled initially. Confirm that file scope and shell privileges are separate; do not assume approved-folder settings sandbox shell commands.
+5. Connect only a loopback or authenticated MCP tunnel. Do not publish a local MCP port or secret path.
+6. Verify Core and Chromium companion pairing with a harmless read-only task, then test denied paths, denied commands, stale sessions and disconnected extension behavior.
+7. Keep production credentials, deployment, merge, external messaging and financial actions outside this workspace and behind MIDAD's existing approval boundaries.
+8. Enable the adapter only after all runtime and negative-authorization tests pass; until then it remains non-dispatchable.
 
 ### CLI-Anything and CLI-Hub
 

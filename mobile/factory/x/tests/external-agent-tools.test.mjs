@@ -46,7 +46,7 @@ test("DAIV and Friday are present as review-required providers, not trusted prov
 test("new runtime candidates cannot be selected without signed readiness evidence", () => {
   const result = selectProviderForCapability({
     capability: "code-agent-execution",
-    providers: providers.filter(item => ["daiv", "friday"].includes(item.id)),
+    providers: providers.filter(item => ["daiv", "friday", "chat-on-steroids"].includes(item.id)),
     signingKey: "test-only-signing-key",
     now: Date.parse("2026-11-30T12:00:00.000Z")
   });
@@ -60,7 +60,8 @@ test("external adapters remain non-executable and have no agent bindings", () =>
   const ids = [
     "daiv-code-agent-pending",
     "friday-local-agent-pending",
-    "cli-anything-harness-pending"
+    "cli-anything-harness-pending",
+    "chat-on-steroids-local-dev-pending"
   ];
   for (const id of ids) {
     const adapter = adapters.find(item => item.id === id);
@@ -75,7 +76,8 @@ test("upstream integrations are recorded with explicit non-installation policies
   const expected = [
     ["daiv-coding-agent", "https://github.com/srtab/daiv"],
     ["friday-multi-agent-coding", "https://github.com/splashxmoon/friday-code"],
-    ["cli-anything-harness", "https://github.com/HKUDS/CLI-Anything"]
+    ["cli-anything-harness", "https://github.com/HKUDS/CLI-Anything"],
+    ["chat-on-steroids-local-dev", "https://github.com/totec448-spec/chat-on-steroids"]
   ];
   for (const [id, upstream] of expected) {
     const plugin = plugins.find(item => item.id === id);
@@ -103,4 +105,29 @@ test("qualification workflow is read-only and excludes sandbox or real credentia
   assert.match(workflow, /401/);
   assert.match(workflow, /CLI_HUB_NO_ANALYTICS:\s*"1"/);
   assert.doesNotMatch(workflow, /MIDAD_ANDROID_KEYSTORE|CODEBASE_GITHUB_PRIVATE_KEY|OPENROUTER_API_KEY=sk-[A-Za-z0-9]{20,}/);
+});
+
+test("Chat On Steroids remains a pending desktop candidate with no production dispatch", () => {
+  const provider = providers.find(item => item.id === "chat-on-steroids");
+  assert.ok(provider, "missing Chat On Steroids provider");
+  assert.equal(provider.status, "verification_required");
+  assert.equal(provider.runtime_class, "developer_workstation");
+  assert.equal(provider.version, "2.1.59");
+  assert.equal(provider.upstream_commit, "7546c4337409f1f174e1ee95056b78eceb87b009");
+  assert.ok(provider.limitations.includes("desktop_application_not_android_or_headless_server"));
+  assert.ok(provider.limitations.includes("chatgpt_mobile_client_does_not_support_custom_mcp_connections"));
+  assert.ok(provider.security_notes.some(note => /do not sandbox exec_command/i.test(note)));
+
+  const adapter = adapters.find(item => item.id === "chat-on-steroids-local-dev-pending");
+  assert.ok(adapter, "missing pending Chat On Steroids adapter");
+  assert.equal(adapter.status, "PENDING");
+  assert.equal(adapter.execution, "none");
+  assert.equal(bindings.some(binding => binding.adapter === adapter.id), false);
+
+  const plugin = plugins.find(item => item.id === "chat-on-steroids-local-dev");
+  assert.ok(plugin, "missing Chat On Steroids plugin descriptor");
+  assert.equal(plugin.upstream, "https://github.com/totec448-spec/chat-on-steroids");
+  assert.equal(plugin.reuse, "on_demand");
+  assert.match(plugin.policy, /not installed or ready/i);
+  assert.match(plugin.policy, /low-privilege workstation/i);
 });
