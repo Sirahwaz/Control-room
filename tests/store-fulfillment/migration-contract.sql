@@ -3,6 +3,7 @@ do $$
 declare
   v_order_id uuid;
   v_job_id uuid;
+  v_lead_job_id uuid;
   v_hash text;
   v_evidence_count integer;
   v_result jsonb;
@@ -87,12 +88,12 @@ begin
   insert into public.midad_store_orders(id,payment_intent_id,product_id,product_name,status,customer_requirements,metadata)
   values ('66666666-6666-4666-8666-666666666663','66666666-6666-4666-8666-666666666661','lead-recovery-starter-v1','Lead Recovery Starter Kit','AWAITING_PAYMENT','Our CRM is HubSpot. We need a seven-day follow-up cadence for one lead source and a simple tracker.','{}');
   update public.midad_store_orders set status='PAID',paid_at='2026-12-18T10:00:00Z' where id='66666666-6666-4666-8666-666666666663';
-  select id into v_job_id from public.midad_store_fulfillment_jobs where order_id='66666666-6666-4666-8666-666666666663';
-  if v_job_id is null then raise exception 'lead recovery contract failed: verified payment did not enqueue'; end if;
-  if (select adapter_key from public.midad_store_fulfillment_jobs where id=v_job_id) <> 'lead_recovery_starter_v1' then
+  select id into v_lead_job_id from public.midad_store_fulfillment_jobs where order_id='66666666-6666-4666-8666-666666666663';
+  if v_lead_job_id is null then raise exception 'lead recovery contract failed: verified payment did not enqueue'; end if;
+  if (select adapter_key from public.midad_store_fulfillment_jobs where id=v_lead_job_id) <> 'lead_recovery_starter_v1' then
     raise exception 'lead recovery contract failed: dedicated adapter key missing';
   end if;
-  if (select status from public.midad_store_fulfillment_jobs where id=v_job_id) <> 'QUEUED' then
+  if (select status from public.midad_store_fulfillment_jobs where id=v_lead_job_id) <> 'QUEUED' then
     raise exception 'lead recovery contract failed: expected QUEUED for manual operator handoff';
   end if;
 
