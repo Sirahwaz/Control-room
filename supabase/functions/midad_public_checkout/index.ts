@@ -33,7 +33,7 @@ const json=(v:any,s=200)=>new Response(JSON.stringify(v),{status:s,headers:H});
 const clean=(v:any,n=200)=>String(v??"").trim().slice(0,n);
 function leadRecoveryInputReady(value:any){
   const text=clean(value,5000);
-  return text.length>=60 && /\\bleads?\\b|\\bcrm\\b|follow[- ]?up|sales pipeline|inquir(?:y|ies)/i.test(text);
+  return text.length>=60 && /\bleads?\b|\bcrm\b|follow[- ]?up|sales pipeline|inquir(?:y|ies)/i.test(text);
 }
 function jsonObject(value:any){
   if(value&&typeof value==="object"&&!Array.isArray(value))return value;
