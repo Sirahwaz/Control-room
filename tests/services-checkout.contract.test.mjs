@@ -78,4 +78,8 @@ test('Lead Recovery Starter Kit is a source-scoped, fixed-price storefront offer
   assert.equal(isServiceInputReady(service, 'Please help with leads'), false);
   assert.match(storefront, /id:'lead-recovery-starter-v1',price:99/);
   assert.match(checkoutSource, /"lead-recovery-starter-v1":\{name:"Lead Recovery Starter Kit",usd:99,/);
+  assert.match(checkoutSource, /leadRecoveryInputReady/);
+  assert.match(checkoutSource, /lead_recovery_requirements_insufficient/);
+  assert.match(storefront, /lead-recovery-starter-v1/);
+  assert.match(storefront, /Do not include names, email addresses, phone numbers/);
 });
