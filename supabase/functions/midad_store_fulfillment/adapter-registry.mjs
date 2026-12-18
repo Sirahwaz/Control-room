@@ -6,8 +6,13 @@ const ADAPTERS = {
   "bug-fix-sprint-v1": { key:"bug_fix_sprint_v1", title:"Bug Fix Sprint", requiresSourceMaterial:true, scope:"Analyze supplied source code and reproduction details. Produce a minimal patch and test code when possible. Do not claim code was executed or tests passed unless tool output proves it.", outputContract:"Include root-cause hypothesis, patch/diff, regression test, verification commands, and explicit unrun-test status." },
   "data-rescue-pack-v1": { key:"data_rescue_pack_v1", title:"Data Rescue Pack", requiresSourceMaterial:true, scope:"Transform only data explicitly supplied in customer requirements. Do not invent rows, silently drop data, or claim a file was processed when none was supplied.", outputContract:"Include transformation rules, complete output where size permits, validation checks, and any rows/fields that require review." },
   "decision-research-brief-v1": { key:"decision_research_brief_v1", title:"Decision Research Brief", requiresSourceMaterial:false, scope:"Produce a decision brief from the supplied question and evidence. Clearly separate source-backed facts from assumptions and unknowns.", outputContract:"Include decision statement, options, evidence, trade-offs, recommendation, confidence, and what would change the recommendation." },
-  "code-health-review-v1": { key:"code_health_review_v1", title:"Code Health Review", requiresSourceMaterial:true, scope:"Review only supplied source snippets and configuration. Do not claim repository access, dependency scanning, or runtime tests that did not occur.", outputContract:"Include prioritized findings, affected snippets, impact, remediation, and reproducible verification steps." }
+  "code-health-review-v1": { key:"code_health_review_v1", title:"Code Health Review", requiresSourceMaterial:true, scope:"Review only supplied source snippets and configuration. Do not claim repository access, dependency scanning, or runtime tests that did not occur.", outputContract:"Include prioritized findings, affected snippets, impact, remediation, and reproducible verification steps." },
+  "lead-recovery-starter-v1": { key:"lead_recovery_starter_v1", title:"Lead Recovery Starter Kit", requiresSourceMaterial:true, manualOnly:true, scope:"Prepare a human-delivered lead recovery workflow for one business and one existing lead source or CRM, using only the customer non-sensitive process description and anonymized field examples. Do not access customer accounts, process raw personal data, send messages, or claim a live integration.", outputContract:"Deliver lead lifecycle stages, transparent scoring rules, a 7-day follow-up cadence, three English email drafts, a spreadsheet tracker structure, and a one-platform implementation checklist. State clearly that no messages were sent and no live account integration was performed." }
 };
+export function shouldInvokeAi(adapter) {
+  return Boolean(adapter && adapter.manualOnly !== true);
+}
+
 export function getAdapter(productId) {
   const id = String(productId || "");
   if (!Object.prototype.hasOwnProperty.call(ADAPTERS, id)) return null;
@@ -17,7 +22,7 @@ export function getAdapter(productId) {
       const text = typeof value === "string" ? value.trim() : "";
       if (!text) return false;
       if (!ADAPTERS[id].requiresSourceMaterial) return true;
-      const hasSourceMarker = /```|[\r\n]|[{}\[\],]|(?:error|stack trace|log|csv|json|source code|function\b|const\b|import\b|metrics|hashrate|worker|column|rows|data sample)/i.test(text);
+      const hasSourceMarker = /```|[\r\n]|[{}\[\],]|(?:error|stack trace|log|csv|json|source code|function\b|const\b|import\b|metrics|hashrate|worker|column|rows|data sample|\bleads?\b|\bcrm\b|follow[- ]?up|sales pipeline|inquir(?:y|ies))/i.test(text);
       return text.length >= 60 && hasSourceMarker;
     }
   };
