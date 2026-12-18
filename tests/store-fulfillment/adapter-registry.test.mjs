@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { getAdapter, buildFulfillmentPrompt, validateDelivery, validatePaymentGate, shouldInvokeAi } from "../../supabase/functions/midad_store_fulfillment/adapter-registry.mjs";
+const fulfillmentSource = await readFile(new URL("../../supabase/functions/midad_store_fulfillment/index.ts", import.meta.url), "utf8");
 
 test("rejects unknown product IDs instead of selecting a generic adapter", () => {
   assert.equal(getAdapter("not-a-real-product"), null);
@@ -112,4 +114,12 @@ test("Lead Recovery uses manual fulfillment and never invokes external AI infere
   assert.equal(shouldInvokeAi(getAdapter("research-revenue-sprint-v1")), true);
   assert.equal(adapter.inputReady(""), false);
   assert.equal(adapter.inputReady("Our CRM is HubSpot. We need a follow-up cadence for leads that are not being contacted consistently."), true);
+});
+
+
+test("manual-only fulfillment returns before the external AI router call", () => {
+  const manualGate = fulfillmentSource.indexOf("if (!invokeAi)");
+  const aiInvocation = fulfillmentSource.indexOf('fetch(URL + "/functions/v1/midad_ai_router"');
+  assert.ok(manualGate >= 0, "manual-only gate must exist");
+  assert.ok(aiInvocation > manualGate, "manual-only gate must precede external AI inference");
 });
