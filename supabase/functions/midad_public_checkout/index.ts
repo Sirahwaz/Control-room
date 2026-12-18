@@ -307,8 +307,8 @@ async function main(req:Request){
     const productId=clean(body.product_id||body.product||body.slug,80);
     const p=PRODUCTS[productId];
     if(!p) return json({ok:false,error:"unknown_product",products:Object.entries(PRODUCTS).map(([id,x]:any)=>({id,name:x.name,usd:x.usd}))},400);
-    const customerRequirements=clean(body.requirements||body.customer_requirements,5000);
-    if(productId==="lead-recovery-starter-v1"&&!leadRecoveryInputReady(customerRequirements)){
+    const leadRecoveryBrief=clean(body.requirements||body.customer_requirements,5000);
+    if(productId==="lead-recovery-starter-v1"&&!leadRecoveryInputReady(leadRecoveryBrief)){
       return json({ok:false,error:"lead_recovery_requirements_insufficient",minimum_chars:60,required_context:["lead source","CRM or tracking method","current follow-up process","desired outcome"]},400);
     }
 
