@@ -1,13 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getAdapter, buildFulfillmentPrompt, validateDelivery, validatePaymentGate } from "../../supabase/functions/midad_store_fulfillment/adapter-registry.mjs";
+import { getAdapter, buildFulfillmentPrompt, validateDelivery, validatePaymentGate, shouldInvokeAi } from "../../supabase/functions/midad_store_fulfillment/adapter-registry.mjs";
 
 test("rejects unknown product IDs instead of selecting a generic adapter", () => {
   assert.equal(getAdapter("not-a-real-product"), null);
 });
 
-test("all eight storefront products map to explicit, distinct adapters", () => {
-  const ids = ["payment-path-mini-v1", "miner-microscope-v1", "opportunity-radar-v1", "research-revenue-sprint-v1", "bug-fix-sprint-v1", "data-rescue-pack-v1", "decision-research-brief-v1", "code-health-review-v1"];
+test("all nine storefront products map to explicit, distinct adapters", () => {
+  const ids = ["payment-path-mini-v1", "miner-microscope-v1", "opportunity-radar-v1", "research-revenue-sprint-v1", "bug-fix-sprint-v1", "data-rescue-pack-v1", "decision-research-brief-v1", "code-health-review-v1", "lead-recovery-starter-v1"];
   const adapters = ids.map(getAdapter);
   assert.ok(adapters.every(Boolean));
   assert.equal(new Set(adapters.map(x => x.key)).size, ids.length);
@@ -101,4 +101,15 @@ test("source-dependent products wait for actual source material, not a vague req
   const adapter = getAdapter("bug-fix-sprint-v1");
   assert.equal(adapter.inputReady("Please fix my code"), false);
   assert.equal(adapter.inputReady("function add(a, b) { return a + b; }\nFailing assertion: assert.equal(add(1, 1), 3)"), true);
+});
+
+
+test("Lead Recovery uses manual fulfillment and never invokes external AI inference", () => {
+  const adapter = getAdapter("lead-recovery-starter-v1");
+  assert.ok(adapter);
+  assert.equal(adapter.manualOnly, true);
+  assert.equal(shouldInvokeAi(adapter), false);
+  assert.equal(shouldInvokeAi(getAdapter("research-revenue-sprint-v1")), true);
+  assert.equal(adapter.inputReady(""), false);
+  assert.equal(adapter.inputReady("Our CRM is HubSpot. We need a follow-up cadence for leads that are not being contacted consistently."), true);
 });
