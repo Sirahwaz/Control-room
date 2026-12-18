@@ -31,6 +31,10 @@ const PRODUCTS:any={
 
 const json=(v:any,s=200)=>new Response(JSON.stringify(v),{status:s,headers:H});
 const clean=(v:any,n=200)=>String(v??"").trim().slice(0,n);
+function leadRecoveryInputReady(value:any){
+  const text=clean(value,5000);
+  return text.length>=60 && /\\bleads?\\b|\\bcrm\\b|follow[- ]?up|sales pipeline|inquir(?:y|ies)/i.test(text);
+}
 function jsonObject(value:any){
   if(value&&typeof value==="object"&&!Array.isArray(value))return value;
   if(typeof value==="string"){try{const parsed=JSON.parse(value);if(parsed&&typeof parsed==="object"&&!Array.isArray(parsed))return parsed;}catch{}}
@@ -303,6 +307,10 @@ async function main(req:Request){
     const productId=clean(body.product_id||body.product||body.slug,80);
     const p=PRODUCTS[productId];
     if(!p) return json({ok:false,error:"unknown_product",products:Object.entries(PRODUCTS).map(([id,x]:any)=>({id,name:x.name,usd:x.usd}))},400);
+    const customerRequirements=clean(body.requirements||body.customer_requirements,5000);
+    if(productId==="lead-recovery-starter-v1"&&!leadRecoveryInputReady(customerRequirements)){
+      return json({ok:false,error:"lead_recovery_requirements_insufficient",minimum_chars:60,required_context:["lead source","CRM or tracking method","current follow-up process","desired outcome"]},400);
+    }
 
     const settlementAsset=clean(body.settlement_asset||body.payment_asset||"USDC",16).toUpperCase();
     if(!["USDC","USDT"].includes(settlementAsset)){
