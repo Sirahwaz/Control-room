@@ -340,7 +340,7 @@ function paymentErrorMessage(data){
 async function startPayment(productId){
  const p=products.find(function(x){return x.id===productId});if(!p)return;
  const requirementsText=document.getElementById('requirements')?.value.trim()||'';
- if(productId==='lead-recovery-starter-v1'&&(requirementsText.length<60||!(/\\bleads?\\b|\\bcrm\\b|follow[- ]?up|sales pipeline|inquir(?:y|ies)/i.test(requirementsText)))){
+ if(productId==='lead-recovery-starter-v1'&&(requirementsText.length<60||!(/\bleads?\b|\bcrm\b|follow[- ]?up|sales pipeline|inquir(?:y|ies)/i.test(requirementsText)))){
   let error=document.getElementById('leadRecoveryInputError');
   if(!error){error=document.createElement('p');error.id='leadRecoveryInputError';error.className='fineprint';error.setAttribute('role','alert');document.getElementById('mBody').appendChild(error);}
   error.textContent='For this service, provide at least 60 characters covering your lead source, CRM, current follow-up process and desired outcome. Do not include customer names, email addresses, phone numbers, records or credentials.';
