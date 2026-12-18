@@ -35,15 +35,15 @@ Private custom MCP connections and full MCP are currently for Business and Enter
 - `device-relay.test.mjs`: relay configuration, loopback and task-result contract tests.
 - Node built-in policy/protocol/relay tests and a Wrangler bundle dry-run.
 
-The Worker source and bundle are validated; the OAuth browser flow and real MCP token exchange have not yet been integration-tested against a deployed Cloudflare Worker.
+Deployment evidence (2026-12-18): [connector deploy run #33](https://github.com/Sirahwaz/Control-room/actions/runs/50356534448) completed successfully on `main`. Its job installed pinned dependencies, ran connector and relay tests, validated the Worker bundle, published the OAuth/MCP Worker, set runtime secrets without printing their values, and verified both public OAuth metadata endpoints returned HTTP 200. This proves deployment and metadata availability only; it does not prove a completed browser authorization, PKCE token exchange, refresh/revocation, authenticated tool call, device pairing, or ChatGPT-to-Hermes task round-trip.
 
 ## Verified blockers
 
 The selected Supabase project is `ACTIVE_HEALTHY`, but read-only inventory showed zero `auth.users` and zero `auth.identities`. First-user onboarding and upstream authentication are not set up.
 
-The Cloudflare OAuth Authorization Worker, MCP Resource Worker, login/consent UI and Supabase Auth adapter now exist in source. Remaining blockers: provision a Cloudflare KV namespace and bind it as `OAUTH_KV`; configure Worker runtime variables/secrets and deploy; integration-test OAuth/PKCE/token exchange; implement the Android outbound relay adapter and authenticated pairing. No production MCP endpoint, device pairing or real ChatGPT→Hermes task has succeeded.
+The Cloudflare OAuth/MCP Worker, sign-in/consent UI and Supabase Auth adapter exist in source and the Worker has been deployed. `cloudflare/wrangler.jsonc` declares the existing `OAUTH_KV` namespace binding and the `CONTINUITY_LEDGER` service binding. Connector deploy run #33 succeeded; the workflow also verified both public OAuth metadata endpoints returned HTTP 200. Do not create a duplicate KV namespace or repeat deployment just because older notes said these were absent. Remaining blockers are live Supabase sign-in/consent validation, OAuth code/PKCE and token exchange/refresh/revocation tests, authenticated MCP tool invocation, and Android device pairing. Deployment and metadata responses do not prove a live Hermes task.
 
-The Continuity Ledger and HERMES_TASK work remain on the existing architecture. The device relay client source now exists, but it is not installed or running on the phone. The pairing UI/short-lived device claim flow, runtime secret provisioning, Worker deployment and live task round-trip are still not complete. Source and CI dry-runs are not proof of production deployment.
+Continuity deployment evidence (2026-12-18): [Ledger deploy run #208](https://github.com/Sirahwaz/Control-room/actions/runs/50358743952) completed successfully. Its job created the configured Queues idempotently, deployed the Worker with Durable Object and Queue bindings, set Worker secrets without printing values, and verified the public Worker health endpoint. The connector configuration points to this Worker through the `CONTINUITY_LEDGER` service binding. The Node.js device relay source exists, but this deployment evidence does not establish that it is currently running on the phone, paired to the owner, or completing tasks. Authenticated device pairing and a harmless end-to-end task remain unverified.
 
 ## Mandatory security boundaries
 
@@ -59,11 +59,11 @@ The Continuity Ledger and HERMES_TASK work remain on the existing architecture. 
 
 ## Remaining activation stages
 
-1. Create a Cloudflare KV namespace and bind `OAUTH_KV`; configure `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `MIDAD_OAUTH_ISSUER`, `MIDAD_MCP_RESOURCE` and the separate `MIDAD_HERMES_INTERNAL_KEY` without committing secrets.
-2. Deploy the OAuth/MCP Worker and verify health, protected-resource metadata, authorization-code + PKCE exchange, refresh and audience-bound MCP access tokens.
-3. Create the first MIDAD Supabase Auth user and complete owner consent.
-4. Complete one-time owner-approved device pairing and provision the node token to the relay without exposing it in chat; install/start `device/relay.mjs` on the Android Debian environment and keep the Hermes API on `127.0.0.1` only.
-5. Verify a harmless task from ChatGPT to the paired Hermes runtime and back, including timeout/reconciliation behavior.
+1. Verify the already-declared `OAUTH_KV` and `CONTINUITY_LEDGER` bindings and confirm current Cloudflare usage/limits; do not provision duplicate resources. Runtime secrets were installed by connector deploy run #33 and must remain server-side.
+2. Complete live Supabase sign-in/consent and OAuth authorization-code + PKCE exchange, refresh rotation, revocation, resource-audience and scope enforcement tests against the deployed Worker.
+3. Recheck the current `midad-core` Auth user/identity state read-only, then validate owner identity mapping through the real sign-in flow; do not rely on an old inventory snapshot.
+4. Complete one-time owner-approved device pairing and provision the node token to the relay without exposing it in chat; install/start `device/relay.mjs` in the authorized Android/Linux environment and keep Hermes API bound to `127.0.0.1` only.
+5. Verify a harmless read-only task from the authenticated MCP client to the paired Hermes runtime and back, including ownership denial, timeout and reconciliation behavior. Do not submit a write/production task as a smoke test.
 6. Package the public app, verify publisher eligibility and `api.apps.write`, submit for review, then verify Free/Android availability after approval.
 
 No Cloudflare resource, production secret, Supabase setting, phone setting or production deployment was changed by this PR update.
