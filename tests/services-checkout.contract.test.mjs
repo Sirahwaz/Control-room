@@ -4,10 +4,11 @@ import { readFile } from 'node:fs/promises';
 import { SERVICES, isServiceInputReady } from '../services.catalog.mjs';
 
 const html = await readFile(new URL('../services.html', import.meta.url), 'utf8');
+const storefront = await readFile(new URL('../revenue/index.html', import.meta.url), 'utf8');
 const checkoutSource = await readFile(new URL('../supabase/functions/midad_public_checkout/index.ts', import.meta.url), 'utf8');
 
 test('service catalog has unique IDs, positive prices, and complete descriptions', () => {
-  assert.equal(SERVICES.length, 8);
+  assert.equal(SERVICES.length, 9);
   const ids = SERVICES.map((service) => service.id);
   assert.equal(new Set(ids).size, ids.length);
   for (const service of SERVICES) {
@@ -50,7 +51,7 @@ test('standalone page has no third-party runtime dependencies or hardcoded crede
 
 test('source-material services reject empty or shallow input before invoice creation', () => {
   const sourceRequired = SERVICES.filter((service) => service.requiresSourceMaterial);
-  assert.equal(sourceRequired.length, 4);
+  assert.equal(sourceRequired.length, 5);
   for (const service of sourceRequired) {
     assert.equal(isServiceInputReady(service, ''), false, service.id + ' must reject empty input');
     assert.equal(isServiceInputReady(service, 'just a short note'), false, service.id + ' must reject short input');
@@ -65,4 +66,16 @@ test('page connects service-specific input readiness to invoice submission', () 
   assert.match(html, /isServiceInputReady/);
   assert.match(html, /requiresSourceMaterial/);
   assert.match(html, /لا تنشأ الفاتورة قبل استيفاء المادة المصدرية المطلوبة/);
+});
+
+
+test('Lead Recovery Starter Kit is a source-scoped, fixed-price storefront offer', () => {
+  const service = SERVICES.find((entry) => entry.id === 'lead-recovery-starter-v1');
+  assert.ok(service);
+  assert.equal(service.priceUsd, 99);
+  assert.equal(service.requiresSourceMaterial, true);
+  assert.equal(isServiceInputReady(service, 'Our CRM is HubSpot. We receive website leads but follow-up is inconsistent. We need a seven-day recovery sequence and a simple tracker for one sales pipeline.'), true);
+  assert.equal(isServiceInputReady(service, 'Please help with leads'), false);
+  assert.match(storefront, /id:'lead-recovery-starter-v1',price:99/);
+  assert.match(checkoutSource, /"lead-recovery-starter-v1":\{name:"Lead Recovery Starter Kit",usd:99,/);
 });
