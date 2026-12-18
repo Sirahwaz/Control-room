@@ -322,13 +322,14 @@ function showCheckout(productId){
  const p=products.find(function(x){return x.id===productId});if(!p)return;
  currentScreen={type:'form',productId:productId,data:null};openModal();
  const tx=productText(p);
+ const requirementsPlaceholder=productId==='lead-recovery-starter-v1'?'Describe your lead source, CRM or tracking method, current follow-up process and desired outcome. Do not include names, email addresses, phone numbers, customer records or credentials.':tr('requirementsPlaceholder');
  document.getElementById('mTitle').textContent=tx.title;
  document.getElementById('mIntro').textContent=tr('checkoutIntro');
  document.getElementById('mBody').innerHTML='<div class="modal-price"><strong>$'+p.price+'</strong><span>USDC · '+esc(tr('fixedPrice'))+'</span></div>'+
  '<form id="checkoutForm" onsubmit="event.preventDefault();startPayment(\''+p.id+'\')">'+
  '<div class="field"><label for="customerName">'+esc(tr('nameLabel'))+' <span class="optional">'+esc(tr('optional'))+'</span></label><input id="customerName" name="customer_name" maxlength="120" autocomplete="name"></div>'+
  '<div class="field"><label for="customerEmail">'+esc(tr('emailLabel'))+' <span class="optional">'+esc(tr('optional'))+'</span></label><input id="customerEmail" name="customer_email" type="email" maxlength="254" autocomplete="email" placeholder="you@example.com"><span class="fineprint">'+esc(tr('emailHint'))+'</span></div>'+
- '<div class="field"><label for="requirements">'+esc(tr('requirementsLabel'))+'</label><textarea id="requirements" name="requirements" maxlength="5000" placeholder="'+esc(tr('requirementsPlaceholder'))+'"></textarea></div>'+
+ '<div class="field"><label for="requirements">'+esc(tr('requirementsLabel'))+'</label><textarea id="requirements" name="requirements" maxlength="5000" placeholder="'+esc(requirementsPlaceholder)+'"></textarea></div>'+
  '<button class="btn-primary full" type="submit" id="continuePay">'+esc(tr('continuePayment'))+'</button></form><p class="fineprint">'+esc(tr('privacyNote'))+'</p>';
 }
 function checkout(productId){showCheckout(productId)}
@@ -338,9 +339,16 @@ function paymentErrorMessage(data){
 }
 async function startPayment(productId){
  const p=products.find(function(x){return x.id===productId});if(!p)return;
+ const requirementsText=document.getElementById('requirements')?.value.trim()||'';
+ if(productId==='lead-recovery-starter-v1'&&(requirementsText.length<60||!(/\\bleads?\\b|\\bcrm\\b|follow[- ]?up|sales pipeline|inquir(?:y|ies)/i.test(requirementsText)))){
+  let error=document.getElementById('leadRecoveryInputError');
+  if(!error){error=document.createElement('p');error.id='leadRecoveryInputError';error.className='fineprint';error.setAttribute('role','alert');document.getElementById('mBody').appendChild(error);}
+  error.textContent='For this service, provide at least 60 characters covering your lead source, CRM, current follow-up process and desired outcome. Do not include customer names, email addresses, phone numbers, records or credentials.';
+  return;
+ }
  const orderKey='store-'+crypto.randomUUID();currentOrderKey=orderKey;
  try{localStorage.setItem('midad_last_order_key',orderKey)}catch{}
- const body={product_id:productId,order_key:orderKey,expires_in_minutes:60,customer_name:document.getElementById('customerName')?.value.trim()||'',customer_email:document.getElementById('customerEmail')?.value.trim()||'',requirements:document.getElementById('requirements')?.value.trim()||'',attribution:attribution};
+ const body={product_id:productId,order_key:orderKey,expires_in_minutes:60,customer_name:document.getElementById('customerName')?.value.trim()||'',customer_email:document.getElementById('customerEmail')?.value.trim()||'',requirements:requirementsText,attribution:attribution};
  const btn=document.getElementById('continuePay');if(btn)btn.disabled=true;
  document.getElementById('mBody').innerHTML='<div class="status" role="status">'+esc(tr('creatingCheckout'))+'</div>';
  try{
