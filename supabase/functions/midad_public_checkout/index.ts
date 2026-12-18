@@ -25,7 +25,8 @@ const PRODUCTS:any={
   "bug-fix-sprint-v1":{name:"Bug Fix Sprint",usd:54,description:"One reproducible Python or TypeScript bug fixed with tests."},
   "data-rescue-pack-v1":{name:"Data Rescue Pack",usd:34,description:"One CSV or JSON file cleaned, converted or validated with tests."},
   "decision-research-brief-v1":{name:"Decision Research Brief",usd:44,description:"Focused source-cited research with a decision summary."},
-  "code-health-review-v1":{name:"Code Health Review",usd:74,description:"Python/JavaScript bug, security and performance review."}
+  "code-health-review-v1":{name:"Code Health Review",usd:74,description:"Python/JavaScript bug, security and performance review."},
+  "lead-recovery-starter-v1":{name:"Lead Recovery Starter Kit",usd:99,description:"A human-delivered lead recovery workflow for one business and one lead source: stages, scoring rules, a 7-day follow-up cadence, three email templates and a tracker. No account access or messages sent."}
 };
 
 const json=(v:any,s=200)=>new Response(JSON.stringify(v),{status:s,headers:H});
