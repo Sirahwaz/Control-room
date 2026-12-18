@@ -3,6 +3,7 @@ do $$
 declare
   v_order_id uuid;
   v_job_id uuid;
+  v_lead_job_id uuid;
   v_hash text;
   v_evidence_count integer;
   v_result jsonb;
@@ -10,7 +11,8 @@ begin
   -- Insert wallet fixture rows required by receipt foreign keys. These are synthetic identities only.
   insert into public.midad_wallets(id) values
     ('33333333-3333-4333-8333-333333333333'),
-    ('44444444-4444-4444-8444-444444444443');
+    ('44444444-4444-4444-8444-444444444443'),
+    ('66666666-6666-4666-8666-666666666666');
 
   -- A PAID-like order must not enqueue unless the associated intent is verified and matched.
   insert into public.midad_payment_intents(id,status,reconciliation_status,amount_fiat,fiat_currency,settlement_asset,network,quoted_crypto_amount,wallet_address,received_tx_hash,metadata)
@@ -74,6 +76,25 @@ begin
   update public.midad_store_orders set status='PAID',paid_at='2026-10-21T10:00:00Z' where id='44444444-4444-4444-8444-444444444444';
   if (select status from public.midad_store_fulfillment_jobs where order_id='44444444-4444-4444-8444-444444444444') <> 'WAITING_FOR_INPUT' then
     raise exception 'input guard failed: expected WAITING_FOR_INPUT';
+  end if;
+
+
+  -- Lead Recovery Starter Kit must enqueue with its dedicated manual-only adapter.
+  insert into public.midad_payment_intents(id,status,reconciliation_status,amount_fiat,fiat_currency,settlement_asset,network,quoted_crypto_amount,wallet_address,received_tx_hash,verified_at,paid_at,metadata)
+  values ('66666666-6666-4666-8666-666666666661','paid','matched',99,'USD','USDC','base',99.000123,'0x6666666666666666666666666666666666666666','0xabc666','2026-12-18T10:00:00Z','2026-12-18T10:00:00Z',
+    '{"created_by":"midad_public_checkout_v1","product_id":"lead-recovery-starter-v1"}');
+  insert into public.midad_wallet_receipts(id,wallet_id,tx_hash,asset,network,amount,direction,matched_payment_intent_id,mint,commitment,evidence)
+  values ('66666666-6666-4666-8666-666666666662','66666666-6666-4666-8666-666666666666','0xabc666','USDC','base',99.000123,'inbound','66666666-6666-4666-8666-666666666661','0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913','finalized','{"independently_verified":true}');
+  insert into public.midad_store_orders(id,payment_intent_id,product_id,product_name,status,customer_requirements,metadata)
+  values ('66666666-6666-4666-8666-666666666663','66666666-6666-4666-8666-666666666661','lead-recovery-starter-v1','Lead Recovery Starter Kit','AWAITING_PAYMENT','Our CRM is HubSpot. We need a seven-day follow-up cadence for one lead source and a simple tracker.','{}');
+  update public.midad_store_orders set status='PAID',paid_at='2026-12-18T10:00:00Z' where id='66666666-6666-4666-8666-666666666663';
+  select id into v_lead_job_id from public.midad_store_fulfillment_jobs where order_id='66666666-6666-4666-8666-666666666663';
+  if v_lead_job_id is null then raise exception 'lead recovery contract failed: verified payment did not enqueue'; end if;
+  if (select adapter_key from public.midad_store_fulfillment_jobs where id=v_lead_job_id) <> 'lead_recovery_starter_v1' then
+    raise exception 'lead recovery contract failed: dedicated adapter key missing';
+  end if;
+  if (select status from public.midad_store_fulfillment_jobs where id=v_lead_job_id) <> 'QUEUED' then
+    raise exception 'lead recovery contract failed: expected QUEUED for manual operator handoff';
   end if;
 
   -- Malformed digest lengths are rejected before any fulfillment state transition.

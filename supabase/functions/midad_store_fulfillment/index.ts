@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import postgres from "npm:postgres@3.4.7";
-import { buildFulfillmentPrompt, getAdapter, validateDelivery, validatePaymentGate } from "./adapter-registry.mjs";
+import { buildFulfillmentPrompt, getAdapter, validateDelivery, validatePaymentGate, shouldInvokeAi } from "./adapter-registry.mjs";
 
 const URL = Deno.env.get("SUPABASE_URL") || "";
 const KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
@@ -96,7 +96,11 @@ async function processOrder(orderId: string) {
   if (claimError) throw claimError;
   if (!claimed) return json({ ok: false, error: "job_claim_conflict" }, 409);
   const inputHash = await sha256(requirements);
-  await audit(job.id, order.id, "PROCESSING_STARTED", { product_id: order.product_id, adapter_key: adapter.key, input_sha256: inputHash, attempt: claimed.attempts }, inputHash);
+  const invokeAi = shouldInvokeAi(adapter);
+  await audit(job.id, order.id, "PROCESSING_STARTED", { product_id: order.product_id, adapter_key: adapter.key, input_sha256: inputHash, attempt: claimed.attempts, execution_mode: invokeAi ? "ai" : "manual", ai_invoked: false, human_operator_required: !invokeAi }, inputHash);
+  if (!invokeAi) {
+    return json({ ok: true, order_id: order.id, status: "PROCESSING", manual_required: true, ai_invoked: false, reason: "human_operator_fulfillment_required" });
+  }
 
   try {
     const autonomyKey = await vaultSecret("midad_autonomy_key");

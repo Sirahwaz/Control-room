@@ -62,5 +62,7 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261021101605_midad_store_fulfillment_sha256_guard_v1.sql
       - name: Apply canonical receipt and order integrity migration
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261102084500_midad_store_fulfillment_integrity_hardening.sql
+      - name: Register Lead Recovery manual fulfillment adapter
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261218230000_lead_recovery_manual_fulfillment_adapter.sql
       - name: Run negative receipt, idempotency, and artifact digest tests
         run: psql -v ON_ERROR_STOP=1 -f tests/store-fulfillment/migration-contract.sql

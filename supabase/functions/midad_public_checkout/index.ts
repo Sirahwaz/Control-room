@@ -25,11 +25,16 @@ const PRODUCTS:any={
   "bug-fix-sprint-v1":{name:"Bug Fix Sprint",usd:54,description:"One reproducible Python or TypeScript bug fixed with tests."},
   "data-rescue-pack-v1":{name:"Data Rescue Pack",usd:34,description:"One CSV or JSON file cleaned, converted or validated with tests."},
   "decision-research-brief-v1":{name:"Decision Research Brief",usd:44,description:"Focused source-cited research with a decision summary."},
-  "code-health-review-v1":{name:"Code Health Review",usd:74,description:"Python/JavaScript bug, security and performance review."}
+  "code-health-review-v1":{name:"Code Health Review",usd:74,description:"Python/JavaScript bug, security and performance review."},
+  "lead-recovery-starter-v1":{name:"Lead Recovery Starter Kit",usd:99,description:"A human-delivered lead recovery workflow for one business and one lead source: stages, scoring rules, a 7-day follow-up cadence, three email templates and a tracker. No account access or messages sent."}
 };
 
 const json=(v:any,s=200)=>new Response(JSON.stringify(v),{status:s,headers:H});
 const clean=(v:any,n=200)=>String(v??"").trim().slice(0,n);
+function leadRecoveryInputReady(value:any){
+  const text=clean(value,5000);
+  return text.length>=60 && /\bleads?\b|\bcrm\b|follow[- ]?up|sales pipeline|inquir(?:y|ies)/i.test(text);
+}
 function jsonObject(value:any){
   if(value&&typeof value==="object"&&!Array.isArray(value))return value;
   if(typeof value==="string"){try{const parsed=JSON.parse(value);if(parsed&&typeof parsed==="object"&&!Array.isArray(parsed))return parsed;}catch{}}
@@ -302,6 +307,10 @@ async function main(req:Request){
     const productId=clean(body.product_id||body.product||body.slug,80);
     const p=PRODUCTS[productId];
     if(!p) return json({ok:false,error:"unknown_product",products:Object.entries(PRODUCTS).map(([id,x]:any)=>({id,name:x.name,usd:x.usd}))},400);
+    const leadRecoveryBrief=clean(body.requirements||body.customer_requirements,5000);
+    if(productId==="lead-recovery-starter-v1"&&!leadRecoveryInputReady(leadRecoveryBrief)){
+      return json({ok:false,error:"lead_recovery_requirements_insufficient",minimum_chars:60,required_context:["lead source","CRM or tracking method","current follow-up process","desired outcome"]},400);
+    }
 
     const settlementAsset=clean(body.settlement_asset||body.payment_asset||"USDC",16).toUpperCase();
     if(!["USDC","USDT"].includes(settlementAsset)){

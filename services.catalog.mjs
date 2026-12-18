@@ -62,10 +62,18 @@ export const SERVICES = [
     priceUsd: 74,
     descriptionAr: "مراجعة عيوب وأمن وأداء في Python أو JavaScript، مع نتائج قابلة للتحقق.",
     descriptionEn: "Python/JavaScript bug, security and performance review."
+  },
+  {
+    id: "lead-recovery-starter-v1",
+    requiresSourceMaterial: true,
+    nameEn: "Lead Recovery Starter Kit",
+    priceUsd: 99,
+    descriptionAr: "حزمة تشغيل أولية لاستعادة العملاء المحتملين: مراحل العملاء، قواعد الأولوية، تسلسل متابعة لمدة 7 أيام، ثلاث رسائل بريد، وهيكل جدول متابعة. تسليم بشري دون دخول إلى الحسابات أو إرسال رسائل.",
+    descriptionEn: "A human-delivered starter workflow for one business and one lead source: lead stages, scoring rules, a 7-day follow-up cadence, three email templates and a tracker. No account access or messages sent."
   }
 ];
 
-const SOURCE_MATERIAL_MARKER = /(?:error|stack trace|log|csv|json|source code|function\b|const\b|import\b|metrics|hashrate|worker|column|rows|data sample)/i;
+const SOURCE_MATERIAL_MARKER = /(?:error|stack trace|log|csv|json|source code|function\b|const\b|import\b|metrics|hashrate|worker|column|rows|data sample|\bleads?\b|\bcrm\b|follow[- ]?up|sales pipeline|inquir(?:y|ies))/i;
 
 export function isServiceInputReady(service, value) {
   const text = typeof value === "string" ? value.trim() : "";
