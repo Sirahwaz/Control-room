@@ -1,0 +1,38 @@
+name: MIDAD Phone Metadata Integration CI
+
+on:
+  pull_request:
+    paths:
+      - "supabase/functions/midad_control_room/**"
+      - "tests/midad-phone-metadata-ui.test.mjs"
+      - "midad-control-v2.js"
+      - "midad-control-v2.css"
+      - ".github/workflows/midad-phone-metadata-ci.yml"
+  push:
+    branches: ["main"]
+    paths:
+      - "supabase/functions/midad_control_room/**"
+      - "tests/midad-phone-metadata-ui.test.mjs"
+      - "midad-control-v2.js"
+      - "midad-control-v2.css"
+      - ".github/workflows/midad-phone-metadata-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  phone-metadata:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Type-check and test offline phone metadata
+        run: deno test --check --allow-read=supabase/functions/midad_control_room/index.ts supabase/functions/midad_control_room/phone_metadata.test.ts
+      - name: Test explicit UI invocation and privacy contract
+        run: node --test tests/midad-phone-metadata-ui.test.mjs

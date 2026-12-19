@@ -21,3 +21,10 @@ button,input,textarea{font:inherit}button{cursor:pointer}button:disabled{opacity
 @media(max-width:900px){.topbar{grid-template-columns:auto minmax(0,1fr) auto}.brand-copy{display:none}.hero{grid-template-columns:1fr}.core-orbit{display:none}.state-ribbon,.ai-layout,.grid2{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(3,1fr)}.grid3,.station-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:700px){.topbar{height:62px;padding:7px 9px}.command input{font-size:11px}.command .btn{display:none}.status{padding:7px}.status span{display:none}.content{padding:0 9px 88px}.hero{padding:18px 15px}.hero h1{font-size:37px}.hero p{font-size:12px}.section{padding:13px}.kpis{grid-template-columns:repeat(2,1fr)}.kpi b{font-size:20px}.grid3,.station-grid,.offer-grid{grid-template-columns:1fr}.evidence-grid{grid-template-columns:repeat(2,1fr)}.ai-compose{position:sticky;bottom:0;background:#080e14}.modal{padding:3vh 8px}}
 @media(min-width:701px){.bottom-nav{left:12px;transform:none;width:330px}}
+
+/* Phone metadata validation */
+.phone-metadata-form{display:flex;gap:8px;align-items:center;margin-top:8px}
+.phone-metadata-form input{flex:1;min-width:0;padding:12px;border:1px solid var(--line);border-radius:12px;background:#080e14;color:var(--t);outline:0;direction:ltr;text-align:left;font-size:16px}
+.phone-metadata-form input:focus{border-color:#4b91a8;box-shadow:0 0 0 3px rgba(103,232,249,.08)}
+.phone-metadata-note{margin:10px 0 0;color:var(--m);font-size:9px;line-height:1.8}
+@media(max-width:480px){.phone-metadata-form{align-items:stretch;flex-direction:column}.phone-metadata-form .btn{width:100%}}
