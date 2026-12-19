@@ -28,3 +28,15 @@ Deno.test("rejects non-E.164 input and masks invalid values", () => {
   }
   if (JSON.stringify(result).includes("02083661177")) throw new Error("Raw number leaked.");
 });
+
+Deno.test("Control Room dispatches phone validation only after session authentication", async () => {
+  const source = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
+  const sessionGate = source.indexOf('if(!sess)return new Response(JSON.stringify({error:"session_expired"})');
+  const actionRoute = source.indexOf('else if(action==="phone_metadata_validate")');
+  if (sessionGate < 0 || actionRoute < 0 || actionRoute < sessionGate) {
+    throw new Error("Phone metadata action is not behind the Control Room session gate.");
+  }
+  if (source.includes('requestAction==="phone_metadata_validate"')) {
+    throw new Error("Phone metadata action must not use the internal-key bypass.");
+  }
+});
