@@ -7,6 +7,9 @@ user-supplied export whose provenance is recorded by the caller.
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+import csv
+import io
+import json
 from typing import Iterable, Protocol
 
 
@@ -94,3 +97,91 @@ def audit_linked_accounts(
     else:
         status = "completed"
     return {"status": status, "findings": payload, "provider_errors": errors}
+
+
+_MAX_EXPORT_BYTES = 2 * 1024 * 1024
+_MAX_EXPORT_RECORDS = 5000
+_SECRET_FIELD_MARKERS = ("password", "passwd", "token", "secret", "cookie", "session", "authorization", "credential")
+
+
+def parse_owner_export(
+    content: str | bytes,
+    *,
+    format: str,
+    owner_confirmed: bool,
+    observed_at: str,
+) -> list[AccountEvidence]:
+    """Parse a user-supplied JSON/CSV account inventory without retaining credentials.
+
+    Imported rows are always POSSIBLE evidence. A file cannot self-assert that
+    an account association is independently verified.
+    """
+    if not owner_confirmed:
+        raise PermissionError("explicit_owner_confirmation_required")
+    if not isinstance(observed_at, str) or not observed_at.strip() or len(observed_at) > 64:
+        raise ValueError("invalid_observed_at")
+    if isinstance(content, bytes):
+        raw = content
+        try:
+            text = raw.decode("utf-8-sig")
+        except UnicodeDecodeError as exc:
+            raise ValueError("export_must_be_utf8") from exc
+    elif isinstance(content, str):
+        text = content
+        raw = text.encode("utf-8")
+    else:
+        raise ValueError("export_content_must_be_text_or_bytes")
+    if len(raw) > _MAX_EXPORT_BYTES:
+        raise ValueError("export_size_limit_exceeded")
+
+    kind = format.strip().lower() if isinstance(format, str) else ""
+    if kind == "json":
+        try:
+            parsed = json.loads(text)
+        except (json.JSONDecodeError, RecursionError) as exc:
+            raise ValueError("invalid_json_export") from exc
+        rows = parsed.get("accounts") if isinstance(parsed, dict) else parsed
+        if not isinstance(rows, list):
+            raise ValueError("json_export_must_be_list_or_accounts_object")
+    elif kind == "csv":
+        try:
+            reader = csv.DictReader(io.StringIO(text, newline=""))
+            headers = reader.fieldnames or []
+            if not headers or len(headers) != len(set(headers)):
+                raise ValueError("invalid_csv_headers")
+            rows = list(reader)
+        except csv.Error as exc:
+            raise ValueError("invalid_csv_export") from exc
+    else:
+        raise ValueError("unsupported_export_format")
+
+    if len(rows) > _MAX_EXPORT_RECORDS:
+        raise ValueError("export_record_limit_exceeded")
+
+    findings: list[AccountEvidence] = []
+    for row in rows:
+        if not isinstance(row, dict):
+            raise ValueError("invalid_export_record")
+        if any(not isinstance(key, str) for key in row):
+            raise ValueError("invalid_export_field")
+        if any(any(marker in key.lower() for marker in _SECRET_FIELD_MARKERS) for key in row):
+            raise ValueError("credential_fields_are_not_accepted")
+        service = row.get("service")
+        account_label = row.get("account_label")
+        evidence_ref = row.get("evidence_ref")
+        if not isinstance(service, str) or not service.strip() or len(service.strip()) > 80:
+            raise ValueError("invalid_service_field")
+        if not isinstance(account_label, str) or not account_label.strip() or len(account_label.strip()) > 120:
+            raise ValueError("invalid_account_label_field")
+        if evidence_ref is not None and (not isinstance(evidence_ref, str) or len(evidence_ref) > 200):
+            raise ValueError("invalid_evidence_ref")
+        findings.append(AccountEvidence(
+            service=service.strip(),
+            account_label=account_label.strip(),
+            source=f"user-export:{kind}",
+            verified=False,
+            owner_authorized=True,
+            observed_at=observed_at.strip(),
+            evidence_ref=evidence_ref.strip() or None if isinstance(evidence_ref, str) else None,
+        ))
+    return findings
