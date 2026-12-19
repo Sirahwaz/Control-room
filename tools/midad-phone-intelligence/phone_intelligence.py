@@ -7,6 +7,8 @@ No provider is configured by default and no network request is made by this modu
 from __future__ import annotations
 
 import re
+
+import phonenumbers
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -47,6 +49,72 @@ def normalize_e164(value: str) -> str:
 def _mask_number(e164_number: str) -> str:
     return e164_number[:3] + ("*" * max(0, len(e164_number) - 5)) + e164_number[-2:]
 
+
+
+@dataclass(frozen=True)
+class PhoneNumberMetadata:
+    """Offline numbering-plan metadata; not proof of reachability or ownership."""
+
+    status: str
+    number_masked: str
+    region: str | None = None
+    number_type: str | None = None
+    reason: str | None = None
+
+
+def validate_number_metadata(
+    value: str,
+    *,
+    user_initiated: bool,
+) -> PhoneNumberMetadata:
+    """Validate an explicit E.164 number against bundled numbering-plan metadata.
+
+    This operation is offline. It cannot establish that a number is assigned,
+    active, reachable, controlled by a particular person, or reported as spam.
+    """
+    if not user_initiated:
+        raise PermissionError("USER_INITIATED_LOOKUP_REQUIRED")
+
+    e164_number = normalize_e164(value)
+    masked = _mask_number(e164_number)
+    try:
+        parsed = phonenumbers.parse(e164_number, None)
+    except phonenumbers.NumberParseException:
+        return PhoneNumberMetadata(
+            status="invalid",
+            number_masked=masked,
+            reason="INVALID_OR_UNALLOCATED_NUMBER",
+        )
+
+    if not phonenumbers.is_valid_number(parsed):
+        return PhoneNumberMetadata(
+            status="invalid",
+            number_masked=masked,
+            reason="INVALID_OR_UNALLOCATED_NUMBER",
+        )
+
+    type_names = {
+        phonenumbers.PhoneNumberType.FIXED_LINE: "fixed_line",
+        phonenumbers.PhoneNumberType.MOBILE: "mobile",
+        phonenumbers.PhoneNumberType.FIXED_LINE_OR_MOBILE: "fixed_line_or_mobile",
+        phonenumbers.PhoneNumberType.TOLL_FREE: "toll_free",
+        phonenumbers.PhoneNumberType.PREMIUM_RATE: "premium_rate",
+        phonenumbers.PhoneNumberType.SHARED_COST: "shared_cost",
+        phonenumbers.PhoneNumberType.VOIP: "voip",
+        phonenumbers.PhoneNumberType.PERSONAL_NUMBER: "personal_number",
+        phonenumbers.PhoneNumberType.PAGER: "pager",
+        phonenumbers.PhoneNumberType.UAN: "uan",
+        phonenumbers.PhoneNumberType.VOICEMAIL: "voicemail",
+        phonenumbers.PhoneNumberType.UNKNOWN: "unknown",
+    }
+    raw_type = phonenumbers.number_type(parsed)
+    region = phonenumbers.region_code_for_number(parsed)
+    return PhoneNumberMetadata(
+        status="valid",
+        number_masked=masked,
+        region=region if region and region != "ZZ" else None,
+        number_type=type_names.get(raw_type, "unknown"),
+    )
 
 def lookup_number(
     value: str,
