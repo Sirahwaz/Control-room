@@ -6,7 +6,7 @@ const source = await readFile(new URL("../midad-control-v2.js", import.meta.url)
 
 test("phone metadata lookup is exposed as an explicit form submission", () => {
   assert.match(source, /id="phoneMetadataForm"/);
-  assert.match(source, /phoneMetadataForm[\s\S]{0,400}onsubmit/);
+  assert.match(source, /const pf=\$\("#phoneMetadataForm"\);if\(pf\)pf\.onsubmit=submitPhoneMetadata/);
 });
 
 test("phone metadata action is sent only from the explicit submit handler", () => {
