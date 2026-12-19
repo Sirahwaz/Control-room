@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { resolveUniqueOwnerProfile } from "../_shared/midad-owner-session.mjs";
+import { validatePhoneMetadata } from "./phone_metadata.ts";
 
 const CORS_HEADERS={
   "access-control-allow-origin":"*",
@@ -1641,6 +1642,7 @@ Deno.serve(async(req:Request)=>{
     else if(action==="capital_add") result=await addCapital(admin,body?.payload||{});
     else if(action==="trade_add") result=await addTrade(admin,body?.payload||{});
     else if(action.startsWith("ugig_")) result=await runUgig({...body,action:action.slice(5)});
+    else if(action==="phone_metadata_validate") result={phone_metadata:validatePhoneMetadata(body?.phone_number,body?.user_initiated===true)};
     else if(action==="dashboard_refresh") result=await dashboard(admin);
     else {
       const command=typeof body?.command==="string"?body.command:"";
