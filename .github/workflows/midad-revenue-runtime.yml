@@ -1,9 +1,9 @@
 name: MIDAD Revenue Runtime
 
 on:
+  # Temporarily paused while the legacy Supabase project returns HTTP 402.
+  # Manual dispatch remains available for controlled recovery verification.
   workflow_dispatch:
-  schedule:
-    - cron: "*/30 * * * *"
 
 permissions:
   contents: read
