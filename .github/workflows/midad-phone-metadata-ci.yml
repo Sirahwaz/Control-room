@@ -6,6 +6,7 @@ on:
       - "supabase/functions/midad_control_room/**"
       - "tests/midad-phone-metadata-ui.test.mjs"
       - "midad-control-v2.js"
+      - "midad-control-v2.css"
       - ".github/workflows/midad-phone-metadata-ci.yml"
   push:
     branches: ["main"]
@@ -13,6 +14,7 @@ on:
       - "supabase/functions/midad_control_room/**"
       - "tests/midad-phone-metadata-ui.test.mjs"
       - "midad-control-v2.js"
+      - "midad-control-v2.css"
       - ".github/workflows/midad-phone-metadata-ci.yml"
 
 permissions:
