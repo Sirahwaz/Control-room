@@ -595,6 +595,20 @@
         "provider-adapter"
       ],
       "default_reuse": true
+    },
+    {
+      "id": "linked-accounts-intelligence",
+      "category": "identity_security",
+      "criticality": "high",
+      "tags": [
+        "account-inventory",
+        "user-consent",
+        "official-provider",
+        "oauth",
+        "evidence-ledger",
+        "privacy"
+      ],
+      "default_reuse": true
     }
   ]
 }
