@@ -53,8 +53,9 @@ test("rejects stale, future-dated, and malformed timestamps", () => {
 });
 
 test("rejects empty or malformed operating contract", () => {
-  assert.equal(validateRuntimeContext({ ...valid, operating_contract: [] }).code, "CONTEXT_CONTRACT_INVALID");
-  assert.equal(validateRuntimeContext({ ...valid, operating_contract: [""] }).code, "CONTEXT_CONTRACT_INVALID");
+  const now = Date.parse("2026-11-09T12:00:00.000Z");
+  assert.equal(validateRuntimeContext({ ...valid, operating_contract: [] }, now).code, "CONTEXT_CONTRACT_INVALID");
+  assert.equal(validateRuntimeContext({ ...valid, operating_contract: [""] }, now).code, "CONTEXT_CONTRACT_INVALID");
 });
 
 test("loads context from the configured source and validates it", async () => {

@@ -1,6 +1,6 @@
 import unittest
 
-from phone_intelligence import lookup_number, normalize_e164
+from phone_intelligence import lookup_number, normalize_e164, validate_number_metadata
 
 
 class FakeProvider:
@@ -71,6 +71,25 @@ class PhoneNormalizationTests(unittest.TestCase):
         result = lookup_number("+12025550123", user_initiated=True, provider=FakeProvider({"spam": "unknown"}))
         self.assertEqual(result.status, "partial")
         self.assertIsNone(result.spam)
+
+
+class OfflineMetadataValidationTests(unittest.TestCase):
+    def test_validates_known_gb_number_without_network(self):
+        result = validate_number_metadata("+442083661177", user_initiated=True)
+        self.assertEqual(result.status, "valid")
+        self.assertEqual(result.region, "GB")
+        self.assertEqual(result.number_type, "fixed_line")
+        self.assertEqual(result.number_masked, "+44********77")
+
+    def test_rejects_unknown_country_code_without_exposing_input(self):
+        result = validate_number_metadata("+999123456789", user_initiated=True)
+        self.assertEqual(result.status, "invalid")
+        self.assertEqual(result.reason, "INVALID_OR_UNALLOCATED_NUMBER")
+        self.assertNotIn("+999123456789", repr(result))
+
+    def test_requires_user_initiated_metadata_check(self):
+        with self.assertRaisesRegex(PermissionError, "USER_INITIATED_LOOKUP_REQUIRED"):
+            validate_number_metadata("+442083661177", user_initiated=False)
 
 
 if __name__ == "__main__":
