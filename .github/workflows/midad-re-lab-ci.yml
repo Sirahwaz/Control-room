@@ -5,11 +5,13 @@ on:
     paths:
       - "tools/midad-re-lab/**"
       - "tools/midad-phone-intelligence/**"
+      - "tools/midad-linked-accounts/**"
       - ".github/workflows/midad-re-lab-ci.yml"
   pull_request:
     paths:
       - "tools/midad-re-lab/**"
       - "tools/midad-phone-intelligence/**"
+      - "tools/midad-linked-accounts/**"
       - ".github/workflows/midad-re-lab-ci.yml"
 permissions:
   contents: read
@@ -30,6 +32,11 @@ jobs:
       - name: Verify phone intelligence privacy contract
         working-directory: tools/midad-phone-intelligence
         run: python -m unittest -v test_phone_intelligence.py
+      - name: Compile linked accounts intelligence adapter
+        run: python -m py_compile tools/midad-linked-accounts/linked_accounts.py tools/midad-linked-accounts/test_linked_accounts.py
+      - name: Verify linked accounts consent and evidence contract
+        working-directory: tools/midad-linked-accounts
+        run: python -m unittest -v test_linked_accounts.py
       - name: Verify public-target policy
         working-directory: tools/midad-re-lab
         run: python -m unittest -v test_web_policy.py test_apk_resilience.py test_dex_intelligence.py test_web_bundle_intelligence.py

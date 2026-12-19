@@ -351,6 +351,26 @@
         "provider-error-redaction"
       ],
       "policy": "Foundation only. No provider is configured; no network calls or paid services. Accept spam signals and independently attested public-business labels only. Never return private-person identities or address-book matches. External provider activation requires official API/terms, privacy and secret-storage review."
+    },
+    {
+      "id": "linked-accounts-intelligence-foundation",
+      "version": "1",
+      "type": "module",
+      "capabilities": [
+        "linked-accounts-intelligence",
+        "privacy-compliance",
+        "secure-secrets"
+      ],
+      "reuse": "preferred",
+      "tests": [
+        "consent-gate",
+        "official-source-only",
+        "no-account-enumeration",
+        "evidence-provenance",
+        "no-secret-retention",
+        "provider-error-redaction"
+      ],
+      "policy": "User-owned account inventory only. Accept verified account connections, user-supplied export files, or official provider APIs with explicit authorization. Do not probe login, signup, password-reset, recovery or contact-discovery endpoints to infer whether third-party accounts exist. No default providers, network calls, credentials or paid services."
     }
   ]
 }
