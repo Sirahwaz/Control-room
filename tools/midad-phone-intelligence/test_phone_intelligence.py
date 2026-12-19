@@ -39,7 +39,7 @@ class PhoneNormalizationTests(unittest.TestCase):
         result = lookup_number("+12025550123", user_initiated=True)
         self.assertEqual(result.status, "provider_unconfigured")
         self.assertIsNone(result.spam)
-        self.assertEqual(result.number_masked, "+12******23")
+        self.assertEqual(result.number_masked, "+12*******23")
 
     def test_provider_receives_normalized_number_and_result_masks_it(self):
         provider = FakeProvider({"spam": True, "categories": ["telemarketing"], "confidence": 0.9, "source": "fixture"})
