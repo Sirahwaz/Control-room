@@ -1,8 +1,8 @@
 name: MIDAD Forge Worker
 
 on:
-  schedule:
-    - cron: "*/5 * * * *"
+  # Temporarily paused while the legacy Supabase project returns HTTP 402.
+  # Manual dispatch remains available for controlled recovery verification.
   workflow_dispatch:
 
 concurrency:
