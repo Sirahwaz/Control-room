@@ -48,6 +48,13 @@ class LinkedAccountsTests(unittest.TestCase):
         result = audit_linked_accounts(user_initiated=True, owner_confirmed=True, providers=[Provider(["not evidence"])])
         self.assertEqual(result["provider_errors"], 1)
 
+    def test_malformed_evidence_fields_do_not_discard_later_valid_records(self):
+        malformed = AccountEvidence("Example", None, "official-api", True, True, "2026-12-19")
+        valid = AccountEvidence("Example", "owned-account", "official-api", True, True, "2026-12-19")
+        result = audit_linked_accounts(user_initiated=True, owner_confirmed=True, providers=[Provider([malformed, valid])])
+        self.assertEqual(result["provider_errors"], 1)
+        self.assertEqual([item["account_label"] for item in result["findings"]], ["owned-account"])
+
 
 if __name__ == "__main__":
     unittest.main()
