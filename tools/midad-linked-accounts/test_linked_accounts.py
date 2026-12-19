@@ -1,5 +1,5 @@
 import unittest
-from linked_accounts import AccountEvidence, audit_linked_accounts, parse_owner_export
+from linked_accounts import AccountEvidence, OwnerExportProvider, audit_linked_accounts, parse_owner_export
 
 
 class Provider:
@@ -91,6 +91,18 @@ class LinkedAccountsTests(unittest.TestCase):
         payload = '[{"service":"Example","account_label":"user"}]'
         with self.assertRaises(PermissionError):
             parse_owner_export(payload, format="json", owner_confirmed="yes", observed_at="2026-12-19")
+
+    def test_owner_export_provider_integrates_with_audit(self):
+        provider = OwnerExportProvider.from_content(
+            '[{"service":"Example","account_label":"owned-user"}]',
+            format="json",
+            owner_confirmed=True,
+            observed_at="2026-12-19",
+        )
+        result = audit_linked_accounts(user_initiated=True, owner_confirmed=True, providers=[provider])
+        self.assertEqual(result["status"], "completed")
+        self.assertEqual(result["findings"][0]["status"], "POSSIBLE")
+        self.assertEqual(result["findings"][0]["source"], "user-export:json")
 
 if __name__ == "__main__":
     unittest.main()
