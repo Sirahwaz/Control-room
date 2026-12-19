@@ -7,6 +7,21 @@ Privacy-first account inventory for accounts the user owns or is explicitly auth
 - Official account-data exports supplied by the owner.
 - Other provider evidence only after API terms, privacy, retention and security review.
 
+## Owner export adapter
+
+The foundation accepts owner-supplied JSON or CSV inventories through
+`parse_owner_export(..., owner_confirmed=True, observed_at=...)`.
+
+Required fields: `service` and `account_label`. Optional field: `evidence_ref`.
+JSON may be a list of records or an object containing an `accounts` list.
+CSV uses the same column names. Imports are always classified as `POSSIBLE`;
+a file cannot mark its own contents as independently verified.
+
+Safety limits: UTF-8 only, 2 MiB maximum, 5,000 records maximum. Credential-like
+fields (passwords, tokens, secrets, cookies, sessions, authorization and
+credentials) are rejected. The parser performs no network access and does not
+write files or persist imported content.
+
 ## Hard boundaries
 - No probing login, registration, password-reset, recovery, invitation or contact-discovery endpoints to infer whether a phone number/email belongs to an account.
 - No password collection, credential stuffing, session extraction, private-person identity lookup or third-party account enumeration.
