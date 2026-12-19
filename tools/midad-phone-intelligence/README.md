@@ -1,11 +1,13 @@
 # MIDAD Phone Intelligence
 
-**Status:** Foundation only; no live provider is configured.  
+**Status:** Offline metadata validation implemented; no live spam/reputation provider is configured.  
 **Purpose:** User-initiated, privacy-minimizing spam classification and verified public-business caller labels.
 
 ## Current behavior
 
-- Accepts only explicitly international E.164 numbers; it does not guess national dialing plans.
+- Accepts explicitly international E.164 numbers; it does not guess national dialing plans.
+- Validates numbering-plan structure, region, and number type locally using pinned `phonenumbers` metadata. This is offline and sends no number to a remote service.
+- A metadata-valid number is not proof that it is currently assigned, active, reachable, owned by a person, or spam-reported.
 - Requires a user-initiated lookup before any provider adapter can be called.
 - Makes no network requests and sends no data anywhere when no provider is injected.
 - Returns spam metadata and categories; a business label is exposed only when the provider explicitly attests that it is a public business.
@@ -27,4 +29,4 @@ Run from the repository root:
 python -m unittest discover -s tools/midad-phone-intelligence -p 'test_*.py' -v
 ```
 
-These tests use a local fake provider and perform no network access.
+The suite includes local fake-provider tests and offline numbering-metadata tests. No phone number is sent over the network.
