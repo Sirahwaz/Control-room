@@ -201,3 +201,30 @@ def parse_owner_export(
             evidence_ref=evidence_ref.strip() or None if isinstance(evidence_ref, str) else None,
         ))
     return findings
+
+
+@dataclass(frozen=True)
+class OwnerExportProvider:
+    """In-memory provider containing normalized owner-export evidence only."""
+
+    records: tuple[AccountEvidence, ...]
+
+    @classmethod
+    def from_content(
+        cls,
+        content: str | bytes,
+        *,
+        format: str,
+        owner_confirmed: bool,
+        observed_at: str,
+    ) -> "OwnerExportProvider":
+        records = parse_owner_export(
+            content,
+            format=format,
+            owner_confirmed=owner_confirmed,
+            observed_at=observed_at,
+        )
+        return cls(records=tuple(records))
+
+    def collect_owner_accounts(self) -> Iterable[AccountEvidence]:
+        return iter(self.records)
