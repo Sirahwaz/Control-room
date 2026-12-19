@@ -1,0 +1,53 @@
+import unittest
+from linked_accounts import AccountEvidence, audit_linked_accounts
+
+
+class Provider:
+    def __init__(self, rows=(), fail=False):
+        self.rows, self.fail = rows, fail
+
+    def collect_owner_accounts(self):
+        if self.fail:
+            raise RuntimeError("secret token must not leak")
+        return self.rows
+
+
+class LinkedAccountsTests(unittest.TestCase):
+    def test_requires_both_user_initiation_and_owner_confirmation(self):
+        self.assertEqual(audit_linked_accounts(user_initiated=True, owner_confirmed=False)["status"], "blocked")
+
+    def test_no_provider_fails_closed_without_network(self):
+        self.assertEqual(audit_linked_accounts(user_initiated=True, owner_confirmed=True)["status"], "provider_unconfigured")
+
+    def test_verified_owner_authorized_evidence(self):
+        row = AccountEvidence("Example", "sam@example.test", "official-oauth", True, True, "2026-12-19T00:00:00Z")
+        result = audit_linked_accounts(user_initiated=True, owner_confirmed=True, providers=[Provider([row])])
+        self.assertEqual(result["findings"][0]["status"], "VERIFIED")
+
+    def test_unverified_evidence_is_only_possible(self):
+        row = AccountEvidence("Example", "user", "user-export", False, True, "2026-12-19")
+        result = audit_linked_accounts(user_initiated=True, owner_confirmed=True, providers=[Provider([row])])
+        self.assertEqual(result["findings"][0]["status"], "POSSIBLE")
+
+    def test_rejects_non_owner_authorized_evidence(self):
+        row = AccountEvidence("Example", "someone", "unknown", True, False, "2026-12-19")
+        result = audit_linked_accounts(user_initiated=True, owner_confirmed=True, providers=[Provider([row])])
+        self.assertEqual(result["findings"], [])
+
+    def test_provider_errors_are_redacted(self):
+        result = audit_linked_accounts(user_initiated=True, owner_confirmed=True, providers=[Provider(fail=True)])
+        self.assertEqual(result["status"], "failed")
+        self.assertNotIn("secret token", str(result))
+
+    def test_mixed_success_and_failure_is_partial(self):
+        row = AccountEvidence("Example", "user", "official-api", True, True, "2026-12-19")
+        result = audit_linked_accounts(user_initiated=True, owner_confirmed=True, providers=[Provider([row]), Provider(fail=True)])
+        self.assertEqual(result["status"], "partial")
+
+    def test_ignores_malformed_provider_records(self):
+        result = audit_linked_accounts(user_initiated=True, owner_confirmed=True, providers=[Provider(["not evidence"])])
+        self.assertEqual(result["provider_errors"], 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
