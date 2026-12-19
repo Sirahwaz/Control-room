@@ -10,7 +10,7 @@ Privacy-first account inventory for accounts the user owns or is explicitly auth
 ## Owner export adapter
 
 The foundation accepts owner-supplied JSON or CSV inventories through
-`parse_owner_export(..., owner_confirmed=True, observed_at=...)`.
+`OwnerExportProvider.from_content(..., owner_confirmed=True, observed_at=...)` or\n`parse_owner_export(..., owner_confirmed=True, observed_at=...)`. The provider stores\nonly normalized evidence records in memory; it does not retain the original export bytes.
 
 Required fields: `service` and `account_label`. Optional field: `evidence_ref`.
 JSON may be a list of records or an object containing an `accounts` list.
