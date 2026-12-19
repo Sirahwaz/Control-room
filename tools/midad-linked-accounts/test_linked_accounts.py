@@ -82,5 +82,15 @@ class LinkedAccountsTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             parse_owner_export("x" * (2 * 1024 * 1024 + 1), format="json", owner_confirmed=True, observed_at="2026-12-19")
 
+    def test_owner_export_rejects_nested_credential_fields(self):
+        payload = '{"accounts":[{"service":"Example","account_label":"user","metadata":{"refresh_token":"sensitive"}}]}'
+        with self.assertRaises(ValueError):
+            parse_owner_export(payload, format="json", owner_confirmed=True, observed_at="2026-12-19")
+
+    def test_owner_export_requires_boolean_confirmation(self):
+        payload = '[{"service":"Example","account_label":"user"}]'
+        with self.assertRaises(PermissionError):
+            parse_owner_export(payload, format="json", owner_confirmed="yes", observed_at="2026-12-19")
+
 if __name__ == "__main__":
     unittest.main()
