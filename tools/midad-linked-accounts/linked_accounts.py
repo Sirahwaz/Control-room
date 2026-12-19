@@ -116,7 +116,7 @@ def parse_owner_export(
     Imported rows are always POSSIBLE evidence. A file cannot self-assert that
     an account association is independently verified.
     """
-    if not owner_confirmed:
+    if owner_confirmed is not True:
         raise PermissionError("explicit_owner_confirmation_required")
     if not isinstance(observed_at, str) or not observed_at.strip() or len(observed_at) > 64:
         raise ValueError("invalid_observed_at")
@@ -157,6 +157,22 @@ def parse_owner_export(
 
     if len(rows) > _MAX_EXPORT_RECORDS:
         raise ValueError("export_record_limit_exceeded")
+
+    def contains_secret_field(value: object) -> bool:
+        if isinstance(value, dict):
+            for key, nested in value.items():
+                if not isinstance(key, str):
+                    return True
+                if any(marker in key.lower() for marker in _SECRET_FIELD_MARKERS):
+                    return True
+                if contains_secret_field(nested):
+                    return True
+        elif isinstance(value, list):
+            return any(contains_secret_field(item) for item in value)
+        return False
+
+    if contains_secret_field(parsed if kind == "json" else rows):
+        raise ValueError("credential_fields_are_not_accepted")
 
     findings: list[AccountEvidence] = []
     for row in rows:
