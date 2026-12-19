@@ -56,7 +56,20 @@ def audit_linked_accounts(
                 if not isinstance(item, AccountEvidence):
                     errors += 1
                     continue
-                if not item.owner_authorized or not item.source.strip() or not item.service.strip():
+                # Validate each provider record independently: malformed data must
+                # not discard later valid evidence from the same provider.
+                required_text = (
+                    item.service, item.account_label, item.source, item.observed_at
+                )
+                if (
+                    not all(isinstance(value, str) and value.strip() for value in required_text)
+                    or not isinstance(item.verified, bool)
+                    or not isinstance(item.owner_authorized, bool)
+                    or (item.evidence_ref is not None and not isinstance(item.evidence_ref, str))
+                ):
+                    errors += 1
+                    continue
+                if not item.owner_authorized:
                     continue
                 status = "VERIFIED" if item.verified else "POSSIBLE"
                 findings.append(AccountFinding(
