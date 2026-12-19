@@ -28,7 +28,7 @@ jobs:
   enroll-and-smoke:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    environment: cloudflare-production
+    environment: midad-cloudflare-production
     timeout-minutes: 10
     steps:
       - name: Checkout trusted main code
