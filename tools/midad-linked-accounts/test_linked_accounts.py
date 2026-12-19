@@ -1,5 +1,5 @@
 import unittest
-from linked_accounts import AccountEvidence, audit_linked_accounts
+from linked_accounts import AccountEvidence, audit_linked_accounts, parse_owner_export
 
 
 class Provider:
@@ -55,6 +55,32 @@ class LinkedAccountsTests(unittest.TestCase):
         self.assertEqual(result["provider_errors"], 1)
         self.assertEqual([item["account_label"] for item in result["findings"]], ["owned-account"])
 
+
+    def test_owner_json_export_is_possible_and_requires_confirmation(self):
+        payload = '[{"service":"Example","account_label":"owned-user"}]'
+        with self.assertRaises(PermissionError):
+            parse_owner_export(payload, format="json", owner_confirmed=False, observed_at="2026-12-19")
+        rows = parse_owner_export(payload, format="json", owner_confirmed=True, observed_at="2026-12-19")
+        self.assertEqual(len(rows), 1)
+        self.assertFalse(rows[0].verified)
+        self.assertTrue(rows[0].owner_authorized)
+        result = audit_linked_accounts(user_initiated=True, owner_confirmed=True, providers=[Provider(rows)])
+        self.assertEqual(result["findings"][0]["status"], "POSSIBLE")
+
+    def test_owner_csv_export(self):
+        payload = "service,account_label\\nExample,owned-user\\n"
+        rows = parse_owner_export(payload, format="csv", owner_confirmed=True, observed_at="2026-12-19")
+        self.assertEqual(rows[0].service, "Example")
+        self.assertFalse(rows[0].verified)
+
+    def test_owner_export_rejects_secret_fields(self):
+        payload = '[{"service":"Example","account_label":"user","access_token":"do-not-keep"}]'
+        with self.assertRaises(ValueError):
+            parse_owner_export(payload, format="json", owner_confirmed=True, observed_at="2026-12-19")
+
+    def test_owner_export_enforces_size_and_record_limits(self):
+        with self.assertRaises(ValueError):
+            parse_owner_export("x" * (2 * 1024 * 1024 + 1), format="json", owner_confirmed=True, observed_at="2026-12-19")
 
 if __name__ == "__main__":
     unittest.main()
