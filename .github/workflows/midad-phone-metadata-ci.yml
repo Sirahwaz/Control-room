@@ -33,6 +33,6 @@ jobs:
         with:
           node-version: "24"
       - name: Type-check and test offline phone metadata
-        run: deno test --check supabase/functions/midad_control_room/phone_metadata.test.ts
+        run: deno test --check --allow-read=supabase/functions/midad_control_room/index.ts supabase/functions/midad_control_room/phone_metadata.test.ts
       - name: Test explicit UI invocation and privacy contract
         run: node --test tests/midad-phone-metadata-ui.test.mjs
