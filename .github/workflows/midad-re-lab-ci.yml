@@ -11,6 +11,7 @@ on:
     paths:
       - "tools/midad-re-lab/**"
       - "tools/midad-phone-intelligence/**"
+      - "tools/midad-linked-accounts/**"
       - ".github/workflows/midad-re-lab-ci.yml"
 permissions:
   contents: read
