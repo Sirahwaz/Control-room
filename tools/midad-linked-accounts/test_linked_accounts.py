@@ -68,7 +68,7 @@ class LinkedAccountsTests(unittest.TestCase):
         self.assertEqual(result["findings"][0]["status"], "POSSIBLE")
 
     def test_owner_csv_export(self):
-        payload = "service,account_label\\nExample,owned-user\\n"
+        payload = "service,account_label\nExample,owned-user\n"
         rows = parse_owner_export(payload, format="csv", owner_confirmed=True, observed_at="2026-12-19")
         self.assertEqual(rows[0].service, "Example")
         self.assertFalse(rows[0].verified)
