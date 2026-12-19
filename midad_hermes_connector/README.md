@@ -32,6 +32,7 @@ Private custom MCP connections and full MCP are currently for Business and Enter
 - `mobile/factory/x/continuity-ledger/hermes-internal.mjs`: owner-scoped internal Hermes node status and enrollment contracts.
 - `mobile/factory/x/continuity-ledger/worker.mjs`: authenticated internal Hermes node enrollment route; one-time node bearer token is returned only to the authenticated connector caller and stored only as a hash.
 - `device/relay.mjs`: Node.js device relay that keeps Hermes bound to `127.0.0.1:8642`, heartbeats and claims only `HERMES_TASK`, renews leases during execution, and returns bounded results.
+- Relay execution is fail-closed: without `MIDAD_RELAY_APPROVED_TASK_ID` it sends heartbeats only; with that variable it makes one claim scoped to that exact task UUID and never polls the general queue.
 - `device-relay.test.mjs`: relay configuration, loopback and task-result contract tests.
 - Node built-in policy/protocol/relay tests and a Wrangler bundle dry-run.
 
