@@ -64,6 +64,27 @@ export function buildHeartbeat({ cpuCount = os.cpus()?.length || 1, memoryMb = M
   };
 }
 
+const APPROVED_TASK_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export function resolveRelayApproval(env = process.env) {
+  const taskId = String(env.MIDAD_RELAY_APPROVED_TASK_ID || "").trim();
+  if (!taskId) return null;
+  if (!APPROVED_TASK_ID.test(taskId)) throw new Error("approved_task_id_invalid");
+  return taskId;
+}
+
+export function buildApprovedTaskClaim(taskId) {
+  if (taskId === null || taskId === undefined || taskId === "") return null;
+  if (typeof taskId !== "string" || !APPROVED_TASK_ID.test(taskId)) {
+    throw new Error("approved_task_id_invalid");
+  }
+  return {
+    task_id: taskId,
+    workload: "HERMES_TASK",
+    lease_ttl_seconds: 90,
+  };
+}
+
 export function extractHermesReply(payload) {
   const choice = payload?.choices?.[0];
   const finishReason = choice?.finish_reason;
@@ -202,18 +223,20 @@ export async function runRelay(env = process.env) {
   try {
     await relay.heartbeat();
     console.log("MIDAD Hermes relay connected. Device:", config.nodeId);
-    while (!stopping) {
-      try {
-        const claim = await relay.ledgerPost("/v1/tasks/claim", {
-          workload: "HERMES_TASK",
-          lease_ttl_seconds: 90,
-        });
-        if (claim.task) await relay.execute(claim.task);
-        else await new Promise(resolve => setTimeout(resolve, POLL_INTERVAL_MS));
-      } catch {
-        console.error("Hermes relay poll failed; retrying.");
+    const approvedTaskId = resolveRelayApproval(env);
+    if (!approvedTaskId) {
+      console.log("Hermes relay is heartbeat-only; no task claim is authorized.");
+      while (!stopping) {
         await new Promise(resolve => setTimeout(resolve, POLL_INTERVAL_MS));
       }
+    } else {
+      const claim = await relay.ledgerPost(
+        "/v1/tasks/claim",
+        buildApprovedTaskClaim(approvedTaskId)
+      );
+      if (claim.task) await relay.execute(claim.task);
+      else console.log("Approved task is not eligible; no other task was claimed.");
+      stopping = true;
     }
   } finally {
     clearInterval(heartbeatTimer);
