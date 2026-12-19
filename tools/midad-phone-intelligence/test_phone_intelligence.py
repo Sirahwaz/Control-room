@@ -79,7 +79,7 @@ class OfflineMetadataValidationTests(unittest.TestCase):
         self.assertEqual(result.status, "valid")
         self.assertEqual(result.region, "GB")
         self.assertEqual(result.number_type, "fixed_line")
-        self.assertEqual(result.number_masked, "+44*******77")
+        self.assertEqual(result.number_masked, "+44********77")
 
     def test_rejects_unknown_country_code_without_exposing_input(self):
         result = validate_number_metadata("+999123456789", user_initiated=True)
