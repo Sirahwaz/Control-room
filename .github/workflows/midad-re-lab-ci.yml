@@ -31,4 +31,5 @@ jobs:
         working-directory: tools/midad-phone-intelligence
         run: python -m unittest -v test_phone_intelligence.py
       - name: Verify public-target policy
+        working-directory: tools/midad-re-lab
         run: python -m unittest -v test_web_policy.py test_apk_resilience.py test_dex_intelligence.py test_web_bundle_intelligence.py
