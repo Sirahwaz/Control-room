@@ -13,7 +13,8 @@ test('CPU runner enrollment is explicitly owner-scoped, consent-gated and protec
   assert.ok(enrollWorkflow.includes('required: true'));
   assert.ok(enrollWorkflow.includes("consent !== 'I_APPROVE_CPU_NODE_ENROLLMENT'"));
   assert.ok(enrollWorkflow.includes("if: github.ref == 'refs/heads/main'"));
-  assert.ok(enrollWorkflow.includes('environment: cloudflare-production'));
+  assert.ok(enrollWorkflow.includes('environment: midad-cloudflare-production'));
+  assert.ok(deployWorkflow.includes('environment: midad-cloudflare-production'));
   assert.ok(enrollWorkflow.includes('MIDAD_LEDGER_ADMIN_KEY: ${{ secrets.MIDAD_LEDGER_ADMIN_KEY }}'));
   assert.ok(enrollWorkflow.includes("ownerId !== 'github:116122510'"));
 });
