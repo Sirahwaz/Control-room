@@ -581,6 +581,20 @@
         "cli-hub"
       ],
       "default_reuse": false
+    },
+    {
+      "id": "phone-intelligence",
+      "category": "identity",
+      "criticality": "high",
+      "tags": [
+        "e164",
+        "caller-id",
+        "spam-detection",
+        "public-business-verification",
+        "privacy",
+        "provider-adapter"
+      ],
+      "default_reuse": true
     }
   ]
 }
