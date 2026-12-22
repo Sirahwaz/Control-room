@@ -145,9 +145,14 @@ jobs:
           for required in site/index.html site/iaitrader.html site/viabtc.html site/revenue-forge.html site/midad-control-v2.js site/midad-control-v2.css site/revenue/checkout-attribution.js site/revenue/checkout-key.js; do
             test -s "mobile/www/$required" || { echo "Missing bundled MIDAD station: $required"; exit 1; }
           done
-          for required in midad-browser-mesh.html midad-browser-mesh.css midad-browser-mesh.js human-bridge.html human-bridge.css human-bridge.js; do
-            test -s "mobile/www/$required" || { echo "Missing bundled mobile surface: $required"; exit 1; }
-          done
+          # Every surface the selected product declares must have landed in the bundle.
+          # midad-mobile declares three web assets, midad-mobile-next declares nine (including the
+          # Browser Mesh and Human Bridge pages), so the requirement follows the product declaration
+          # instead of a hardcoded list. The station checks above stay unconditional.
+          while IFS= read -r asset; do
+            [ -z "$asset" ] && continue
+            test -s "mobile/www/$(basename "$asset")" || { echo "Missing bundled product surface: $asset"; exit 1; }
+          done <<< "$ASSETS"
           grep -Fq './midad-browser-mesh.html' mobile/www/index.html
           grep -Fq './human-bridge.html' mobile/www/index.html
 
