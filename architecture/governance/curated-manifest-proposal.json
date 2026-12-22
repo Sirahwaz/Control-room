@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-22T02:22:04.770Z",
+  "generatedAt": "2026-12-22T21:17:19.841Z",
   "curatesManifest": "architecture/governance/manifest.json",
   "status": "proposal_only_owner_ratification_required",
   "rationale": "These repositories exist on the owner account but are absent from the curated audit manifest and from every other governance record. The entries below follow the curated entry shape; roles are proposals, not ratified facts.",

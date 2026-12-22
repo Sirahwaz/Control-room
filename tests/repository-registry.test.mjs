@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { classifyDrift } from "../tools/architecture-governance/repository-registry-sync.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
 const registry = JSON.parse(readFileSync(`${root}architecture/governance/repository-registry.json`, "utf8"));
@@ -90,4 +91,47 @@ test("the governance workflow wires both the registry tests and the curated vali
   const workflow = readFileSync(`${root}.github/workflows/midad-governance-registry-check.yml`, "utf8");
   assert.match(workflow, /tests\/repository-registry\.test\.mjs/);
   assert.match(workflow, /tools\/architecture-governance\/cli\.mjs/);
+});
+
+test("the drift check separates governance structure from repository activity", () => {
+  const generated = { registry, proposal };
+
+  // A settled pair of governance documents drifts in no direction at all.
+  assert.deepEqual(classifyDrift(generated, generated), {
+    structural: [],
+    activity: [],
+    activityRepositories: []
+  });
+
+  // Repository activity alone (pushedAt) must never count as a governance change.
+  const moved = JSON.parse(JSON.stringify(registry));
+  moved.repositories.find((repo) => repo.fullName === "Sirahwaz/Control-room").pushedAt = "2027-01-01T00:00:00Z";
+  const activityOnly = classifyDrift({ registry, proposal }, { registry: moved, proposal });
+  assert.deepEqual(activityOnly.structural, [], "activity must not be reported as structural drift");
+  assert.deepEqual(activityOnly.activityRepositories, ["Sirahwaz/Control-room"]);
+
+  // Anything that changes governance meaning must stay structural.
+  const reshaped = JSON.parse(JSON.stringify(registry));
+  reshaped.repositories[0].curatedRole = "renamed_role";
+  const structural = classifyDrift({ registry, proposal }, { registry: reshaped, proposal });
+  assert.ok(structural.structural.length > 0, "a renamed role must be structural drift");
+  assert.deepEqual(structural.activity, [], "a renamed role must not be excused as activity");
+
+  // The regeneration clock is neither class: it always differs by construction.
+  const reclocked = JSON.parse(JSON.stringify(registry));
+  reclocked.generatedAt = "2027-01-01T00:00:00Z";
+  assert.deepEqual(classifyDrift({ registry, proposal }, { registry: reclocked, proposal }), {
+    structural: [],
+    activity: [],
+    activityRepositories: []
+  });
+});
+
+test("the drift check publishes both classes and keeps activity opt in only", () => {
+  const tool = readFileSync(`${root}tools/architecture-governance/repository-registry-sync.mjs`, "utf8");
+  assert.match(tool, /REGISTRY_DRIFT=/);
+  assert.match(tool, /REGISTRY_ACTIVITY_DRIFT=/);
+  assert.match(tool, /REGISTRY_STRUCTURAL_FIELDS=/);
+  assert.match(tool, /--fail-on-activity/);
+  assert.match(tool, /REGISTRY_WRITTEN/);
 });

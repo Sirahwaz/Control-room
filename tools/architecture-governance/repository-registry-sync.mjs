@@ -10,10 +10,17 @@
  * Usage:
  *   gh auth status                     # the tool reads the live listing through the gh CLI
  *   node tools/architecture-governance/repository-registry-sync.mjs --write
- *   node tools/architecture-governance/repository-registry-sync.mjs           # drift check, exit 1 on drift
+ *   node tools/architecture-governance/repository-registry-sync.mjs                    # drift check
+ *   node tools/architecture-governance/repository-registry-sync.mjs --fail-on-activity # strict drift check
+ *
+ * The drift check separates two classes, because they do not mean the same thing:
+ *   structural  repositories, roles, boundaries, coverage, proposal entries: needs a new commit.
+ *   activity    pushedAt, statusEvidence and the generated review note: it lapses within seconds of
+ *               any push to the owner account, so it does not fail the check unless --fail-on-activity.
  */
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 
 const REGISTRY_PATH = "architecture/governance/repository-registry.json";
 const PROPOSAL_PATH = "architecture/governance/curated-manifest-proposal.json";
@@ -149,25 +156,89 @@ function buildRegistry() {
   };
 }
 
-const args = new Set(process.argv.slice(2));
-const { registry, proposal } = buildRegistry();
-const serialized = `${JSON.stringify(registry, null, 2)}\n`;
-const proposalSerialized = `${JSON.stringify(proposal, null, 2)}\n`;
+/**
+ * Difference between the governance documents on disk and freshly generated ones, as differing
+ * JSON paths. Activity-bearing leaves are classified separately from structural ones.
+ */
+const ACTIVITY_LEAF_KEYS = new Set(["pushedAt", "statusEvidence", "reviewNote"]);
+/** Regenerated clock, never governance content: excluded from both drift classes. */
+const VOLATILE_LEAF_KEYS = new Set(["generatedAt"]);
+const DOCUMENT_PATHS = /^\/(registry|proposal)\/(repositories|proposedEntries)\/(\d+)\//;
 
-if (args.has("--write")) {
-  writeFileSync(REGISTRY_PATH, serialized);
-  writeFileSync(PROPOSAL_PATH, proposalSerialized);
-  console.log(`REGISTRY_WRITTEN live=${registry.coverage.liveRepositories} curated=${registry.coverage.curatedManifestRepositories} covered=${registry.coverage.coveredByCuratedManifest}`);
-} else {
+function diffPaths(left, right, path, out) {
+  if (JSON.stringify(left) === JSON.stringify(right)) return out;
+  const bothContainers =
+    left !== null &&
+    right !== null &&
+    typeof left === "object" &&
+    typeof right === "object" &&
+    Array.isArray(left) === Array.isArray(right);
+  if (!bothContainers) {
+    out.push(path);
+    return out;
+  }
+  for (const key of new Set([...Object.keys(left), ...Object.keys(right)])) {
+    if (VOLATILE_LEAF_KEYS.has(key)) continue;
+    diffPaths(left[key], right[key], `${path}/${key}`, out);
+  }
+  return out;
+}
+
+/**
+ * @param {{registry: unknown, proposal: unknown}} existing governance documents on disk
+ * @param {{registry: unknown, proposal: unknown}} generated governance documents from the live listing
+ * @returns {{structural: string[], activity: string[], activityRepositories: string[]}}
+ */
+export function classifyDrift(existing, generated) {
+  const leafKey = (path) => path.slice(path.lastIndexOf("/") + 1);
+  const paths = diffPaths(existing, generated, "", []);
+  const structural = paths.filter((path) => !ACTIVITY_LEAF_KEYS.has(leafKey(path)));
+  const activity = paths.filter((path) => ACTIVITY_LEAF_KEYS.has(leafKey(path)));
+  const activityRepositories = [];
+  for (const path of activity) {
+    const match = DOCUMENT_PATHS.exec(path);
+    if (!match) continue;
+    const [, document, collection, index] = match;
+    const entry =
+      generated[document]?.[collection]?.[Number(index)] ?? existing[document]?.[collection]?.[Number(index)];
+    if (entry?.fullName && !activityRepositories.includes(entry.fullName)) {
+      activityRepositories.push(entry.fullName);
+    }
+  }
+  return { structural, activity, activityRepositories };
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const args = new Set(process.argv.slice(2));
+  const { registry, proposal } = buildRegistry();
+  const serialized = `${JSON.stringify(registry, null, 2)}\n`;
+  const proposalSerialized = `${JSON.stringify(proposal, null, 2)}\n`;
+
+  if (args.has("--write")) {
+    writeFileSync(REGISTRY_PATH, serialized);
+    writeFileSync(PROPOSAL_PATH, proposalSerialized);
+    console.log(`REGISTRY_WRITTEN live=${registry.coverage.liveRepositories} curated=${registry.coverage.curatedManifestRepositories} covered=${registry.coverage.coveredByCuratedManifest}`);
+    process.exit(0);
+  }
+
   let existing;
+  let existingProposal;
   try {
     existing = JSON.parse(readFileSync(REGISTRY_PATH, "utf8"));
+    existingProposal = JSON.parse(readFileSync(PROPOSAL_PATH, "utf8"));
   } catch {
     console.error("REGISTRY_MISSING: run with --write first");
     process.exit(1);
   }
-  const strip = (value) => ({ ...value, generatedAt: null });
-  const drift = JSON.stringify(strip(existing)) !== JSON.stringify(strip(registry));
-  console.log(`REGISTRY_DRIFT=${drift ? "YES" : "NO"} live=${registry.coverage.liveRepositories} covered=${registry.coverage.coveredByCuratedManifest}`);
-  process.exit(drift ? 1 : 0);
+
+  const { structural, activity, activityRepositories } = classifyDrift(
+    { registry: existing, proposal: existingProposal },
+    { registry, proposal }
+  );
+
+  console.log(`REGISTRY_DRIFT=${structural.length ? "YES" : "NO"} live=${registry.coverage.liveRepositories} covered=${registry.coverage.coveredByCuratedManifest}`);
+  console.log(`REGISTRY_ACTIVITY_DRIFT=${activity.length ? activityRepositories.join(",") || "YES" : "NO"}`);
+  if (structural.length) console.log(`REGISTRY_STRUCTURAL_FIELDS=${structural.join(",")}`);
+  if (structural.length) process.exit(1);
+  process.exit(args.has("--fail-on-activity") && activity.length ? 1 : 0);
 }
