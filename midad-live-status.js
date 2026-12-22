@@ -1,5 +1,5 @@
 (function(){
-  var API="https://froegigfmpmvtecztfb.supabase.co/functions/v1/midad_live_status";
+  var API="https://froegigfmpmvtecztfbf.supabase.co/functions/v1/midad_live_status";
   var el=null,restore=null;
   function stateRead(){try{var saved=localStorage.getItem("midad_live_ops_state");if(window.matchMedia&&window.matchMedia("(max-width:760px)").matches)return "collapsed";return saved||"collapsed"}catch(e){return"collapsed"}}
   function stateWrite(v){try{localStorage.setItem("midad_live_ops_state",v)}catch(e){}}
