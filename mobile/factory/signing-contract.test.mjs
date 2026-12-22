@@ -22,6 +22,15 @@ test("copies signing secrets only into lowercase local shell variables", () => {
 });
 
 test("non-debug release channels fail closed when persistent signing is absent", () => {
-  assert.ok(workflow.includes('if [ "$RELEASE_CHANNEL" != "debug" ]; then'));
-  assert.match(workflow, /Internal, beta and production builds require persistent Android signing secrets/);
+  // The signing step is channel driven: only the debug channel may generate an ephemeral key, and every
+  // other channel must present all four documented secrets or the step stops before signing anything.
+  // 323ed15f moved this guard from a secret-presence check to a channel check and named the missing
+  // secret, so this assertion pins the guard as the workflow states it today.
+  assert.match(workflow, /if \[ "\$RELEASE_CHANNEL" = "debug" \]; then/);
+  assert.match(
+    workflow,
+    /for name in MIDAD_ANDROID_KEYSTORE_BASE64 MIDAD_ANDROID_KEYSTORE_PASSWORD MIDAD_ANDROID_KEY_ALIAS MIDAD_ANDROID_KEY_PASSWORD; do/
+  );
+  assert.match(workflow, /Missing required permanent signing secret: \$name/);
+  assert.match(workflow, /exit 1/);
 });
