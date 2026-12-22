@@ -1,0 +1,47 @@
+name: MIDAD Workflow Integrity
+
+# Guards the workflow files themselves.
+#
+# On 2026-11-21 the commit "feat(mobile): ship MIDAD Mobile Next v0.5.1" (323ed15f) left
+# .github/workflows/midad-mobile-factory.yml unparseable: an orphaned shell fragment ended its
+# `path: |` block scalar early and the previous revision of the same job was appended verbatim.
+# GitHub could not start that workflow at all, so all 400 recorded runs of it failed with zero
+# jobs, and main stayed red for weeks because no gate inspected the workflow files.
+# This workflow is that missing gate: structural integrity, duplicated step blocks, job/step shape.
+on:
+  push:
+    branches: [main, "fix/**", "ci/**", "chore/**"]
+    paths:
+      - ".github/workflows/**"
+      - "tools/ci/**"
+      - "tests/workflow-integrity.test.mjs"
+  pull_request:
+    paths:
+      - ".github/workflows/**"
+      - "tools/ci/**"
+      - "tests/workflow-integrity.test.mjs"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: workflow-integrity-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  workflow-integrity:
+    name: Workflow files must stay structurally startable
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Workflow integrity guard
+        run: node tools/ci/workflow-integrity-check.mjs
+      - name: Guard regression tests
+        run: node --test tests/workflow-integrity.test.mjs
