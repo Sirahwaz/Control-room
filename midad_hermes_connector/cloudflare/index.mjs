@@ -408,7 +408,8 @@ async function handleMcp(request, env, ctx, config) {
         if (name === "hermes_run_task" && !canWrite) {
           return mcpResult(parsed.id, oauthRequiredToolResult({
             resourceMetadataUrl: config.issuer + "/.well-known/oauth-protected-resource/mcp",
-            description: "MIDAD Hermes task submission permission is required."
+            description: "MIDAD Hermes task submission permission is required.",
+            scopes: [READ_SCOPE, WRITE_SCOPE]
           }));
         }
         if (!["hermes_device_status", "hermes_task_status", "hermes_run_task"].includes(name)) {
