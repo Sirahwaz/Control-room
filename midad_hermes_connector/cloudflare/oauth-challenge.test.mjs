@@ -36,3 +36,15 @@ test("OAuth challenge metadata neutralizes line breaks and backslash injection",
   assert.equal(challenge.includes("\n"), false);
   assert.ok(challenge.includes('error_description="write required  error=\\"invalid_token\\""'));
 });
+
+test("write-scope step-up challenge requests baseline read and task-write scopes", () => {
+  const result = oauthRequiredToolResult({
+    resourceMetadataUrl: "https://midad-hermes-connector.midadbot.workers.dev/.well-known/oauth-protected-resource/mcp",
+    description: "MIDAD Hermes task submission permission is required.",
+    scopes: ["mcp:read", "mcp:task:write"]
+  });
+  assert.equal(
+    result._meta["mcp/www_authenticate"][0],
+    'Bearer resource_metadata="https://midad-hermes-connector.midadbot.workers.dev/.well-known/oauth-protected-resource/mcp", error="insufficient_scope", error_description="MIDAD Hermes task submission permission is required.", scope="mcp:read mcp:task:write"'
+  );
+});
