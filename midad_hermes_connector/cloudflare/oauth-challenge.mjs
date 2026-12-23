@@ -6,11 +6,12 @@ function quote(value) {
     .replaceAll("\n", " ");
 }
 
-export function oauthRequiredToolResult({ resourceMetadataUrl, description }) {
+export function oauthRequiredToolResult({ resourceMetadataUrl, description, scopes = [] }) {
   const challenge = [
     'Bearer resource_metadata="' + quote(resourceMetadataUrl) + '"',
     'error="insufficient_scope"',
-    'error_description="' + quote(description) + '"'
+    'error_description="' + quote(description) + '"',
+    ...(scopes.length ? ['scope="' + quote(scopes.join(" ")) + '"'] : [])
   ].join(", ");
   return {
     isError: true,
