@@ -14,6 +14,7 @@ import { oauthRequiredToolResult } from "./oauth-challenge.mjs";
 import { classifyApprovalFailure } from "./oauth-approval-errors.mjs";
 import { authorizationSuccessResponse } from "./authorization-response.mjs";
 import { toolDefinitions } from "./tool-definitions.mjs";
+import { createProtectedResourceMetadata } from "./protected-resource-metadata.mjs";
 
 const READ_SCOPE = "mcp:read";
 const WRITE_SCOPE = "mcp:task:write";
@@ -81,11 +82,10 @@ function makeOAuthServer(env, config) {
 
 function makeMcpResourceServer(oauth, config) {
   return new OAuthResourceServer({
-    resourceMetadata: {
+    resourceMetadata: createProtectedResourceMetadata({
       resource: config.resource,
-      authorization_servers: [config.issuer],
-      resource_name: "MIDAD Hermes Agent"
-    },
+      issuer: config.issuer
+    }),
     requiredScopes: [READ_SCOPE],
     validateToken: env => (resource, token) => oauth.validateToken(resource, token, env),
     handler: {
