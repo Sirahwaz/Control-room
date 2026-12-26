@@ -1,6 +1,6 @@
 # MIDAD Hermes ↔ ChatGPT Connector — Architecture Contract v1
 
-**State:** Verified protocol foundation; production integration blocked by identity, hosting, publication and device gates.
+**State:** OAuth/MCP Worker and Continuity Worker deployment verified on 2026-12-18; end-to-end identity, token exchange, device pairing and public app distribution remain pending.
 **Owner-approved identity project:** Supabase `midad-core` (`btkxsrqjgriaafzsacei`, `eu-central-1`).
 **OAuth implementation:** `@cloudflare/workers-oauth-provider` v1.4.0 (OAuth authorization server and token issuer).
 **MCP distribution target:** Public ChatGPT Plugin Directory / Apps Directory review, not a private custom MCP connection.
@@ -67,7 +67,7 @@ Why this split:
 Pin `@cloudflare/workers-oauth-provider@1.4.0` and use the split Authorization Server / Resource Server API:
 - One authorization Worker handles `/authorize`, token, revocation and authorization metadata.
 - One MCP Resource Worker handles `/mcp`, protected-resource metadata and tool calls.
-- Bind `OAUTH_KV` to the authorization Worker. This is a new resource and must not be provisioned until Cloudflare quota, free-tier limits and explicit release approval are confirmed.
+- `cloudflare/wrangler.jsonc` now declares the `OAUTH_KV` namespace binding. Connector deployment run #33 succeeded with this configuration; verify the binding and current free-tier usage through non-disclosing runtime checks, and do not create a duplicate namespace.
 - Enable CIMD with `clientIdMetadataDocumentEnabled: true` and Cloudflare's `global_fetch_strictly_public` compatibility flag. This is required for safe, public client metadata fetches.
 - Prefer CIMD for ChatGPT's client identity. Enable DCR only when a tested compatibility requirement demands it; constrain client registration and redirect URIs.
 - Require Authorization Code + PKCE S256. Keep implicit flow disabled. Bind every grant/token to exactly one canonical MCP resource and validate issuer, audience, expiration, scopes and client identity.
@@ -77,12 +77,7 @@ Pin `@cloudflare/workers-oauth-provider@1.4.0` and use the split Authorization S
 
 ## 5. Supabase identity and onboarding
 
-The owner selected project `btkxsrqjgriaafzsacei`. It is `ACTIVE_HEALTHY`; read-only inventory showed:
-- `auth.users = 0`
-- `auth.identities = 0`
-- no public base tables were returned by the inventory query.
-
-The existing project is the selected identity source, but it does not yet contain a registered user. The first MIDAD identity must be created through the real approved MIDAD sign-in path; no fake account or credentials are generated.
+The owner selected project `midad-core` (`btkxsrqjgriaafzsacei`) as the canonical identity source. The counts recorded in earlier architecture notes are historical and conflict with later inventory context; they must not be treated as the current account state. Recheck `auth.users` and `auth.identities` read-only immediately before accepting the OAuth onboarding gate. Any owner identity must be created or linked only through the real approved MIDAD sign-in path; do not synthesize accounts or credentials.
 
 The Cloudflare authorization UI must authenticate against Supabase Auth using a supported upstream sign-in method, validate the resulting Supabase session/JWT signature and issuer through the project's JWKS, and obtain the immutable Supabase `sub`. Bind that subject to the Cloudflare OAuth grant. Do not accept a subject from query parameters or client-supplied JSON. Persist only the minimum identity metadata.
 
@@ -94,7 +89,7 @@ Supabase native OAuth Server activation is not a prerequisite for this brokered 
 - Reuse the dedicated `HERMES_TASK` workload. It requires both `hermes-agent-execution` and `hermes-api-loopback`; it is isolated from CPU, WebGPU, Browser Run and generic nodes.
 - Existing workload contract: bounded `{task, context}`; one attempt; zero-cost ceiling; expired/ambiguous outcomes move to `RECONCILIATION_REQUIRED`, never automatic duplicate execution.
 - Preserve existing browser-agent gateway and queue. Do not create a parallel task database, Durable Object, Queue or second device runtime.
-- The existing Continuity Worker, Queues and Vault are source-only until actual deployment is independently verified. A CI dry-run is not a production deployment.
+- Continuity deployment run #208 completed successfully on 2026-12-18: idempotent Queue creation, Worker deployment with Durable Object/Queue bindings, Worker secret installation and public `/health` verification all passed. The connector's `CONTINUITY_LEDGER` service binding targets `midad-continuity-ledger`. Vault state is not independently established by that run and must not be inferred.
 
 ## 7. Android device pairing and relay
 
@@ -132,34 +127,33 @@ Do not expose an unauthenticated arbitrary shell, cross-owner task listing, cred
 ## 10. Verified status and blockers
 
 **VERIFIED**
-- Canonical identity project selected by the owner: `btkxsrqjgriaafzsacei`, `ACTIVE_HEALTHY`.
-- Read-only Auth inventory: zero users and zero identities.
-- Existing migrations and Edge Functions inventoried; none were replaced.
-- Existing policy/relay/OAuth helper tests passed on the PR branch.
-- Updated PR documentation is committed and CI for `MIDAD Hermes Connector Policy Tests` passed (run #32).
-- The PR-specific Control Room, FIX, Factory X Registry, Mobile Factory X, Compute Fabric, Architecture Governance, Continuity dry-run and Agentation E2E checks completed successfully at the last verification.
+- Canonical identity project selected by the owner: `midad-core` (`btkxsrqjgriaafzsacei`). Current Auth user/identity counts are intentionally marked for fresh read-only verification because prior notes conflict.
+- Connector deployment run [#33](https://github.com/Sirahwaz/Control-room/actions/runs/50356534448) completed successfully on 2026-12-18 from `main` at commit `afce3c3e861d8c7f8138bbcad65da3e9e46b0c47`. Connector tests, relay tests, Worker bundle validation, OAuth/MCP Worker publication and runtime secret installation all passed.
+- The connector deployment workflow verified both public authorization-server and protected-resource metadata endpoints returned HTTP 200.
+- `cloudflare/wrangler.jsonc` declares the `OAUTH_KV` binding and `CONTINUITY_LEDGER` service binding; the deployed Worker accepted this configuration.
+- Continuity deployment run [#208](https://github.com/Sirahwaz/Control-room/actions/runs/50358743952) completed successfully on 2026-12-18 from the same commit. Queue creation, Worker + Durable Object + Queue binding deployment, Worker secret installation and public `/health` verification passed.
+- Existing policy, OAuth helper, relay and Worker bundle tests ran successfully in connector deployment run #33.
 
 **PENDING / BLOCKED**
-- The Cloudflare OAuth Authorization Worker and MCP Resource Worker are not implemented/deployed.
-- Supabase upstream login, consent UI and first owner identity are not implemented/verified.
-- Cloudflare KV namespace `OAUTH_KV`, Worker routes, service binding, secrets and deployment are absent.
-- No public MCP HTTPS endpoint, public plugin package, publisher verification, `api.apps.write` confirmation, OpenAI submission or app approval exists.
-- Public app availability on the user's Free plan, in their region and in the Android app must be checked after directory publication; private custom MCP is not available on the current client/plan.
-- The Continuity Worker, Queue and Vault are not deployed.
-- No Android outbound Hermes adapter, active pairing, or completed end-to-end task exists. The last OnDev local health check found no listening Hermes API on port 8642.
-- This ChatGPT session has no direct access to the user's Android OnDev process.
+- Live Supabase sign-in/consent and current owner identity mapping have not been independently accepted through a browser session; recheck current Auth inventory before proceeding.
+- OAuth authorization-code + PKCE exchange, token refresh/revocation, exact resource-audience enforcement and authenticated MCP tool calls have not been proven by the deployment metadata checks.
+- The public Workers endpoint and OAuth metadata are deployed, but no public app package submission, publisher verification, `api.apps.write` confirmation, OpenAI review or approval exists.
+- Public app availability on the user's Free plan, in the user's region and in Android must be checked after publication; private custom MCP is not available on the current client/plan.
+- Continuity Worker and Queues are deployed; Vault state was not proven by run #208 and remains to be independently checked if required by the final relay design.
+- The Node.js outbound relay source exists, but no evidence in runs #33/#208 proves current phone installation, authenticated device pairing, fresh heartbeat, or a completed end-to-end Hermes task.
+- This ChatGPT session has no direct process access to the Android OnDev environment; device-side status must be obtained through the approved relay or a user-visible local health check.
 
 ## 11. Release gates
 
 1. Confirm OpenAI Platform publisher verification, `api.apps.write`, data-residency eligibility and public-directory submission eligibility.
-2. Implement and test the Cloudflare OAuth Provider v1.4.0 Authorization Worker, resource binding, CIMD, consent/login and Supabase identity resolution.
-3. Implement and test the Cloudflare MCP Resource Worker and narrowly scoped tools over the existing Continuity Ledger.
-4. Verify Supabase first-user onboarding and identity mapping.
-5. Provision `OAUTH_KV` and Worker bindings only after checking no-cost limits and explicit approval.
-6. Verify live OpenAI discovery, PKCE, CIMD, resource parameter, audience enforcement, refresh rotation and revocation.
-7. Deploy and verify existing Continuity infrastructure without replacing it.
-8. Install/pair the Android outbound adapter and complete a harmless end-to-end task with evidence.
-9. Prepare the required plugin package, privacy policy, reviewer access and exactly five positive / three negative review cases; submit and await OpenAI review.
-10. Confirm the published app can be invoked in the user's Free/Android ChatGPT client.
+2. Run live Supabase sign-in/consent and OAuth authorization-code + PKCE, refresh, revocation, resource-audience and scope-enforcement tests against the already-deployed Worker.
+3. Verify `tools/list` and the read-only `hermes_device_status` / `hermes_task_status` MCP calls after OAuth; keep `hermes_run_task` disabled until pairing and authorization tests pass.
+4. Recheck current Supabase Auth user/identity inventory and validate the verified owner subject mapping.
+5. Verify the existing `OAUTH_KV` binding and Cloudflare quota without creating a duplicate namespace or paid resource.
+6. Verify deployed metadata/discovery from an independent client; deployment workflow checks already returned HTTP 200.
+7. Preserve the existing Continuity deployment; run #208 already verified Worker, Durable Object, Queues and `/health`.
+8. Install/pair the Node.js outbound relay in the authorized Android/Linux environment and complete a harmless read-only end-to-end task with evidence.
+9. Prepare the public app package, privacy policy, reviewer access, exactly five positive and three negative review cases; submit only after publisher eligibility is verified.
+10. Confirm published-app availability in the user's Free plan, region and Android client after approval.
 
 No production secrets, Supabase Auth settings, account, migration, Cloudflare resource, DNS record, billing setting, phone setting or production deployment were changed in this work session.
