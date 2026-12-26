@@ -1,0 +1,52 @@
+name: MIDAD Endpoint Registry Guard
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "architecture/governance/midad-endpoints.json"
+      - "tools/architecture-governance/endpoint-registry-check.mjs"
+      - "tests/midad-endpoint-registry.test.mjs"
+      - ".github/workflows/midad-endpoint-registry-guard.yml"
+      - "midad-live-status.js"
+      - "mobile/web/omni-agent.html"
+      - "tools/midad-miner-sensor/**"
+      - "supabase/functions/telegram_bot/**"
+      - "supabase/functions/**"
+  push:
+    branches: [main, "fix/**", "chore/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  endpoint-registry:
+    name: Enforce the single endpoint registry and block retired project refs
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Validate checker syntax
+        run: node --check tools/architecture-governance/endpoint-registry-check.mjs
+
+      - name: Run the endpoint registry check
+        run: node tools/architecture-governance/endpoint-registry-check.mjs --report "$RUNNER_TEMP/midad-endpoint-registry-report.json"
+
+      - name: Run the endpoint registry guard tests
+        run: node --test tests/midad-endpoint-registry.test.mjs
+
+      - name: Upload endpoint registry report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: midad-endpoint-registry-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/midad-endpoint-registry-report.json
+          if-no-files-found: warn
+          retention-days: 30
