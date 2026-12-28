@@ -52,7 +52,7 @@ export function writeToolDefinitions() {
       required: ["task"],
       additionalProperties: false
     },
-    annotations: { readOnlyHint: false, openWorldHint: false, destructiveHint: false }
+    annotations: { readOnlyHint: false, openWorldHint: true, destructiveHint: false }
   }];
 }
 
