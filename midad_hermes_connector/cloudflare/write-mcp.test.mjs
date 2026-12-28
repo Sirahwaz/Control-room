@@ -25,7 +25,7 @@ test("rejects missing and incorrect bearer tokens before enqueue", async () => {
     enqueueTask: async () => { calls++; return {}; }
   });
   const missing = await handler(request({ jsonrpc: "2.0", id: 1, method: "tools/list" }, ""));
-  const wrong = await handler(request({ jsonrpc: "2.0", id: 2, method: "tools/list" }, "Bearer wrong-token"));
+  const wrong = await handler(request({ jsonrpc: "2.0", id: 2, method: "tools/list" }, "Bearer wrong-token-1234567890-abcdefghijklmnopqrstuvwxyz"));
   assert.equal(missing.status, 401);
   assert.equal(wrong.status, 401);
   assert.equal(calls, 0);
