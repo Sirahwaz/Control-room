@@ -87,9 +87,9 @@ Deno.serve(async (req: Request) => {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(jobId)) {
     return reply({ok:false,error:"invalid_job_id"},400);
   }
-  if (!["start","deliver","hold"].includes(action)) return reply({ok:false,error:"invalid_action"},400);
+  if (!["start","deliver","hold","resume"].includes(action)) return reply({ok:false,error:"invalid_action"},400);
   const note = typeof body.note==="string" ? body.note.trim() : "";
-  if ((action==="deliver" || action==="hold") && (note.length<8 || note.length>2000)) {
+  if ((action==="deliver" || action==="hold" || action==="resume") && (note.length<8 || note.length>2000)) {
     return reply({ok:false,error:"note_required"},400);
   }
   const {data,error} = await db.rpc("midad_admin_transition_fulfillment",{
