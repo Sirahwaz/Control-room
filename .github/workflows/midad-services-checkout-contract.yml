@@ -19,6 +19,7 @@ on:
       - 'supabase/functions/midad_fulfillment_admin/**'
       - 'supabase/functions/midad_fulfillment_console/**'
       - 'tests/fulfillment-console-resume.contract.test.mjs'
+      - 'tests/payment-evidence-review.contract.test.mjs'
       - 'tests/fixtures/**'
       - 'supabase/migrations/**'
       - 'supabase/functions/midad_payment_intents/**'
@@ -76,7 +77,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y postgresql-client
-      - run: node --test tests/services-checkout.contract.test.mjs tests/checkout-fulfillment.contract.test.mjs tests/fulfillment-intake-concurrency.contract.test.mjs tests/fulfillment-admin.contract.test.mjs tests/fulfillment-resume.contract.test.mjs tests/fulfillment-console-resume.contract.test.mjs
+      - run: node --test tests/services-checkout.contract.test.mjs tests/checkout-fulfillment.contract.test.mjs tests/fulfillment-intake-concurrency.contract.test.mjs tests/fulfillment-admin.contract.test.mjs tests/fulfillment-resume.contract.test.mjs tests/fulfillment-console-resume.contract.test.mjs tests/payment-evidence-review.contract.test.mjs
       - name: Real PostgreSQL concurrent fulfillment intake test
         run: bash tests/fulfillment-intake-concurrency.integration.sh
       - name: Real PostgreSQL payment reconciliation safety test
