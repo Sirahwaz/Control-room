@@ -6,7 +6,7 @@ const admin = await readFile(new URL('../supabase/functions/midad_fulfillment_ad
 const allowedOrigin = 'https://btkxsrqjgriaafzsacei.supabase.co';
 
 test('fulfillment admin API allows only the same-origin control console', () => {
-  assert.match(admin, new RegExp('const ALLOWED_ORIGIN = "' + allowedOrigin.replaceAll('.', '\\\\.') + '"'));
+  assert.ok(admin.includes('const ALLOWED_ORIGIN = "' + allowedOrigin + '";'));
   assert.match(admin, /req\.headers\.get\("origin"\)/);
   assert.match(admin, /origin && origin !== ALLOWED_ORIGIN/);
   assert.match(admin, /"access-control-allow-origin": ALLOWED_ORIGIN/);
