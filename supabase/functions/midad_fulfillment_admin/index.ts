@@ -44,6 +44,47 @@ Deno.serve(async (req: Request) => {
 
   if (req.method === "GET") {
     const url = new URL(req.url);
+    if (url.searchParams.get("view") === "receipts") {
+      const { data: receipts, error: receiptError } = await db.from("midad_wallet_receipts")
+        .select("id,wallet_id,tx_hash,asset,mint,network,amount,direction,commitment,evidence,detected_at")
+        .order("detected_at", { ascending: false }).limit(50);
+      if (receiptError) return reply({ok:false,error:"receipts_lookup_failed"},503);
+      const walletIds = [...new Set((receipts || []).map((r:any)=>r.wallet_id))];
+      const [{data: wallets,error: walletError},{data: intents,error: intentError}] = await Promise.all([
+        walletIds.length ? db.from("midad_wallets").select("id,address").in("id",walletIds) : Promise.resolve({data:[],error:null}),
+        db.from("midad_payment_intents").select("id,external_reference,expected_amount,asset,network,recipient_address,status,expires_at,receipt_id").in("status",["PENDING","REVIEW"]).limit(200)
+      ]);
+      if (walletError || intentError) return reply({ok:false,error:"receipt_context_lookup_failed"},503);
+      const addressByWallet = new Map((wallets||[]).map((w:any)=>[w.id,w.address]));
+      const linked = new Set((intents||[]).map((i:any)=>i.receipt_id).filter(Boolean));
+      const result = (receipts||[]).flatMap((r:any)=>{
+        const evidence = r.evidence || {};
+        const state = typeof evidence.reconciliation_state === "string" ? evidence.reconciliation_state : "UNMATCHED";
+        if (state === "MATCHED" || (linked.has(r.id) && state !== "REVIEW")) return [];
+        const address = addressByWallet.get(r.wallet_id) || "";
+        const candidates = (intents||[]).filter((i:any)=>
+          i.asset === r.asset && i.network === r.network &&
+          (i.recipient_address||"").toLowerCase() === address.toLowerCase() &&
+          (i.expires_at == null || new Date(i.expires_at).getTime() >= new Date(r.detected_at).getTime())
+        ).map((i:any)=>({
+          id:i.id, external_reference:i.external_reference, expected_amount:i.expected_amount,
+          status:i.status, exact_amount:i.expected_amount === r.amount
+        }));
+        return [{
+          id:r.id, tx_hash:r.tx_hash, asset:r.asset, network:r.network, amount:r.amount,
+          mint:r.mint, direction:r.direction, commitment:r.commitment, detected_at:r.detected_at,
+          reconciliation_state:state,
+          review_reason:typeof evidence.review_reason === "string" ? evidence.review_reason : null,
+          independently_verified:evidence.independently_verified === true,
+          chain_id:typeof evidence.chain_id === "string" ? evidence.chain_id : null,
+          confirmations:Number.isFinite(Number(evidence.confirmations)) ? Number(evidence.confirmations) : null,
+          recipient:typeof evidence.recipient === "string" ? evidence.recipient : null,
+          contract_address:typeof evidence.contract_address === "string" ? evidence.contract_address : (typeof evidence.token_contract === "string" ? evidence.token_contract : null),
+          candidates
+        }];
+      });
+      return reply({ok:true,receipts:result,limit:50,read_only:true});
+    }
     const allowed = new Set(["AWAITING_CUSTOMER_INPUT","READY_FOR_REVIEW","IN_PROGRESS","DELIVERED","ON_HOLD","NEEDS_CLASSIFICATION"]);
     const status = url.searchParams.get("status");
     if (status && !allowed.has(status)) return reply({ok:false,error:"invalid_status_filter"},400);
