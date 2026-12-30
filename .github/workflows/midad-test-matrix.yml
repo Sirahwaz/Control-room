@@ -1,0 +1,45 @@
+name: MIDAD Test Matrix
+
+# Two runtimes, two lanes. Node's discovery sweeps up the Deno Edge Function tests and reports
+# "Deno is not defined", so this workflow runs each runtime over only the tests it can execute.
+on:
+  push:
+    branches: [main, "fix/**", "ci/**", "chore/**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  node-suite:
+    name: Node test suite (Deno function tests excluded)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install isolated Playwright runtime
+        if: hashFiles('tests/service-worker-cache-runtime.test.cjs') != ''
+        run: |
+          npm install --prefix "$RUNNER_TEMP/midad-playwright" --no-save playwright@1.56.1
+          "$RUNNER_TEMP/midad-playwright/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Run the Node test suite
+        env:
+          NODE_PATH: ${{ runner.temp }}/midad-playwright/node_modules
+        run: node tools/test/run-node-suite.mjs
+
+  deno-functions:
+    name: Deno Edge Function tests (full set)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Run the full Deno function test set
+        run: node tools/test/run-deno-suite.mjs
