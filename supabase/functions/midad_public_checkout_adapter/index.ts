@@ -66,13 +66,14 @@ Deno.serve(async (req: Request) => {
 
   const ip = req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
   const clientHash = await sha256(ip + ":" + URL);
-  const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-  const { count, error: rateError } = await db.from("midad_payment_intents")
-    .select("id", { count: "exact", head: true })
-    .filter("metadata->>checkout_client_hash", "eq", clientHash)
-    .gte("created_at", since);
-  if (rateError) return json({ ok: false, error: "rate_limit_check_failed" }, 503, origin);
-  if ((count || 0) >= 6) return json({ ok: false, error: "checkout_rate_limited" }, 429, origin);
+  const { data: rateAllowed, error: rateError } = await db.rpc("midad_consume_checkout_rate_limit", {
+    p_client_hash: clientHash,
+    p_limit: 6,
+    p_window_seconds: 3600
+  });
+  if (rateError || typeof rateAllowed !== "boolean")
+    return json({ ok: false, error: "rate_limit_check_failed" }, 503, origin);
+  if (!rateAllowed) return json({ ok: false, error: "checkout_rate_limited" }, 429, origin);
 
   const { data: route, error: routeError } = await db.from("midad_revenue_routes")
     .select("id,wallet_id,metadata,active,asset,network,route_kind")
