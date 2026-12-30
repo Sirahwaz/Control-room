@@ -24,6 +24,9 @@ jobs:
       - name: Git diff check
         run: git diff --check
 
+      - name: MIDAD SENTINEL isolated control room contract
+        run: node --test sentinel/tests/sentinel-shell.test.mjs
+
       - name: Architecture Governance unit tests
         run: node --test tests/architecture-governance.test.mjs
 
