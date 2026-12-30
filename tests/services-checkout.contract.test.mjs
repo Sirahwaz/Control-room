@@ -105,7 +105,7 @@ test('public checkout consumes an atomic database rate-limit slot before creatin
   assert.match(adapterSource, /checkout_rate_limited/);
   assert.match(migration, /create table if not exists public\.midad_checkout_rate_limits/i);
   assert.match(migration, /security definer/i);
-  assert.match(migration, /on conflict \\(client_hash\\) do update/i);
+  assert.match(migration, /on conflict \(client_hash\) do update/i);
   assert.match(migration, /revoke all on function public\.midad_consume_checkout_rate_limit/i);
   assert.match(migration, /grant execute on function public\.midad_consume_checkout_rate_limit.*service_role/i);
 });
