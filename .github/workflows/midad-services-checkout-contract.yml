@@ -1,3 +1,4 @@
+# Re-run contract and live smoke checks for the fulfillment admin CORS patch.
 name: MIDAD Services Checkout Contract
 on:
   pull_request:
@@ -13,6 +14,8 @@ on:
       - 'tests/fulfillment-intake-concurrency.contract.test.mjs'
       - 'tests/fulfillment-intake-concurrency.integration.sh'
       - 'tests/fulfillment-admin-control-plane.smoke.mjs'
+      - 'tests/fulfillment-admin.contract.test.mjs'
+      - 'supabase/functions/midad_fulfillment_admin/**'
       - 'tests/fixtures/**'
       - 'supabase/migrations/**'
       - 'supabase/functions/midad_payment_intents/**'
@@ -24,6 +27,8 @@ on:
       - 'tests/fulfillment-intake-concurrency.contract.test.mjs'
       - 'tests/fulfillment-intake-concurrency.integration.sh'
       - 'tests/fulfillment-admin-control-plane.smoke.mjs'
+      - 'tests/fulfillment-admin.contract.test.mjs'
+      - 'supabase/functions/midad_fulfillment_admin/**'
       - 'tests/fixtures/**'
       - 'supabase/migrations/**'
       - 'supabase/functions/midad_payment_intents/**'
@@ -66,7 +71,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y postgresql-client
-      - run: node --test tests/services-checkout.contract.test.mjs tests/checkout-fulfillment.contract.test.mjs tests/fulfillment-intake-concurrency.contract.test.mjs
+      - run: node --test tests/services-checkout.contract.test.mjs tests/checkout-fulfillment.contract.test.mjs tests/fulfillment-intake-concurrency.contract.test.mjs tests/fulfillment-admin.contract.test.mjs
       - name: Real PostgreSQL concurrent fulfillment intake test
         run: bash tests/fulfillment-intake-concurrency.integration.sh
       - name: Fulfillment admin control-plane smoke test

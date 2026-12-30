@@ -1,0 +1,26 @@
+name: MIDAD Fulfillment Admin CORS Smoke
+on:
+  pull_request:
+    paths:
+      - 'supabase/functions/midad_fulfillment_admin/**'
+      - 'tests/fulfillment-admin-control-plane.smoke.mjs'
+      - 'tests/fulfillment-admin.contract.test.mjs'
+      - '.github/workflows/fulfillment-admin-cors-smoke.yml'
+  push:
+    paths:
+      - 'supabase/functions/midad_fulfillment_admin/**'
+      - 'tests/fulfillment-admin-control-plane.smoke.mjs'
+      - 'tests/fulfillment-admin.contract.test.mjs'
+      - '.github/workflows/fulfillment-admin-cors-smoke.yml'
+jobs:
+  cors-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Static admin CORS and authorization contract
+        run: node --test tests/fulfillment-admin.contract.test.mjs
+      - name: Live non-mutating admin console and CORS smoke
+        run: node --test tests/fulfillment-admin-control-plane.smoke.mjs
