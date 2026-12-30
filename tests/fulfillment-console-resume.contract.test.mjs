@@ -13,3 +13,5 @@ test('resume prompts for a reason and enforces the backend length range', () => 
   assert.match(source, /note\.trim\(\)\.length>2000/);
   assert.match(source, /action,job_id:parent\.dataset\.jobId/);
 });
+
+// CI coverage: console-only resume action.
