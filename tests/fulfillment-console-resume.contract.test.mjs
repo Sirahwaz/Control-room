@@ -17,7 +17,7 @@ test('resume prompts for a reason and enforces the backend length range', () => 
 // CI coverage: console-only resume action.
 
 test('console PAGE is a valid single JavaScript string literal', () => {
-  const match = source.match(/^const PAGE = ("(?:\\\\.|[^"\\\\])*");$/m);
+  const match = source.match(/^const PAGE = ("(?:\\.|[^"\\])*");$/m);
   assert.ok(match, 'PAGE must be a valid single-line JavaScript string literal');
   const page = JSON.parse(match[1]);
   assert.match(page, /Resume work/);
