@@ -52,7 +52,7 @@ test('customer intake never accepts secrets or attachments through a file-upload
 test('customer intake exposes CORS only to the production GitHub Pages origin', () => {
   assert.match(intake, /const ALLOWED_ORIGIN = "https:\/\/sirahwaz\.github\.io"/);
   assert.match(intake, /req\.headers\.get\("origin"\) !== ALLOWED_ORIGIN/);
-  assert.match(intake, /access-control-allow-origin.*https:\/\/sirahwaz\.github\.io/);
-  assert.match(intake, /vary.*Origin/i);
+  assert.match(intake, /"access-control-allow-origin": ALLOWED_ORIGIN/);
+  assert.match(intake, /"vary": "Origin"/i);
   assert.doesNotMatch(intake, /access-control-allow-origin.*\*/i);
 });
