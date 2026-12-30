@@ -13,6 +13,8 @@ test('admin exposes a read-only receipt review view only after existing admin au
   assert.match(admin, /midad_wallet_receipts/);
   assert.match(admin, /independently_verified/);
   assert.match(admin, /reconciliation_state/);
+  assert.match(admin, /candidate_scan_may_be_truncated/);
+  assert.match(admin, /String\(i\.expected_amount\) === String\(r\.amount\)/);
   assert.match(admin, /return reply\(\{ok:true,receipts:/);
 });
 
