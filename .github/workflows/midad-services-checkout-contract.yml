@@ -1,3 +1,4 @@
+# Re-run contract and live smoke checks for the fulfillment admin CORS patch.
 name: MIDAD Services Checkout Contract
 on:
   pull_request:
