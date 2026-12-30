@@ -6,6 +6,8 @@ on:
       - 'services.catalog.mjs'
       - 'tests/services-checkout.contract.test.mjs'
       - 'supabase/functions/midad_public_checkout/index.ts'
+      - 'supabase/functions/midad_public_checkout_adapter/index.ts'
+      - 'tests/public-checkout-api.smoke.mjs'
       - '.github/workflows/midad-services-checkout-contract.yml'
   push:
     paths:
@@ -23,3 +25,5 @@ jobs:
         with:
           node-version: 22
       - run: node --test tests/services-checkout.contract.test.mjs
+      - name: Non-purchasing public checkout API smoke test
+        run: node tests/public-checkout-api.smoke.mjs
