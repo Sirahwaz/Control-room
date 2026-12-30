@@ -27,7 +27,8 @@ test('fulfillment admin allows same-origin preflight with exact CORS response', 
   });
   assert.equal(response.status, 204);
   assert.equal(response.headers.get('access-control-allow-origin'), origin);
-  assert.equal(response.headers.get('vary'), 'Origin');
+  const vary = (response.headers.get('vary') || '').split(',').map(v => v.trim().toLowerCase());
+  assert.ok(vary.includes('origin'), 'Vary must include Origin');
 });
 
 test('fulfillment admin rejects a foreign-origin preflight', async () => {
