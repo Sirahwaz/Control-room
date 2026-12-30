@@ -193,7 +193,8 @@
   <script type="module">
     import { SERVICES, isServiceInputReady } from './services.catalog.mjs';
 
-    const CHECKOUT_URL = 'https://froegigfmpmvtecztfbf.supabase.co/functions/v1/midad_public_checkout';
+    const CHECKOUT_URL = 'https://btkxsrqjgriaafzsacei.supabase.co/functions/v1/midad_public_checkout_adapter';
+    const AVAILABLE_SERVICES = SERVICES.filter((service) => service.id === 'payment-path-mini-v1');
     const catalog = document.getElementById('catalog');
     const serviceSelect = document.getElementById('service');
     const checkoutForm = document.getElementById('checkout-form');
@@ -217,7 +218,7 @@
     }
 
     function selectService(id, scroll = false) {
-      const service = SERVICES.find((entry) => entry.id === id);
+      const service = AVAILABLE_SERVICES.find((entry) => entry.id === id);
       if (!service) return;
       serviceSelect.value = service.id;
       activeOrderKey = null;
@@ -226,7 +227,7 @@
       if (scroll) document.getElementById('checkout').scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
-    for (const service of SERVICES) {
+    for (const service of AVAILABLE_SERVICES) {
       const option = document.createElement('option');
       option.value = service.id;
       option.textContent = service.nameEn + ' · ' + formatUsd(service.priceUsd);
@@ -261,7 +262,7 @@
     }
 
     function updateRequirementsGate() {
-      const service = SERVICES.find((entry) => entry.id === serviceSelect.value);
+      const service = AVAILABLE_SERVICES.find((entry) => entry.id === serviceSelect.value);
       const required = Boolean(service?.requiresSourceMaterial);
       requirementsField.required = required;
       requirementsField.minLength = required ? 60 : 0;
@@ -294,7 +295,7 @@
     checkoutForm.addEventListener('submit', async (event) => {
       event.preventDefault();
       if (!checkoutForm.reportValidity()) return;
-      const service = SERVICES.find((entry) => entry.id === serviceSelect.value);
+      const service = AVAILABLE_SERVICES.find((entry) => entry.id === serviceSelect.value);
       if (!service) return;
       const requirementsText = requirementsField.value.trim();
       if (!isServiceInputReady(service, requirementsText)) {
@@ -326,23 +327,12 @@
           setMessage(msg + (response.status === 503 ? ' لم يُنشئ الخادم فاتورة بسبب عدم جاهزية المسار.' : ' يمكنك المحاولة مرة أخرى باستخدام رمز الطلب نفسه.'), 'error');
           return;
         }
-        const payment = payload.payment || payload.payment_intent;
-        const address = payload.receiving?.wallet_address || payment?.wallet_address;
-        if (!payment?.id || !address || !payment?.quoted_crypto_amount) {
-          setMessage('وصل رد غير مكتمل. لا ترسل أي مبلغ؛ احتفظ برمز الطلب وأعد فحص الحالة.', 'error');
+        if (typeof payload.checkout_url !== 'string' || !payload.checkout_url.startsWith('https://btkxsrqjgriaafzsacei.supabase.co/functions/v1/midad_payment_intents?token=')) {
+          setMessage('وصل رد غير صالح. لم يتم إنشاء تحويل؛ أعد المحاولة باستخدام رمز الطلب نفسه.', 'error');
           return;
         }
-        activePayment = payment;
-        invoice.hidden = false;
-        document.getElementById('amount-fiat').textContent = formatUsd(Number(payment.amount_fiat || service.priceUsd));
-        document.getElementById('amount-crypto').textContent = String(payment.quoted_crypto_amount) + ' USDC';
-        document.getElementById('payment-rail').textContent = String(payment.settlement_asset || 'USDC') + ' / ' + String(payment.network || 'base');
-        document.getElementById('expires-at').textContent = payment.expires_at ? new Date(payment.expires_at).toLocaleString() : 'غير محدد';
-        document.getElementById('wallet-address').textContent = address;
-        document.getElementById('order-key').textContent = activeOrderKey;
-        invoiceStatus.textContent = 'الفاتورة أُنشئت، ولم يتم التحقق من دفع. لا ترسل دفعة ثانية ولا تعتبر الطلب مدفوعاً قبل ظهور matched.';
-        setMessage('تم إنشاء الفاتورة. راجع عنوان الاستلام والشبكة والمبلغ بدقة قبل اتخاذ أي إجراء.', 'success');
-        invoice.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        setMessage('تم إنشاء فاتورة آمنة. جارٍ فتح صفحة الدفع المستضافة؛ لن يتم إرسال أي مبلغ تلقائياً.', 'success');
+        window.location.assign(payload.checkout_url);
       } catch (error) {
         setMessage('لم يصل رد مؤكد من الخادم. لا تنشئ رمزاً جديداً الآن؛ أعد المحاولة بالرمز نفسه لتقليل احتمال تكرار الطلب.', 'error');
       } finally {

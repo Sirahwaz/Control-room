@@ -6,6 +6,7 @@ import { SERVICES, isServiceInputReady } from '../services.catalog.mjs';
 const html = await readFile(new URL('../services.html', import.meta.url), 'utf8');
 const storefront = await readFile(new URL('../revenue/index.html', import.meta.url), 'utf8');
 const checkoutSource = await readFile(new URL('../supabase/functions/midad_public_checkout/index.ts', import.meta.url), 'utf8');
+const adapterSource = await readFile(new URL('../supabase/functions/midad_public_checkout_adapter/index.ts', import.meta.url), 'utf8');
 
 test('service catalog has unique IDs, positive prices, and complete descriptions', () => {
   assert.equal(SERVICES.length, 9);
@@ -19,28 +20,29 @@ test('service catalog has unique IDs, positive prices, and complete descriptions
   }
 });
 
-test('all displayed services and prices match the live public checkout contract', () => {
-  for (const service of SERVICES) {
-    const entry = `"${service.id}":{name:"${service.nameEn}",usd:${service.priceUsd},`;
-    assert.ok(checkoutSource.includes(entry), `checkout product missing or price drift: ${service.id}`);
-  }
+test('the public checkout exposes only the backend-supported $5 diagnostic', () => {
+  assert.match(html, /AVAILABLE_SERVICES = SERVICES\.filter\(\(service\) => service\.id === 'payment-path-mini-v1'\)/);
+  assert.match(adapterSource, /body\.product_id !== "payment-path-mini-v1"/);
+  assert.match(adapterSource, /const AMOUNT = "5\.00"/);
+  assert.match(adapterSource, /const PRODUCT = "single-path-checkout-diagnostic-v1"/);
 });
 
 test('landing page explicitly identifies Base USDC and uses the real checkout endpoint', () => {
   assert.match(html, /midad_public_checkout/);
   assert.match(html, /settlement_asset:\s*["']USDC["']/);
   assert.match(html, /network:\s*["']base["']/);
-  assert.match(html, /https:\/\/froegigfmpmvtecztfbf\.supabase\.co\/functions\/v1\/midad_public_checkout/);
+  assert.match(html, /https:\/\/btkxsrqjgriaafzsacei\.supabase\.co\/functions\/v1\/midad_public_checkout_adapter/);
+  assert.doesNotMatch(html, /froegigfmpmvtecztfbf/);
+  assert.match(html, /window\.location\.assign\(payload\.checkout_url\)/);
 });
 
-test('invoice creation is user-triggered, and status checks are separate and read-only', () => {
+test('invoice creation is user-triggered and redirects only to the verified hosted checkout endpoint', () => {
   assert.match(html, /addEventListener\(["']submit["']/);
-  assert.match(html, /action:\s*["']order_status["']/);
   assert.match(html, /order_key/);
-  assert.match(html, /expires_at/);
-  assert.match(html, /wallet_address/);
-  assert.match(html, /reconciliation_status/);
-  assert.match(html, /No payment is made by clicking this button|لا يتم دفع أي مبلغ بمجرد الضغط على الزر/);
+  assert.match(html, /payload\.checkout_url/);
+  assert.match(html, /window\.location\.assign\(payload\.checkout_url\)/);
+  assert.match(html, /midad_payment_intents\?token=/);
+  assert.match(html, /لا يتم دفع أي مبلغ بمجرد الضغط على الزر/);
 });
 
 test('standalone page has no third-party runtime dependencies or hardcoded credentials', () => {
@@ -82,4 +84,16 @@ test('Lead Recovery Starter Kit is a source-scoped, fixed-price storefront offer
   assert.match(checkoutSource, /lead_recovery_requirements_insufficient/);
   assert.match(storefront, /lead-recovery-starter-v1/);
   assert.match(storefront, /Do not include names, email addresses, phone numbers/);
+});
+
+test('public checkout adapter enforces origin, server-side credentials, rate limiting and idempotency', () => {
+  assert.match(adapterSource, /const ALLOWED_ORIGIN = "https:\/\/sirahwaz\.github\.io"/);
+  assert.match(adapterSource, /origin !== ALLOWED_ORIGIN/);
+  assert.match(adapterSource, /Deno\.env\.get\("SUPABASE_SERVICE_ROLE_KEY"\)/);
+  assert.match(adapterSource, /checkout_rate_limited/);
+  assert.match(adapterSource, /external_reference/);
+  assert.match(adapterSource, /stableToken\(orderKey\)/);
+  assert.match(adapterSource, /public_token_hash/);
+  assert.doesNotMatch(adapterSource, /x-midad-issuer-key/);
+  assert.doesNotMatch(html, /SUPABASE_SERVICE_ROLE_KEY|service_role/i);
 });
