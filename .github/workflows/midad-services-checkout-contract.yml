@@ -11,6 +11,8 @@ on:
       - 'tests/customer-intake-api.smoke.mjs'
       - 'tests/checkout-fulfillment.contract.test.mjs'
       - 'tests/fulfillment-intake-concurrency.contract.test.mjs'
+      - 'tests/fulfillment-intake-concurrency.integration.sh'
+      - 'tests/fixtures/**'
       - 'supabase/migrations/**'
       - 'supabase/functions/midad_payment_intents/**'
       - 'supabase/functions/midad_customer_intake/**'
@@ -19,6 +21,8 @@ on:
     paths:
       - 'tests/checkout-fulfillment.contract.test.mjs'
       - 'tests/fulfillment-intake-concurrency.contract.test.mjs'
+      - 'tests/fulfillment-intake-concurrency.integration.sh'
+      - 'tests/fixtures/**'
       - 'supabase/migrations/**'
       - 'supabase/functions/midad_payment_intents/**'
       - 'supabase/functions/midad_customer_intake/**'
@@ -32,12 +36,37 @@ on:
 jobs:
   contract:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: postgres
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
       - run: node --test tests/services-checkout.contract.test.mjs tests/checkout-fulfillment.contract.test.mjs tests/fulfillment-intake-concurrency.contract.test.mjs
+      - name: Real PostgreSQL concurrent fulfillment intake test
+        run: bash tests/fulfillment-intake-concurrency.integration.sh
       - name: Non-purchasing public checkout API smoke test
         run: node tests/public-checkout-api.smoke.mjs
       - name: Non-purchasing customer intake API smoke test
