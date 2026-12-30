@@ -56,6 +56,8 @@ jobs:
       MIDAD_OAUTH_ISSUER: ${{ secrets.MIDAD_OAUTH_ISSUER }}
       MIDAD_MCP_RESOURCE: ${{ secrets.MIDAD_MCP_RESOURCE }}
       MIDAD_HERMES_INTERNAL_KEY: ${{ secrets.MIDAD_HERMES_INTERNAL_KEY }}
+      MIDAD_HERMES_WRITE_TOKEN: ${{ secrets.MIDAD_HERMES_WRITE_TOKEN }}
+      MIDAD_HERMES_WRITE_OWNER_ID: ${{ secrets.MIDAD_HERMES_WRITE_OWNER_ID }}
       DEPLOY_CONFIRMATION: ${{ inputs.confirmation }}
     steps:
       - uses: actions/checkout@v4
@@ -74,14 +76,18 @@ jobs:
             echo "::error::Type DEPLOY to authorize production publication."
             exit 1
           fi
-          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID SUPABASE_URL SUPABASE_ANON_KEY MIDAD_OAUTH_ISSUER MIDAD_MCP_RESOURCE MIDAD_HERMES_INTERNAL_KEY; do
+          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID SUPABASE_URL SUPABASE_ANON_KEY MIDAD_OAUTH_ISSUER MIDAD_MCP_RESOURCE MIDAD_HERMES_INTERNAL_KEY MIDAD_HERMES_WRITE_TOKEN MIDAD_HERMES_WRITE_OWNER_ID; do
             if [[ -z "${!name:-}" ]]; then
               echo "::error::Required environment secret is missing: $name"
               exit 1
             fi
           done
-          if [[ "${#MIDAD_HERMES_INTERNAL_KEY}" -lt 32 || "${#SUPABASE_ANON_KEY}" -lt 20 ]]; then
+          if [[ "${#MIDAD_HERMES_INTERNAL_KEY}" -lt 32 || "${#SUPABASE_ANON_KEY}" -lt 20 || "${#MIDAD_HERMES_WRITE_TOKEN}" -lt 32 || "${#MIDAD_HERMES_WRITE_TOKEN}" -gt 512 ]]; then
             echo "::error::A configured key does not meet the minimum length policy."
+            exit 1
+          fi
+          if [[ ! "$MIDAD_HERMES_WRITE_OWNER_ID" =~ ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$ ]]; then
+            echo "::error::MIDAD_HERMES_WRITE_OWNER_ID must be a UUID."
             exit 1
           fi
           node --input-type=module - <<'NODE'
@@ -114,7 +120,9 @@ jobs:
             SUPABASE_ANON_KEY: process.env.SUPABASE_ANON_KEY,
             MIDAD_OAUTH_ISSUER: process.env.MIDAD_OAUTH_ISSUER,
             MIDAD_MCP_RESOURCE: process.env.MIDAD_MCP_RESOURCE,
-            MIDAD_HERMES_INTERNAL_KEY: process.env.MIDAD_HERMES_INTERNAL_KEY
+            MIDAD_HERMES_INTERNAL_KEY: process.env.MIDAD_HERMES_INTERNAL_KEY,
+            MIDAD_HERMES_WRITE_TOKEN: process.env.MIDAD_HERMES_WRITE_TOKEN,
+            MIDAD_HERMES_WRITE_OWNER_ID: process.env.MIDAD_HERMES_WRITE_OWNER_ID
           };
           fs.writeFileSync(process.argv[2], JSON.stringify(values), { mode: 0o600 });
           NODE

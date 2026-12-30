@@ -15,6 +15,7 @@ import { classifyApprovalFailure } from "./oauth-approval-errors.mjs";
 import { authorizationSuccessResponse } from "./authorization-response.mjs";
 import { toolDefinitions } from "./tool-definitions.mjs";
 import { buildMcpResourceMetadata } from "./resource-metadata.mjs";
+import { createWriteMcpHandler } from "./write-mcp.mjs";
 
 const READ_SCOPE = "mcp:read";
 const WRITE_SCOPE = "mcp:task:write";
@@ -461,6 +462,14 @@ export default class MidadHermesConnector extends WorkerEntrypoint {
     }
     if (url.pathname === "/auth/confirmed" && request.method === "GET") {
       return htmlResponse("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>MIDAD account confirmed</title><h1>MIDAD account email confirmed</h1><p>Return to ChatGPT and retry the MIDAD Hermes connection.</p>");
+    }
+    if (url.pathname === "/mcp-write") {
+      const handleWriteMcp = createWriteMcpHandler({
+        getToken: () => this.env.MIDAD_HERMES_WRITE_TOKEN,
+        getOwnerId: () => this.env.MIDAD_HERMES_WRITE_OWNER_ID,
+        enqueueTask: envelope => postLedger(this.env, "/internal/hermes/tasks/enqueue", envelope)
+      });
+      return handleWriteMcp(request);
     }
     if (url.pathname === "/mcp" || url.pathname.startsWith("/.well-known/oauth-protected-resource")) {
       const resource = makeMcpResourceServer(oauth, config);

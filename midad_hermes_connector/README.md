@@ -46,6 +46,17 @@ The Cloudflare OAuth Authorization Worker, MCP Resource Worker, login/consent UI
 
 The Continuity Ledger and HERMES_TASK work remain on the existing architecture. The device relay client source now exists, but it is not installed or running on the phone. The pairing UI/short-lived device claim flow, runtime secret provisioning, Worker deployment and live task round-trip are still not complete. Source and CI dry-runs are not proof of production deployment.
 
+## Isolated bearer-authenticated write endpoint
+
+The existing `/mcp` endpoint remains OAuth-protected and retains its current read/write scope model. A separate `/mcp-write` route is available for MCP clients that support a configured Bearer token but do not support OAuth scope step-up.
+
+- The write endpoint exposes only `hermes_run_task`; it does not expose device or task status reads.
+- It requires Cloudflare Worker secrets `MIDAD_HERMES_WRITE_TOKEN` (32–512 characters) and `MIDAD_HERMES_WRITE_OWNER_ID` (the verified owner's Supabase Auth UUID).
+- The owner UUID is fixed in Worker configuration and is never accepted from tool arguments.
+- Missing configuration fails closed with HTTP 503; an invalid or missing Bearer token returns HTTP 401.
+- Task creation reuses the existing Continuity Ledger enqueue route. The Android relay still claims only the exact `MIDAD_RELAY_APPROVED_TASK_ID`; without that approval it remains heartbeat-only.
+- Add both values to the `midad-cloudflare-production` GitHub Environment secrets before running the production deploy workflow. Never commit or paste the Bearer token into chat or source control.
+
 ## Mandatory security boundaries
 
 1. Use Cloudflare OAuth Provider tokens bound to one exact MCP resource. Do not use raw Supabase session tokens as MCP bearer tokens.
