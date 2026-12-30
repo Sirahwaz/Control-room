@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://sirahwaz.github.io/Control-room/sitemap.xml
