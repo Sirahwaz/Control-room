@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<defs>
+ <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#00eaff"/><stop offset=".52" stop-color="#1768ff"/><stop offset="1" stop-color="#a020f0"/></linearGradient>
+ <radialGradient id="c"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#8ffaff"/><stop offset="1" stop-color="#168bff"/></radialGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="512" height="512" rx="112" fill="#03091f"/>
+<g fill="none" stroke="url(#g)" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)">
+ <path d="M256 70 355 127 355 207 426 248 426 352 337 405 256 359 175 405 86 352 86 248 157 207 157 127Z"/>
+ <path d="M256 153V246M256 246 157 303M256 246 355 303"/>
+ <path d="M256 359V431"/>
+</g>
+<g fill="url(#c)" filter="url(#glow)"><circle cx="256" cy="145" r="24"/><circle cx="256" cy="247" r="34"/><circle cx="153" cy="307" r="23"/><circle cx="359" cy="307" r="23"/></g>
+</svg>
