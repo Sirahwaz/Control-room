@@ -112,6 +112,8 @@ jobs:
         run: node --test tests/telegram-bot-paper-only-contract.test.mjs
       - name: MIDAD Forge workflow least-privilege contract
         run: node --test tests/midad-forge-workflow-permissions.test.mjs
+      - name: MIDAD Forge fail-closed authentication regression tests
+        run: node --test tests/midad-forge-auth.test.mjs
       - name: AI Room deployed source parity tests
         run: node --test tests/ai-room-static.test.mjs tests/ai-room-read-model.test.mjs tests/ai-room-preview-contract.test.mjs
       - name: Set up Deno for deployed AI Room source
@@ -120,8 +122,8 @@ jobs:
           deno-version: v2.x
       - name: Solana receipt readiness regression tests
         run: deno test supabase/functions/midad_wallet_receipt_monitor/route-policy.test.ts
-      - name: Type-check deployed AI Room functions
-        run: deno check supabase/functions/midad_ai_room_status/index.ts supabase/functions/midad_ai_room_preview/index.ts supabase/functions/midad_agent_fee_wallet/index.ts
+      - name: Type-check deployed Edge Functions
+        run: deno check supabase/functions/midad_ai_room_status/index.ts supabase/functions/midad_ai_room_preview/index.ts supabase/functions/midad_agent_fee_wallet/index.ts supabase/functions/midad_forge/index.ts
 
       - name: AI Room pipeline diagnostics tests
         run: node --test tests/render-pipeline-diagnostics.test.cjs

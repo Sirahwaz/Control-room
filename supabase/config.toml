@@ -5,3 +5,7 @@ project_id = "froegigfmpmvtecztfbf"
 # Supabase gateway JWT validation must be disabled only for this function.
 [functions.midad_browser_agent_gateway]
 verify_jwt = false
+
+# Forge authenticates its dedicated GitHub Actions OIDC identity inside the handler.
+[functions.midad_forge]
+verify_jwt = false
