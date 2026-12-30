@@ -36,14 +36,13 @@ test('landing page explicitly identifies Base USDC and uses the real checkout en
   assert.match(html, /window\.location\.assign\(payload\.checkout_url\)/);
 });
 
-test('invoice creation is user-triggered, and status checks are separate and read-only', () => {
+test('invoice creation is user-triggered and redirects only to the verified hosted checkout endpoint', () => {
   assert.match(html, /addEventListener\(["']submit["']/);
-  assert.match(html, /action:\s*["']order_status["']/);
   assert.match(html, /order_key/);
-  assert.match(html, /expires_at/);
-  assert.match(html, /wallet_address/);
-  assert.match(html, /reconciliation_status/);
-  assert.match(html, /No payment is made by clicking this button|لا يتم دفع أي مبلغ بمجرد الضغط على الزر/);
+  assert.match(html, /payload\.checkout_url/);
+  assert.match(html, /window\.location\.assign\(payload\.checkout_url\)/);
+  assert.match(html, /midad_payment_intents\?token=/);
+  assert.match(html, /لا يتم دفع أي مبلغ بمجرد الضغط على الزر/);
 });
 
 test('standalone page has no third-party runtime dependencies or hardcoded credentials', () => {
