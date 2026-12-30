@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const html = readFileSync(new URL('../sentinel/index.html', import.meta.url), 'utf8');
-const contract = readFileSync(new URL('../sentinel/README.md', import.meta.url), 'utf8');
+const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const contract = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
+const manifest = JSON.parse(readFileSync(new URL('../../architecture/governance/manifest.json', import.meta.url), 'utf8'));
 
 test('Sentinel has its own Arabic RTL app shell and does not import the legacy cockpit bundle', () => {
   assert.match(html, /<html lang="ar" dir="rtl">/);
