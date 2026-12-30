@@ -86,7 +86,7 @@ begin
         and lower(pi.recipient_address) = lower(r.address)
         and pi.expected_amount = r.amount
         and (pi.expires_at is null or pi.expires_at >= r.detected_at)
-      order by pi.created_at
+      order by pi.id
       limit 1
       for update skip locked;
 
