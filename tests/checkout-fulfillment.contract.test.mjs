@@ -18,7 +18,7 @@ test('hosted checkout validates opaque tokens and only reveals the intake form a
   assert.match(payment, /if \(!\/\^\[a-f0-9\]\{64\}\$\//);
   assert.match(payment, /body\.action === "status"/);
   assert.match(payment, /eq\("public_token_hash", hash\)/);
-  assert.match(payment, /x\.status === "PAID"/);
+  assert.match(payment, /x\\.status==="PAID"/);
   assert.match(payment, /connect-src 'self'/);
   assert.match(payment, /functions\/v1\/midad_customer_intake/);
 });
