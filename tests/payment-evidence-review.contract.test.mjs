@@ -7,7 +7,7 @@ const consoleSource = await readFile(new URL('../supabase/functions/midad_fulfil
 
 test('admin exposes a read-only receipt review view only after existing admin authentication', () => {
   const authGate = admin.indexOf('user.app_metadata?.midad_role !== "admin"');
-  const receiptView = admin.indexOf('view === "receipts"');
+  const receiptView = admin.indexOf('searchParams.get("view") === "receipts"');
   assert.ok(authGate >= 0, 'admin role gate exists');
   assert.ok(receiptView > authGate, 'receipt view is handled after the admin role gate');
   assert.match(admin, /midad_wallet_receipts/);
