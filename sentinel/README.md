@@ -7,7 +7,7 @@ Independent control room for MIDAD financial intelligence, fraud prevention, pay
 - This application owns its UI, navigation, module boundaries and future role presentation.
 - MIDAD Control Room remains a peer application and is not imported, embedded or modified by this package.
 - Shared Backend services are consumed through versioned API contracts under `/api/v1/sentinel`; no direct DOM imports, shared browser state, or cross-room UI dependencies.
-- Each application has its own release and rollback lifecycle. Shared services retain their own ownership and deployment lifecycle.
+- The Sentinel UI is isolated by path and module boundary. Its first hosting phase uses the repository's existing GitHub Pages deployment; a later extraction to a dedicated repository/host can provide a fully independent release lifecycle without changing the API contract.
 
 ## Current status
 
