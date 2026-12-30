@@ -26,6 +26,7 @@ CREATE TABLE public.midad_payment_intents (
   expires_at timestamptz,
   receipt_id uuid,
   paid_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   metadata jsonb NOT NULL DEFAULT '{}'::jsonb
 );
