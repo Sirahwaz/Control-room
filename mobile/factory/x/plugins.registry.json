@@ -332,6 +332,25 @@
       "license": "MIT",
       "upstream_commit": "7546c4337409f1f174e1ee95056b78eceb87b009",
       "release_date_utc": "2026-12-09"
+    },
+    {
+      "id": "phone-intelligence-foundation",
+      "version": "1",
+      "type": "module",
+      "capabilities": [
+        "phone-intelligence",
+        "privacy-compliance",
+        "secure-secrets"
+      ],
+      "reuse": "preferred",
+      "tests": [
+        "e164-validation",
+        "user-initiated-lookup",
+        "no-provider-fail-closed",
+        "private-person-name-redaction",
+        "provider-error-redaction"
+      ],
+      "policy": "Foundation only. No provider is configured; no network calls or paid services. Accept spam signals and independently attested public-business labels only. Never return private-person identities or address-book matches. External provider activation requires official API/terms, privacy and secret-storage review."
     }
   ]
 }
