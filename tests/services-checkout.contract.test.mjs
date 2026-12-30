@@ -97,3 +97,15 @@ test('public checkout adapter enforces origin, server-side credentials, rate lim
   assert.doesNotMatch(adapterSource, /x-midad-issuer-key/);
   assert.doesNotMatch(html, /SUPABASE_SERVICE_ROLE_KEY|service_role/i);
 });
+
+
+test('public checkout consumes an atomic database rate-limit slot before creating an invoice', async () => {
+  const migration = await readFile(new URL('../supabase/migrations/20261230010000_atomic_checkout_rate_limit.sql', import.meta.url), 'utf8');
+  assert.match(adapterSource, /rpc\(["']midad_consume_checkout_rate_limit["']/);
+  assert.match(adapterSource, /checkout_rate_limited/);
+  assert.match(migration, /create table if not exists public\.midad_checkout_rate_limits/i);
+  assert.match(migration, /security definer/i);
+  assert.match(migration, /on conflict \\(client_hash\\) do update/i);
+  assert.match(migration, /revoke all on function public\.midad_consume_checkout_rate_limit/i);
+  assert.match(migration, /grant execute on function public\.midad_consume_checkout_rate_limit.*service_role/i);
+});
