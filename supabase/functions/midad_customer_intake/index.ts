@@ -3,16 +3,18 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+const ALLOWED_ORIGIN = "https://sirahwaz.github.io";
 const db = createClient(SUPABASE_URL, SERVICE_KEY, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 const headers = {
-  "access-control-allow-origin": "*",
+  "access-control-allow-origin": ALLOWED_ORIGIN,
   "access-control-allow-methods": "POST, OPTIONS",
   "access-control-allow-headers": "content-type",
   "content-type": "application/json",
   "cache-control": "no-store",
   "x-content-type-options": "nosniff",
+  "vary": "Origin",
 };
 const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers });
@@ -27,6 +29,8 @@ const validHttpsUrl = (value: string) => {
 };
 
 Deno.serve(async (req: Request) => {
+  if (req.headers.get("origin") !== ALLOWED_ORIGIN)
+    return reply({ ok: false, error: "origin_not_allowed" }, 403);
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers });
   if (req.method !== "POST") return reply({ ok: false, error: "method_not_allowed" }, 405);
   if (!SUPABASE_URL || !SERVICE_KEY) return reply({ ok: false, error: "service_unavailable" }, 503);
