@@ -47,16 +47,18 @@ Deno.serve(async (req: Request) => {
     if (url.searchParams.get("view") === "receipts") {
       const { data: receipts, error: receiptError } = await db.from("midad_wallet_receipts")
         .select("id,wallet_id,tx_hash,asset,mint,network,amount,direction,commitment,evidence,detected_at")
+        .eq("asset","USDC").eq("network","base").eq("direction","inbound")
         .order("detected_at", { ascending: false }).limit(50);
       if (receiptError) return reply({ok:false,error:"receipts_lookup_failed"},503);
       const walletIds = [...new Set((receipts || []).map((r:any)=>r.wallet_id))];
-      const [{data: wallets,error: walletError},{data: intents,error: intentError}] = await Promise.all([
+      const [{data: wallets,error: walletError},{data: intents,error: intentError},{data: linkedRows,error: linkedError}] = await Promise.all([
         walletIds.length ? db.from("midad_wallets").select("id,address").in("id",walletIds) : Promise.resolve({data:[],error:null}),
-        db.from("midad_payment_intents").select("id,external_reference,expected_amount,asset,network,recipient_address,status,expires_at,receipt_id").in("status",["PENDING","REVIEW"]).limit(200)
+        db.from("midad_payment_intents").select("id,external_reference,expected_amount,asset,network,recipient_address,status,expires_at").in("status",["PENDING","REVIEW"]).limit(200),
+        db.from("midad_payment_intents").select("receipt_id").not("receipt_id","is",null).limit(1000)
       ]);
-      if (walletError || intentError) return reply({ok:false,error:"receipt_context_lookup_failed"},503);
+      if (walletError || intentError || linkedError) return reply({ok:false,error:"receipt_context_lookup_failed"},503);
       const addressByWallet = new Map((wallets||[]).map((w:any)=>[w.id,w.address]));
-      const linked = new Set((intents||[]).map((i:any)=>i.receipt_id).filter(Boolean));
+      const linked = new Set((linkedRows||[]).map((i:any)=>i.receipt_id).filter(Boolean));
       const result = (receipts||[]).flatMap((r:any)=>{
         const evidence = r.evidence || {};
         const state = typeof evidence.reconciliation_state === "string" ? evidence.reconciliation_state : "UNMATCHED";
