@@ -97,7 +97,7 @@ const j=await r.json();if(!r.ok||!j.ok){result.textContent=j.error==="submission
 result.textContent="Submitted. Reference: "+j.submission_reference+" · Status: READY FOR REVIEW";form.querySelector("button").disabled=true;
 }catch(err){result.textContent="Submission temporarily unavailable. Retry later."}
 });
-</script></body></html>`, { status: 200, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", "referrer-policy": "no-referrer", "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'" } });
+</script></body></html>`, { status: 200, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", "referrer-policy": "no-referrer", "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self' https://btkxsrqjgriaafzsacei.supabase.co; base-uri 'none'; frame-ancestors 'none'" } });
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
