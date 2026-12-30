@@ -70,7 +70,7 @@ Deno.serve(async (req: Request) => {
           (i.expires_at == null || new Date(i.expires_at).getTime() >= new Date(r.detected_at).getTime())
         ).map((i:any)=>({
           id:i.id, external_reference:i.external_reference, expected_amount:i.expected_amount,
-          status:i.status, exact_amount:i.expected_amount === r.amount
+          status:i.status, exact_amount:String(i.expected_amount) === String(r.amount)
         }));
         return [{
           id:r.id, tx_hash:r.tx_hash, asset:r.asset, network:r.network, amount:r.amount,
@@ -85,7 +85,7 @@ Deno.serve(async (req: Request) => {
           candidates
         }];
       });
-      return reply({ok:true,receipts:result,limit:50,read_only:true});
+      return reply({ok:true,receipts:result,limit:50,read_only:true,candidate_scan_limit:200,candidate_scan_may_be_truncated:(intents||[]).length===200});
     }
     const allowed = new Set(["AWAITING_CUSTOMER_INPUT","READY_FOR_REVIEW","IN_PROGRESS","DELIVERED","ON_HOLD","NEEDS_CLASSIFICATION"]);
     const status = url.searchParams.get("status");
