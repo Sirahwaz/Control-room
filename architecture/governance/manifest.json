@@ -657,6 +657,17 @@
       ],
       "status": "experimental",
       "description": "Public ChatGPT MCP connector architecture, fail-closed task/output policy, and Supabase OAuth verifier groundwork for per-user OnDev Hermes pairing; no production endpoint or device access is implied."
+    },
+    {
+      "id": "midad-sentinel-control-room",
+      "repository": "control-room",
+      "domain": "financial-intelligence-and-security",
+      "kind": "isolated-control-plane-ui",
+      "paths": [
+        "sentinel/"
+      ],
+      "status": "experimental",
+      "description": "Independent MIDAD SENTINEL control-room UI and shell; shared backend integration is contract-first and currently disconnected."
     }
   ],
   "dependencies": [
