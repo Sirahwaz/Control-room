@@ -15,6 +15,8 @@ on:
       - 'services.catalog.mjs'
       - 'tests/services-checkout.contract.test.mjs'
       - 'supabase/functions/midad_public_checkout/index.ts'
+      - 'supabase/functions/midad_public_checkout_adapter/index.ts'
+      - 'tests/public-checkout-api.smoke.mjs'
       - '.github/workflows/midad-services-checkout-contract.yml'
 jobs:
   contract:
