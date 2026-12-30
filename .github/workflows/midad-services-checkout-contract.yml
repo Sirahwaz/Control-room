@@ -33,6 +33,7 @@ on:
       - 'tests/fulfillment-admin-control-plane.smoke.mjs'
       - 'tests/fulfillment-admin.contract.test.mjs'
       - 'tests/fulfillment-console-resume.contract.test.mjs'
+      - 'tests/payment-evidence-review.contract.test.mjs'
       - 'supabase/functions/midad_fulfillment_console/**'
       - 'supabase/functions/midad_fulfillment_admin/**'
       - 'tests/fixtures/**'
