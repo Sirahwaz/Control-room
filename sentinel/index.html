@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07111b">
+<meta name="description" content="MIDAD SENTINEL — independent financial intelligence and security control plane.">
+<title>MIDAD SENTINEL | Control</title>
+<style>
+:root{color-scheme:dark;--bg:#07111b;--panel:#101d2a;--panel2:#142536;--line:#24384a;--text:#edf5fb;--muted:#91a7b8;--cyan:#61d9e8;--amber:#f2bd66;--red:#f07878;--green:#73d6a1;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% -20%,#123247 0,transparent 45%),var(--bg);color:var(--text);min-height:100vh}
+button{font:inherit}.layout{min-height:100vh;display:grid;grid-template-columns:260px minmax(0,1fr)}
+aside{border-left:1px solid var(--line);background:#091521;padding:24px 16px;display:flex;flex-direction:column;gap:22px}
+.brand{display:flex;align-items:center;gap:12px;padding:4px 8px}.mark{width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,#2c8194,#123449);display:grid;place-items:center;font-weight:900;color:#e9fbff;letter-spacing:-2px}.brand strong{display:block;letter-spacing:.13em;font-size:13px}.brand small{color:var(--muted);font-size:10px;letter-spacing:.18em}
+.scope{border:1px solid var(--line);border-radius:12px;padding:12px;background:#0d1b28}.scope small{color:var(--muted);display:block;font-size:10px}.scope b{font-size:12px;display:block;margin-top:5px}
+nav{display:grid;gap:6px}.nav-btn{width:100%;border:1px solid transparent;background:transparent;color:#a8bac8;text-align:right;padding:11px 12px;border-radius:10px;cursor:pointer;display:flex;align-items:center;gap:11px}.nav-btn:hover,.nav-btn[aria-current="page"]{background:#13293a;border-color:#25475c;color:#f4fbff}.nav-icon{width:22px;text-align:center;color:var(--cyan)}
+.aside-foot{margin-top:auto;color:var(--muted);font-size:11px;line-height:1.8;padding:8px}
+main{min-width:0;padding:26px clamp(16px,3vw,42px) 48px}.top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:18px}.eyebrow{font-size:10px;letter-spacing:.16em;color:var(--cyan);font-weight:700}.top h1{font-size:clamp(23px,3vw,34px);margin:7px 0 0}.top-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.chip{border:1px solid var(--line);border-radius:999px;padding:7px 10px;font-size:10px;color:var(--muted);white-space:nowrap}.chip.pending{color:var(--amber);border-color:#70562d}.chip.safe{color:var(--green);border-color:#285c49}
+.intro{color:#b4c5d1;max-width:850px;line-height:1.9;margin:18px 0 22px;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:13px}.card{grid-column:span 4;background:linear-gradient(155deg,#122232,#0d1925);border:1px solid var(--line);border-radius:15px;padding:17px;min-width:0}.card.wide{grid-column:span 8}.card.full{grid-column:1/-1}.card h2,.card h3{margin:0 0 8px;font-size:15px}.card p{color:var(--muted);font-size:12px;line-height:1.8;margin:0}.metric{font-size:25px;font-weight:750;margin:15px 0 3px;letter-spacing:-.03em}.metric-note{font-size:10px;color:var(--muted)}
+.module-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}.module{border:1px solid var(--line);border-radius:12px;padding:13px;background:#0b1824}.module-top{display:flex;justify-content:space-between;gap:8px;align-items:center}.module b{font-size:12px}.module p{margin-top:7px}.state{font-size:9px;border-radius:999px;padding:4px 7px;border:1px solid #70562d;color:var(--amber);white-space:nowrap}
+.notice{border-right:3px solid var(--amber);background:#241e14;padding:13px 15px;border-radius:9px;color:#e5d1aa;font-size:12px;line-height:1.9;margin-top:14px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.action{background:#173449;color:#e8faff;border:1px solid #2a596c;border-radius:9px;padding:9px 13px;cursor:pointer;font-size:11px}.action.secondary{background:transparent;border-color:var(--line);color:#b7c8d4}
+.section-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:22px 0 12px}.section-title h2{font-size:14px;margin:0}.section-title span{color:var(--muted);font-size:10px}
+footer{color:#647d8e;font-size:10px;margin-top:24px;border-top:1px solid var(--line);padding-top:15px;line-height:1.8}
+[hidden]{display:none!important}
+@media(max-width:850px){.layout{grid-template-columns:1fr}aside{border-left:0;border-bottom:1px solid var(--line);padding:14px;gap:12px}.brand{padding:0 5px}.scope,.aside-foot{display:none}nav{display:flex;overflow:auto;padding-bottom:2px}.nav-btn{width:auto;white-space:nowrap;padding:9px 10px}.nav-icon{width:auto}main{padding:18px 14px 36px}.card{grid-column:span 6}.card.wide{grid-column:span 12}}
+@media(max-width:520px){.card,.card.wide{grid-column:1/-1}.module-grid{grid-template-columns:1fr}.top{align-items:flex-start}}
+</style>
+</head>
+<body>
+<div class="layout" id="sentinel-app">
+<aside>
+  <div class="brand"><div class="mark">MS</div><div><strong>MIDAD SENTINEL</strong><small>CONTROL PLANE / V1</small></div></div>
+  <div class="scope"><small>WORKSPACE</small><b>Financial Intelligence &amp; Security</b><small style="margin-top:8px">Independent UI · Shared MIDAD services</small></div>
+  <nav aria-label="التنقل الرئيسي">
+    <button class="nav-btn" data-view="overview" aria-current="page"><span class="nav-icon">⌂</span>نظرة عامة</button>
+    <button class="nav-btn" data-view="fraud"><span class="nav-icon">◈</span>Fraud Intelligence</button>
+    <button class="nav-btn" data-view="revenue"><span class="nav-icon">↗</span>Revenue Operations</button>
+    <button class="nav-btn" data-view="cards"><span class="nav-icon">▣</span>MIDAD Card</button>
+    <button class="nav-btn" data-view="payments"><span class="nav-icon">⇄</span>Payment Rails</button>
+    <button class="nav-btn" data-view="ledger"><span class="nav-icon">▤</span>Ledger &amp; Reconciliation</button>
+    <button class="nav-btn" data-view="redlab"><span class="nav-icon">⌘</span>RedLab / OSINT</button>
+    <button class="nav-btn" data-view="integrations"><span class="nav-icon">⌁</span>Integrations</button>
+  </nav>
+  <div class="aside-foot">MIDAD ecosystem<br>Separated control · Shared contracts<br>Human approval for high-impact actions</div>
+</aside>
+<main>
+  <header class="top">
+    <div><div class="eyebrow">MIDAD / SENTINEL / COMMAND</div><h1 id="page-title">غرفة القيادة المستقلة</h1></div>
+    <div class="top-meta"><span class="chip pending" id="connection-state">NOT_CONFIGURED</span><span class="chip">BUILD 0.1.0</span><span class="chip safe">ISOLATED UI</span></div>
+  </header>
+  <p class="intro" id="page-intro">واجهة مستقلة للذكاء المالي والأمن والتحقيقات والمنتجات المالية. لا تسحب بيانات تشغيلية ولا تنفذ إجراءات حتى يتم ربط API معتمد ومصادق عليه. لا نعرض أرقاماً تجريبية على أنها حقائق.</p>
+  <section id="view-overview" data-panel="overview">
+    <div class="grid">
+      <article class="card"><div class="eyebrow">BACKEND LINK</div><div class="metric">PENDING</div><div class="metric-note">Shared API contract not wired</div></article>
+      <article class="card"><div class="eyebrow">LIVE DATA</div><div class="metric">—</div><div class="metric-note">No verified telemetry received</div></article>
+      <article class="card"><div class="eyebrow">EXECUTION MODE</div><div class="metric">READ-ONLY</div><div class="metric-note">No mutations or money movement</div></article>
+      <article class="card wide"><h2>حدود الفصل والترابط</h2><p>الغرفة تملك واجهتها وحالة التنقل وصلاحيات العرض. الخدمات المشتركة تبقى في الخلفية، وتُستهلك عبر عقود API موحدة. لا استيراد لواجهة Control Room القديمة ولا مشاركة مباشرة لحالة المتصفح.</p><div class="actions"><button class="action" data-view="integrations">مراجعة التكامل</button><button class="action secondary" data-view="fraud">فتح Fraud Intelligence</button></div></article>
+      <article class="card"><h2>Governance</h2><p>كل إجراء حساس يحتاج صلاحية واضحة وموافقة بشرية منفصلة وسجل تدقيق.</p><div class="state" style="display:inline-block;margin-top:12px">HUMAN GATE REQUIRED</div></article>
+    </div>
+    <div class="section-title"><h2>محطات Sentinel</h2><span>Independent modules · shared service layer</span></div>
+    <div class="module-grid">
+      <div class="module"><div class="module-top"><b>Fraud Intelligence Core</b><span class="state">PENDING</span></div><p>كشف الأنماط والشذوذ وربط الأدلة ومؤشرات المخاطر.</p></div>
+      <div class="module"><div class="module-top"><b>Revenue Leak Hunter</b><span class="state">PENDING</span></div><p>اكتشاف تسرب الإيرادات وفرص التحسين دون outreach تلقائي.</p></div>
+      <div class="module"><div class="module-top"><b>MIDAD Card</b><span class="state">PENDING</span></div><p>مسار prepaid/debit أولاً، والائتمان عبر شريك مرخص لاحقاً.</p></div>
+      <div class="module"><div class="module-top"><b>Payment Rail Router</b><span class="state">PENDING</span></div><p>SEPA وFiat/Crypto عبر مزودين مرخصين وعقود منفصلة.</p></div>
+      <div class="module"><div class="module-top"><b>Ledger &amp; Reconciliation</b><span class="state">PENDING</span></div><p>Double-entry ledger وتسوية قائمة على أدلة نهائية.</p></div>
+      <div class="module"><div class="module-top"><b>RedLab / OSINT</b><span class="state">PENDING</span></div><p>اختبارات مصرح بها وبيانات اصطناعية ومصادر قابلة للتتبع.</p></div>
+    </div>
+    <div class="notice">الحالة الحالية: واجهة أولية مستقلة فقط. لا يوجد اتصال Backend فعّال، ولا إصدار بطاقات، ولا تحويلات، ولا تشغيل Fraud scans في هذه النسخة.</div>
+  </section>
+  <section id="view-fraud" data-panel="fraud" hidden><div class="grid"><article class="card wide"><h2>Fraud Intelligence Core</h2><p>مركز موحد لاستقبال أحداث مصرح بها، تطبيعها، استخراج المؤشرات، ربط الكيانات، وإصدار تنبيهات قابلة للتفسير. لا تُعامل الإشارة وحدها كإثبات.</p></article><article class="card"><div class="eyebrow">PIPELINE</div><div class="metric">PENDING</div><div class="metric-note">No event source connected</div></article><article class="card"><h3>Evidence policy</h3><p>Source · timestamp · provenance · hash · confidence · observation/inference separation.</p></article><article class="card"><h3>Response gate</h3><p>Read-only by default. Containment actions require explicit authorization and scoped targets.</p></article></div></section>
+  <section id="view-revenue" data-panel="revenue" hidden><div class="grid"><article class="card wide"><h2>Revenue Operations</h2><p>Revenue Leak Hunter, partner opportunities, delivery, invoicing and verified payment intake. Expected value must never be labelled collected revenue.</p></article><article class="card"><div class="eyebrow">DISCOVERY</div><div class="metric">PENDING</div><div class="metric-note">Evidence-backed store pipeline</div></article><article class="card"><h3>Outbound control</h3><p>Discovery and analysis only. External outreach remains disabled until separately approved.</p></article></div></section>
+  <section id="view-cards" data-panel="cards" hidden><div class="grid"><article class="card wide"><h2>MIDAD Card</h2><p>Phase 1: virtual prepaid/debit, EUR-first Germany pilot, partner-held funds. Phase 2: credit issued and underwritten by a regulated partner. Separate ledgers and risk controls.</p></article><article class="card"><div class="eyebrow">PROGRAMME</div><div class="metric">NOT LAUNCHED</div><div class="metric-note">No issuer or BIN sponsor selected</div></article><article class="card"><h3>Regulatory boundary</h3><p>MIDAD is a product brand, not a licensed issuer, bank, e-money institution or lender.</p></article></div></section>
+  <section id="view-payments" data-panel="payments" hidden><div class="grid"><article class="card wide"><h2>Payment Rails</h2><p>SEPA SCT / SCT Inst / SDD and fiat-to-crypto routing are separate workflows. Partner execution, settlement confirmation and reconciliation must remain distinct.</p></article><article class="card"><div class="eyebrow">PROVIDER</div><div class="metric">PENDING</div><div class="metric-note">No live PSP/CASP adapter</div></article><article class="card"><h3>Execution guard</h3><p>No customer-fund custody, exchange or live transfer is enabled by this interface.</p></article></div></section>
+  <section id="view-ledger" data-panel="ledger" hidden><div class="grid"><article class="card wide"><h2>Ledger &amp; Reconciliation</h2><p>Append-only double-entry accounting, idempotent events, immutable audit trail and compensating entries. Provider statements and chain finality are evidence inputs, not assumptions.</p></article><article class="card"><div class="eyebrow">LEDGER</div><div class="metric">PENDING</div><div class="metric-note">No Sentinel ledger schema</div></article><article class="card"><h3>Data boundary</h3><p>Existing payment intake remains unchanged. No production migration is part of this first UI branch.</p></article></div></section>
+  <section id="view-redlab" data-panel="redlab" hidden><div class="grid"><article class="card wide"><h2>RedLab / OSINT</h2><p>Authorised security testing, fraud-pattern emulation, public-source intelligence and synthetic financial datasets with provenance and confidence scoring.</p></article><article class="card"><div class="eyebrow">LAB SCOPE</div><div class="metric">SCOPED</div><div class="metric-note">Owned systems / written authorization only</div></article><article class="card"><h3>Safety boundary</h3><p>No unauthorized intrusion, credential theft, exfiltration, live payment interference or public exposure of private individuals.</p></article></div></section>
+  <section id="view-integrations" data-panel="integrations" hidden><div class="grid"><article class="card full"><h2>Integration Registry</h2><p>Shared backend is intentional; UI, navigation, roles and release lifecycle remain isolated. Integration begins only after API ownership, auth, RLS and data contracts are verified.</p><div class="notice">NOT_CONFIGURED — API base URL, audience, issuer and read scopes have not been provisioned. The client deliberately makes no network requests.</div></article><article class="card"><h3>MIDAD Control Room</h3><p>Existing cockpit remains operational and unchanged. Integration through versioned service contracts only.</p><span class="state" style="display:inline-block;margin-top:12px">PEER SYSTEM</span></article><article class="card"><h3>Shared Backend</h3><p>Reuse approved domain services through a gateway. Do not bind this UI directly to tables or service-role credentials.</p><span class="state" style="display:inline-block;margin-top:12px">CONTRACT REQUIRED</span></article><article class="card"><h3>Identity &amp; Access</h3><p>Separate audience and scopes, short-lived sessions, server-side authorization and audit correlation IDs.</p><span class="state" style="display:inline-block;margin-top:12px">NOT PROVISIONED</span></article></div></section>
+  <footer>MIDAD SENTINEL Control · Independent control plane · Shared MIDAD ecosystem · UI build 0.1.0<br>Operational status is intentionally unverified until authenticated telemetry is connected.</footer>
+</main>
+</div>
+<script>
+(()=>{'use strict';
+const titles={overview:'غرفة القيادة المستقلة',fraud:'Fraud Intelligence',revenue:'Revenue Operations',cards:'MIDAD Card',payments:'Payment Rails',ledger:'Ledger & Reconciliation',redlab:'RedLab / OSINT',integrations:'Integration Registry'};
+function navigate(view){if(!titles[view])return;document.querySelectorAll('[data-panel]').forEach(p=>{p.hidden=p.dataset.panel!==view});document.querySelectorAll('[data-view]').forEach(b=>{if(b.classList.contains('nav-btn')){if(b.dataset.view===view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}});document.getElementById('page-title').textContent=titles[view];try{history.replaceState(null,'','#'+view)}catch{}}
+document.addEventListener('click',event=>{const button=event.target.closest('[data-view]');if(button)navigate(button.dataset.view)});
+const initial=location.hash.slice(1);navigate(titles[initial]?initial:'overview');
+})();
+</script>
+</body>
+</html>
