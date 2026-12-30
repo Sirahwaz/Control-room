@@ -20,6 +20,7 @@ on:
       - 'supabase/functions/midad_fulfillment_console/**'
       - 'tests/fulfillment-console-resume.contract.test.mjs'
       - 'tests/payment-evidence-review.contract.test.mjs'
+      - 'tests/archive-ingest-privileges.contract.test.mjs'
       - 'tests/fixtures/**'
       - 'supabase/migrations/**'
       - 'supabase/functions/midad_payment_intents/**'
