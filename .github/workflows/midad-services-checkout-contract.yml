@@ -10,12 +10,16 @@ on:
       - 'tests/public-checkout-api.smoke.mjs'
       - 'tests/customer-intake-api.smoke.mjs'
       - 'tests/checkout-fulfillment.contract.test.mjs'
+      - 'tests/fulfillment-intake-concurrency.contract.test.mjs'
+      - 'supabase/migrations/**'
       - 'supabase/functions/midad_payment_intents/**'
       - 'supabase/functions/midad_customer_intake/**'
       - '.github/workflows/midad-services-checkout-contract.yml'
   push:
     paths:
       - 'tests/checkout-fulfillment.contract.test.mjs'
+      - 'tests/fulfillment-intake-concurrency.contract.test.mjs'
+      - 'supabase/migrations/**'
       - 'supabase/functions/midad_payment_intents/**'
       - 'supabase/functions/midad_customer_intake/**'
       - 'services.html'
@@ -33,7 +37,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test tests/services-checkout.contract.test.mjs tests/checkout-fulfillment.contract.test.mjs
+      - run: node --test tests/services-checkout.contract.test.mjs tests/checkout-fulfillment.contract.test.mjs tests/fulfillment-intake-concurrency.contract.test.mjs
       - name: Non-purchasing public checkout API smoke test
         run: node tests/public-checkout-api.smoke.mjs
       - name: Non-purchasing customer intake API smoke test
