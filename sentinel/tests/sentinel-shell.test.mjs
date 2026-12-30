@@ -33,3 +33,10 @@ test('integration contract preserves shared services through versioned APIs, not
   assert.match(contract, /No direct DOM imports/);
   assert.match(contract, /no production schema migration/i);
 });
+
+test('Sentinel is registered as an isolated experimental domain in architecture governance', () => {
+  const module = manifest.modules.find(item => item.id === 'midad-sentinel-control-room');
+  assert.ok(module);
+  assert.deepEqual(module.paths, ['sentinel/']);
+  assert.equal(module.status, 'experimental');
+});
