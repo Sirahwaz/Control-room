@@ -12,6 +12,7 @@ on:
       - 'tests/checkout-fulfillment.contract.test.mjs'
       - 'tests/fulfillment-intake-concurrency.contract.test.mjs'
       - 'tests/fulfillment-intake-concurrency.integration.sh'
+      - 'tests/fulfillment-admin-control-plane.smoke.mjs'
       - 'tests/fixtures/**'
       - 'supabase/migrations/**'
       - 'supabase/functions/midad_payment_intents/**'
@@ -22,6 +23,7 @@ on:
       - 'tests/checkout-fulfillment.contract.test.mjs'
       - 'tests/fulfillment-intake-concurrency.contract.test.mjs'
       - 'tests/fulfillment-intake-concurrency.integration.sh'
+      - 'tests/fulfillment-admin-control-plane.smoke.mjs'
       - 'tests/fixtures/**'
       - 'supabase/migrations/**'
       - 'supabase/functions/midad_payment_intents/**'
@@ -67,6 +69,8 @@ jobs:
       - run: node --test tests/services-checkout.contract.test.mjs tests/checkout-fulfillment.contract.test.mjs tests/fulfillment-intake-concurrency.contract.test.mjs
       - name: Real PostgreSQL concurrent fulfillment intake test
         run: bash tests/fulfillment-intake-concurrency.integration.sh
+      - name: Fulfillment admin control-plane smoke test
+        run: node --test tests/fulfillment-admin-control-plane.smoke.mjs
       - name: Non-purchasing public checkout API smoke test
         run: node tests/public-checkout-api.smoke.mjs
       - name: Non-purchasing customer intake API smoke test
