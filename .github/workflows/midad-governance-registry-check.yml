@@ -1,0 +1,37 @@
+name: MIDAD Governance Registry Check
+
+# Guards the two governance layers: the machine generated repository registry must stay
+# consistent with the curated audit manifest and with closed schema enums. Offline only.
+on:
+  push:
+    branches: [main, "fix/**", "ci/**", "chore/**"]
+    paths:
+      - "architecture/governance/**"
+      - "tools/architecture-governance/**"
+      - "tests/repository-registry.test.mjs"
+      - ".github/workflows/midad-governance-registry-check.yml"
+  pull_request:
+    paths:
+      - "architecture/governance/**"
+      - "tools/architecture-governance/**"
+      - "tests/repository-registry.test.mjs"
+      - ".github/workflows/midad-governance-registry-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  governance-registry:
+    name: Repository registry and curated manifest consistency
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Registry cross reference tests
+        run: node --test tests/repository-registry.test.mjs
+      - name: Curated manifest validation must stay at zero errors
+        run: node tools/architecture-governance/cli.mjs --manifest architecture/governance/manifest.json --out "$RUNNER_TEMP/governance"
