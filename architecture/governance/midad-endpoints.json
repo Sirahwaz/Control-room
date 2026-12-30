@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "auditDate": "2026-12-22",
+  "canonicalProjectRef": "froegigfmpmvtecztfbf",
+  "canonicalFunctionsBaseUrl": "https://froegigfmpmvtecztfbf.supabase.co/functions/v1",
+  "allowedProjectRefs": ["froegigfmpmvtecztfbf"],
+  "retiredProjectRefs": ["froegigfmpmvtecztfb"],
+  "retiredRefExemptPaths": [
+    ".github/workflows/midad-fix-contract.yml",
+    "architecture/governance/midad-endpoints.json"
+  ],
+  "retiredRefWarnPathPrefixes": ["docs/", "research/"],
+  "skippedDirectoryNames": [".git", "node_modules", ".next", "dist", "build", "out", "coverage", ".turbo", "vendor", "Pods", ".gradle", "target", "__pycache__", ".venv", "venv"],
+  "skippedFileExtensions": [".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".bmp", ".pdf", ".zip", ".gz", ".tgz", ".tar", ".7z", ".jar", ".aar", ".apk", ".aab", ".keystore", ".jks", ".so", ".dll", ".dylib", ".exe", ".bin", ".woff", ".woff2", ".ttf", ".otf", ".eot", ".mp3", ".mp4", ".mov", ".wav", ".webm", ".xlsx", ".xls", ".docx", ".pptx", ".db", ".sqlite", ".sqlite3", ".p12", ".pfx", ".der", ".pem", ".key", ".wasm", ".class", ".o", ".a", ".lock"],
+  "maxScannedFileBytes": 2097152,
+  "notes": [
+    "Single governance source of truth for the Supabase project refs MIDAD assets may bind to.",
+    "Runtime wiring (importing this file at build time instead of hard-coding URLs) is tracked separately; until then this file is the reference the CI guard checks every scanned file against.",
+    "A retired ref is only reported when it appears as a complete token (not followed by another alphanumeric character), so a retired ref that is a prefix of the canonical ref is never a false positive."
+  ]
+}

@@ -322,7 +322,7 @@ def collect_once(cfg: dict[str, Any], ingest_url: str, secret: str, timeout: flo
 def main() -> int:
     ap = argparse.ArgumentParser(description="MIDAD read-only local miner sensor collector")
     ap.add_argument("--config", default=os.environ.get("MIDAD_MINER_CONFIG", "miners.json"))
-    ap.add_argument("--url", default=os.environ.get("MIDAD_TELEMETRY_URL", "https://froegigfmpmvtecztfb.supabase.co/functions/v1/midad_miner_telemetry_ingest"))
+    ap.add_argument("--url", default=os.environ.get("MIDAD_TELEMETRY_URL", "https://froegigfmpmvtecztfbf.supabase.co/functions/v1/midad_miner_telemetry_ingest"))
     ap.add_argument("--key", default=os.environ.get("MIDAD_TELEMETRY_KEY"))
     ap.add_argument("--interval", type=int, default=60)
     ap.add_argument("--once", action="store_true")
@@ -333,7 +333,7 @@ def main() -> int:
         print("MIDAD_TELEMETRY_KEY is required", file=sys.stderr)
         return 2
     cfg = load_config(args.config)
-    repair_url = os.environ.get("MIDAD_REPAIR_URL", "https://froegigfmpmvtecztfb.supabase.co/functions/v1/midad_miner_repair_bridge")
+    repair_url = os.environ.get("MIDAD_REPAIR_URL", "https://froegigfmpmvtecztfbf.supabase.co/functions/v1/midad_miner_repair_bridge")
     repair_key = os.environ.get("MIDAD_REPAIR_KEY")
     if args.once:
         rc = collect_once(cfg, args.url, args.key, args.timeout)
