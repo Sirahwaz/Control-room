@@ -30,7 +30,7 @@ test('integration contract preserves shared services through versioned APIs, not
   assert.match(contract, /Shared Backend/);
   assert.match(contract, /\/api\/v1\/sentinel/);
   assert.match(contract, /MIDAD Control Room/);
-  assert.match(contract, /No direct DOM imports/);
+  assert.match(contract, /no direct DOM imports/i);
   assert.match(contract, /no production schema migration/i);
 });
 
