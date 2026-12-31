@@ -33,6 +33,9 @@ jobs:
       - name: MIDAD Agent Governor syntax
         run: node --check tools/midad-agent-governor/policy.mjs
 
+      - name: MIDAD trusted gateway adapter contract tests
+        run: node --test tests/midad-trusted-gateway-adapter.test.mjs
+
       - name: MIDAD Level 4 synthetic simulator regression tests
         run: node --test tests/midad-level4-simulator.test.mjs
 
