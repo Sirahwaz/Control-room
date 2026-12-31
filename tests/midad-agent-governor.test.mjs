@@ -175,3 +175,16 @@ test('expired or consumed approvals cannot authorize high-impact operations', ()
   assert.equal(replay.decision, 'DENY');
   assert.equal(replay.reason, 'APPROVAL_ALREADY_CONSUMED');
 });
+
+test('Agent Governor is registered as an experimental isolated policy module', async () => {
+  const { readFileSync } = await import('node:fs');
+  const manifest = JSON.parse(readFileSync(new URL('../architecture/governance/manifest.json', import.meta.url), 'utf8'));
+  const module = manifest.modules.find(item => item.id === 'midad-agent-permission-orchestrator');
+  assert.ok(module);
+  assert.equal(module.status, 'experimental');
+  assert.deepEqual(module.paths, [
+    'tools/midad-agent-governor/',
+    'tests/midad-agent-governor.test.mjs',
+    'docs/architecture/MIDAD_AGENT_PERMISSION_ORCHESTRATOR.md',
+  ]);
+});
