@@ -108,3 +108,18 @@ test('rejects oversized or non-monotonic event streams', () => {
     events: Array.from({ length: 501 }, (_, i) => ({ type: 'auth.login_failed', at: i + 1, actor: 'synthetic-user-01' })),
   }), /LEVEL4_EVENT_LIMIT_EXCEEDED/);
 });
+
+test('models ransomware impact as virtual state only, without host filesystem effects', () => {
+  const result = simulateLevel4Scenario({
+    schemaVersion: 1,
+    id: 'scenario-virtual-impact-001',
+    seed: 'virtual-impact-seed',
+    target: { kind: 'synthetic', id: 'synthetic-workstation-01' },
+    events: [
+      { type: 'system.virtual_file_lock', at: 1, actor: 'synthetic-agent-01', resource: 'synthetic-file-01' },
+    ],
+  });
+  assert.ok(result.detections.some(x => x.code === 'VIRTUAL_IMPACT_SIMULATED'));
+  assert.equal(result.sideEffects, false);
+  assert.equal(result.executionMode, 'IN_MEMORY_SYNTHETIC_EVENT_SIMULATION');
+});
