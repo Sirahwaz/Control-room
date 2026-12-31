@@ -27,6 +27,12 @@ jobs:
       - name: MIDAD SENTINEL isolated control room contract
         run: node --test sentinel/tests/sentinel-shell.test.mjs
 
+      - name: MIDAD Agent Governor policy regression tests
+        run: node --test tests/midad-agent-governor.test.mjs
+
+      - name: MIDAD Agent Governor syntax
+        run: node --check tools/midad-agent-governor/policy.mjs
+
       - name: Architecture Governance unit tests
         run: node --test tests/architecture-governance.test.mjs
 
