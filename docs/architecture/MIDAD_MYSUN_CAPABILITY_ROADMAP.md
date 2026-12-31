@@ -1,6 +1,6 @@
 # MIDAD / DOTBHAI MYSUN Capability Roadmap
 
-**Version:** 1.1  
+**Version:** 1.2  
 **Updated:** 2026-12-31  
 **Status:** Active engineering roadmap  
 **Owner:** MIDAD ecosystem  
@@ -82,7 +82,7 @@ Required capabilities:
 **Exit gate:** all tool execution paths under the selected runtime pass through the gateway; bypass tests fail closed. Until then, Governor remains advisory/experimental.
 
 ### P2 — Level 4 Disposable Simulation Runner
-**Status: PARTIAL / BLOCKED — deterministic simulator and fail-closed admission contract exist; no infrastructure runner proves deny-all network isolation yet.**
+**Status: PARTIAL / BLOCKED — deterministic simulator and fail-closed admission contract are covered by CI; no infrastructure runner proves deny-all network isolation yet.**
 
 Required controls:
 - Disposable runtime and ephemeral filesystem/storage.
@@ -96,7 +96,7 @@ Required controls:
 
 Scenario families: account takeover, session abuse, MFA fatigue, synthetic privilege transitions, mock data exposure, payment replay and settlement mismatch, SEPA mandate/return/recall patterns, API authorization failures, webhook replay and virtual ransomware impact.
 
-**Reuse audit:** existing MNCF worker provides bounded workspace and subprocess controls but does not prove network isolation; the Continuity GitHub runner intentionally makes an HTTPS request to `example.com`. Standard GitHub Actions contract CI is not a deny-egress sandbox. Reuse these for tests only. See `docs/audits/MYSUN_RUNTIME_REUSE_AUDIT_20261231.md`. **Exit gate:** automated isolation, kill-switch, synthetic-data, replay and teardown tests pass. No live targets or financial rails.
+**Reuse audit:** existing MNCF worker provides bounded workspace and subprocess controls but does not prove network isolation; the Continuity GitHub runner intentionally makes an HTTPS request to `example.com`. Standard GitHub Actions contract CI is not a deny-egress sandbox. Reuse these for tests only. See `docs/audits/MYSUN_RUNTIME_REUSE_AUDIT_20261231.md`. The admission validator is a contract gate only: it does not create a sandbox, block egress or verify signatures itself; it must consume a server-verified infrastructure attestation. Its 10 tests are now wired into the MNCF contract workflow. **Exit gate:** infrastructure-enforced isolation, kill-switch, synthetic-data, replay and teardown tests pass. No live targets or financial rails.
 
 ### P3 — Multi-Agent Orchestrator
 **Status: PARTIAL — repository inventory completed; live multi-agent delegation is not verified.**
@@ -110,7 +110,7 @@ Scenario families: account takeover, session abuse, MFA fatigue, synthetic privi
 - Human checkpoint for high-impact decisions.
 - Prevent agents from sharing credentials or inheriting each other's grants.
 
-**Inventory finding:** `workforce-runtime.mjs` compiles agent plans and bounded parallel waves; `execution-fabric.mjs` selects adapters/substrates and plans waves; `midad_orchestrator` performs model/provider routing. These are separate responsibilities. Source presence does not prove end-to-end delegated execution. **Exit gate:** a harmless synthetic task completes through two or more agents with traceable delegation, isolated scopes, peer review and reconciled evidence.
+**Inventory finding:** `workforce-runtime.mjs` compiles agent plans and bounded parallel waves; `execution-fabric.mjs` selects adapters/substrates and plans waves; `midad_orchestrator` performs model/provider routing. These are separate responsibilities. Source presence does not prove end-to-end delegated execution. Local workforce/runtime-evidence/runtime-readiness tests passed 29/29, but the planner explicitly remains `PLAN_ONLY_NO_DISPATCH`. **Exit gate:** a harmless synthetic task completes through two or more agents with traceable delegation, isolated scopes, peer review and reconciled evidence.
 
 ### P4 — Hermes and distributed runtime integration
 **Status: BLOCKED pending a fresh, authenticated runtime connection and audit.**
@@ -153,9 +153,9 @@ Parallelize independent read-only audits and isolated test tasks. Do not paralle
 
 ## Current execution queue
 
-1. **P1-Target reconciliation:** verify the intended writable Supabase project and source/deployment provenance; then add test-first approval-adapter contract tests without touching production schema.
-2. **P2-Runner design:** inspect available no-cost isolated runner options and define a contract; do not provision paid infrastructure.
-3. **P3-Orchestrator inventory:** map existing coordinators, queues, task DAG capabilities and evidence stores; avoid creating a duplicate scheduler.
+1. **P1-Approval ownership:** identify the authoritative human-approval service and deployment project; keep live consumption blocked until identity, schema and provenance match.
+2. **P2-Runner enforcement:** supply and verify infrastructure-signed deny-egress attestation, disposable runtime, kill switch and teardown evidence; do not treat contract CI as a sandbox.
+3. **P3-Dispatch seam:** extend the existing Workforce Runtime / Execution Fabric only after proving trusted dispatch, task ownership, isolated grants and reconciled evidence.
 4. **P4-Hermes check:** wait for a fresh device/runtime connection, then perform a read-only audit.
 5. **P5-Sentinel security:** inspect exact Supabase advisor findings and RLS/table exposure before proposing any changes.
 
@@ -172,7 +172,18 @@ Parallelize independent read-only audits and isolated test tasks. Do not paralle
 | 2026-12-31 | Preferred P1 seam is Governor enforcement at the existing trusted browser command/worker boundary; no production wiring performed. | DECIDED / PENDING IMPLEMENTATION |
 | 2026-12-31 | Operator Worker calls `automation_policy.py` before commands and supplies no approval object; high-impact operations remain fail-closed. | VERIFIED (source only) |
 | 2026-12-31 | Connected `midad-core` project lacks `midad_approvals`, browser/human task/session tables and payment approval RPC. | VERIFIED (read-only metadata query); live approval integration BLOCKED |
-| 2026-12-31 | Trusted gateway adapter contract and tests added; high-impact decisions require an atomic-consumption receipt before final ALLOW. | VERIFIED (PR CI run 52943300588 at d9e7ad6c) |\n| 2026-12-31 | Live `midad-core` inventory reconciled: 15 tables, 17 migrations, 8 active Edge Functions; no matching approval/human-task/session runtime contract in the selected project. | VERIFIED (read-only inventory) |\n| 2026-12-31 | Existing MNCF and GitHub runner inspected; neither proves deny-all network isolation for Level 4. | VERIFIED (source audit) |\n| 2026-12-31 | Existing workforce planner and execution fabric identified as reuse seams; live multi-agent dispatch remains unverified. | VERIFIED (source audit) |\n| 2026-12-31 | Level 4 runner admission contract and 10 fail-closed tests added; targeted test and syntax steps passed in PR #437 GitHub Actions run `52944065240` at code head `12162c535e91c243612ec118b0a6100e0c7a4834`. Full repository workflow was still in progress at last check. | VERIFIED (targeted CI steps) / PENDING (full CI) |
+| 2026-12-31 | Trusted gateway adapter contract and tests added; high-impact decisions require an atomic-consumption receipt before final ALLOW. | VERIFIED (PR CI run 52943300588 at d9e7ad6c) |
+| 2026-12-31 | Live `midad-core` inventory reconciled: 15 tables, 17 migrations, 8 active Edge Functions; no matching approval/human-task/session runtime contract in the selected project. | VERIFIED (read-only inventory) |
+| 2026-12-31 | Existing MNCF and GitHub runner inspected; neither proves deny-all network isolation for Level 4. | VERIFIED (source audit) |
+| 2026-12-31 | Existing workforce planner and execution fabric identified as reuse seams; live multi-agent dispatch remains unverified. | VERIFIED (source audit) |
+| 2026-12-31 | Level 4 runner admission contract and 10 fail-closed tests added; targeted test and syntax steps passed in PR #437 GitHub Actions run `52944065240` at code head `12162c535e91c243612ec118b0a6100e0c7a4834`. Full repository workflow was still in progress at last check. | VERIFIED (targeted CI steps) / PENDING (full CI) |
+
+## Latest execution evidence
+
+| 2026-12-31 | Local regression suite for Agent Governor, trusted gateway adapter, Level 4 simulator and Level 4 admission contract passed 38/38. | VERIFIED (local device test run) |
+| 2026-12-31 | Workforce planner, plan integration, runtime evidence and runtime readiness suites passed 29/29; execution remains plan-only with no agent dispatch. | VERIFIED (local device test run) / PENDING (live delegation) |
+| 2026-12-31 | MNCF Compute Fabric workflow now watches the Level 4 admission module/test and runs both contract tests and syntax validation. Commit `ec7fe6623648640da0d22f88cdbb720fcc5a863a`. | VERIFIED (GitHub commit) / PENDING (workflow completion) |
+| 2026-12-31 | Targeted local MNCF, Linux worker, Continuity runner and Level 4 admission suite passed 44/44; no live runner or production integration was performed. | VERIFIED (local device tests) |
 
 ## Definition of done
 
