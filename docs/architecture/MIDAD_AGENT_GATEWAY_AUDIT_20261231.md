@@ -55,9 +55,7 @@ Observed source characteristics:
 ### 2.3 Browser Agent Gateway
 
 File: `supabase/functions/midad_browser_agent_gateway/index.ts`  
-Search and repository references confirm an existing browser-specific gateway with MCP-style tool dispatch and a separate browser execution policy. The complete source and its current deployed revision were not fully audited in this pass.
-
-**Interpretation:** this is a likely enforcement integration point for browser operations, but must be inspected in full before any code change. Preserve browser-specific origin, host, session, human-gate and action restrictions.
+A full source inspection was completed in this pass. See the detailed findings in section 2.3 below.
 
 ### 2.4 Factory Governor and Continuity
 
@@ -68,6 +66,44 @@ Existing Factory X architecture documents describe:
 - Continuity Ledger task envelopes, leases, checkpoints, idempotency and append-only execution evidence.
 
 The architecture docs also state that some continuity worker/ledger sources are not deployed or connected. Do not infer live dispatch from source presence.
+
+
+
+## 2.3 Browser Agent Gateway — completed source inspection
+
+File: `supabase/functions/midad_browser_agent_gateway/index.ts`
+
+Verified source-level controls:
+- Owner-facing bridge requests resolve an active Control Room session by token hash and require an owner-bound session. Legacy sessions without trustworthy owner binding are deactivated and rejected.
+- Browser user-origin requests are checked with `isAllowedBrowserUserOrigin`; MCP bridge requests additionally require a valid owner session.
+- Browser jobs are owner-scoped in user-facing list/result paths. Read-only public jobs require HTTPS, safe URL parsing and exact host membership in a fixed allowlist.
+- Public read-only job creation uses a stable idempotency key and records append-only evidence through `midad_browser_record_evidence_v1`.
+- Operator worker operations use lease tokens hashed before validation; job, owner, worker and lease token are bound by the lease RPC.
+- The GitHub ephemeral worker path verifies GitHub Actions OIDC claims against a fixed repository, branch, workflow and audience, then exposes only a narrow worker action set.
+- Worker events validate job UUID, event/state enums, bounded attempt count, lease token, evidence size and allowlisted HTTPS URLs.
+- Human gates are routed through the existing `midad_human_task_router`; completion resumes the browser job through a ledger event.
+- The gateway contains hard-block capability declarations for CAPTCHA/KYC/2FA bypass, impersonation, credential theft, unauthorized access, live withdrawal/transfer and unverified paid state.
+
+Important gaps / boundaries:
+- The separate provider-neutral `tools/midad-browser-agent/action_policy.py` explicitly says it is wired into the public read-only collector preflight, **not** into the Supabase browser gateway or authenticated interactive runtime. The browser README repeats this limitation.
+- The interactive browser gateway supports `command` / `queue_operator_hint` and delegates execution to a worker, but the inspected gateway does not invoke the Agent Governor policy module before queueing each operator command.
+- Internal actions such as `create_job`, `queue_operator_hint`, `record_command_result`, `record_event` and `complete_human_gate` rely on the outer private service/ingest authorization boundary or their specific session/lease checks. They are not a general per-operation human approval service.
+- `complete_human_gate` records that a human checkpoint was completed and resumes the browser job. It is not proof of a one-use approval bound to a specific external side effect.
+- Some internal functions accept `owner_user_id` in the request body. Their safety depends on the private service/ingest caller boundary and the integrity of the caller; the browser-user path derives owner from a verified session. Do not expose internal actions to browser clients.
+- The function response header object declares wildcard CORS, but the user-bridge route applies a separate origin allowlist. Review the full route matrix before changing CORS; do not infer every route is public from the header alone.
+- Worker readiness and lease checks are separate from capability-policy decisions. A valid lease proves claim authority, not that the requested browser action is permitted by the Governor.
+
+**Interpretation:** Browser Gateway is the best existing browser-specific enforcement seam, but it must retain its session, host, worker OIDC, lease, ledger and human-gate controls. The next integration should add Governor evaluation at the worker command-queue boundary and/or worker action boundary, with policy tests and negative integration tests. Do not add a second browser gateway or assume the existing action_policy already protects the interactive runtime.
+
+## 3.1 P1 integration seam — decision
+
+Preferred order:
+1. Keep the Omni Gateway as planning/user control surface.
+2. Keep Human Bridge as pairing and human checkpoint surface.
+3. Keep Browser Gateway as browser execution and lease/evidence surface.
+4. Add a typed Governor adapter at the trusted server-side command/worker boundary. Derive agent identity, owner and capabilities from server-controlled registry/session state; ignore caller-supplied capability claims.
+5. For a first slice, permit only a low-risk read-only operation on an exact allowlisted public host in a test context. Keep interactive commands blocked until per-action policy is enforced by the actual worker.
+6. Do not treat a successful policy decision as execution evidence; record and reconcile the worker result separately.
 
 ## 3. Required target design
 
@@ -84,7 +120,7 @@ Use a **shared policy library / policy contract** plus **per-boundary enforcemen
 ## 4. Priority source audit still required
 
 Before implementing P1:
-- Read the complete Browser Agent Gateway and its existing policy module/tests.
+- Review the existing Browser Gateway policy and worker implementation at runtime; source audit confirms the action-policy module is not wired into the interactive gateway.
 - Inspect `midad_orchestrator` and Factory Governor execution/dispatch call sites to distinguish model planning from tool execution.
 - Inspect database migrations and current RLS/constraints for human tasks, approvals and bridge sessions. Do not infer schema guarantees from TypeScript alone.
 - Confirm deployed Edge Function revisions and configuration through authorized read-only service inspection.
@@ -118,7 +154,7 @@ Before implementing P1:
 | Human Bridge source reviewed | `VERIFIED` (source only) | Pairing, owner-scoped task list/update and browser resume path inspected |
 | Generic execution enforcement | `PENDING` | No common Governor call visible in inspected Omni path |
 | Atomic one-use approval consumption | `PENDING` | Not established by inspected Human Bridge source |
-| Browser Gateway full audit | `PENDING` | Source and policy tests not yet fully inspected |
+| Browser Gateway source audit | `VERIFIED` (source only) | Owner-bound sessions, worker OIDC, leases, allowlists and evidence ledger inspected; interactive action-policy gap documented |
 | Live runtime/deployment verification | `BLOCKED` | No current authorized runtime evidence in this audit |
 
-**Next action:** complete the Browser Agent Gateway + policy audit, then inspect existing approval schema/functions before choosing the smallest safe integration seam.
+**Next action:** inspect approval schema/functions and worker command implementation; then add test-first Governor enforcement at the narrowest trusted browser execution boundary.
