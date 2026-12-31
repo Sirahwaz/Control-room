@@ -113,10 +113,12 @@ Scenario families: account takeover, session abuse, MFA fatigue, synthetic privi
 **Inventory finding:** `workforce-runtime.mjs` compiles agent plans and bounded parallel waves; `execution-fabric.mjs` selects adapters/substrates and plans waves; `midad_orchestrator` performs model/provider routing. These are separate responsibilities. Source presence does not prove end-to-end delegated execution. Local workforce/runtime-evidence/runtime-readiness tests passed 29/29, but the planner explicitly remains `PLAN_ONLY_NO_DISPATCH`. **Exit gate:** a harmless synthetic task completes through two or more agents with traceable delegation, isolated scopes, peer review and reconciled evidence.
 
 ### P4 — Hermes and distributed runtime integration
-**Status: BLOCKED pending a fresh, authenticated runtime connection and audit.**
+**Status: PARTIAL / BLOCKED — Desktop Commander is connected; Hermes gateway health is not reachable yet.**
 
-- Re-check Desktop Commander / Hermes connectivity and current versions.
-- Audit local gateway, model provider connections, process health, network exposure and secrets handling.
+- [x] Re-check Desktop Commander connectivity: `localhost` is Online (Desktop Commander 0.3.9, Linux/Docker, Node 22.23.3, Python 3.11.2).
+- [x] Confirm the Hermes gateway process recorded by the local PID file is alive; its expected `127.0.0.1:8642/health` endpoint was not reachable during this audit.
+- [x] Confirm the configured 9Router OpenAI-compatible `/v1/models` endpoint responds HTTP 200 and currently lists 1,161 model IDs; this does not prove any provider connection or successful inference.
+- [ ] Reconcile the Hermes gateway process/listener and audit model provider connectivity, network exposure and secrets handling.
 - Preserve current working installation; repair only confirmed defects.
 - Enroll runtime as a Fabric node with owner-bound identity, fresh heartbeat and explicit capabilities.
 - Route only harmless read/test tasks through the Agent Gateway first.
@@ -177,6 +179,8 @@ Parallelize independent read-only audits and isolated test tasks. Do not paralle
 | 2026-12-31 | Existing MNCF and GitHub runner inspected; neither proves deny-all network isolation for Level 4. | VERIFIED (source audit) |
 | 2026-12-31 | Existing workforce planner and execution fabric identified as reuse seams; live multi-agent dispatch remains unverified. | VERIFIED (source audit) |
 | 2026-12-31 | Level 4 runner admission contract and 10 fail-closed tests added; targeted test and syntax steps passed in PR #437 GitHub Actions run `52944065240` at code head `12162c535e91c243612ec118b0a6100e0c7a4834`. Full repository workflow was still in progress at last check. | VERIFIED (targeted CI steps) / PENDING (full CI) |
+
+| 2026-12-31 | Desktop Commander `localhost` reconnected. Hermes PID-file process is alive but gateway health endpoint `127.0.0.1:8642/health` is unreachable; 9Router `/v1/models` returns HTTP 200 with 1,161 model IDs. No provider connection or end-to-end inference is claimed. | PARTIAL / BLOCKED (runtime audit) |
 
 ## Latest execution evidence
 
