@@ -55,10 +55,12 @@ Use the existing MIDAD Distributed Runtime Fabric as the coordination substrate.
 - [ ] Reconcile current repository contracts and live service state before any runtime wiring.
 - [ ] Keep PR #437 draft and unmerged pending review/approval.
 
-**Exit gate:** a verified inventory of existing gateways, queues, task stores, identities, approval paths and runtime adapters. No duplicate infrastructure.
+**Progress:** Omni Gateway, Human Bridge and Browser Gateway source have been inspected. Existing Browser Gateway is the preferred browser-specific enforcement seam; the standalone browser action policy is not wired into the interactive gateway. See `MIDAD_AGENT_GATEWAY_AUDIT_20261231.md`.
+
+**Exit gate:** inspect existing approval schema/functions and the actual worker command implementation, then add test-first enforcement at one narrow boundary. No duplicate infrastructure.
 
 ### P1 — Trusted Agent Gateway (highest priority)
-**Status: PENDING — policy engine exists, live enforcement does not.**
+**Status: PARTIAL — policy engine exists; existing gateway source audit completed; live enforcement does not.**
 
 Build on the existing MIDAD gateway and auth components after audit. Do not introduce a second gateway if a suitable existing service can be extended.
 
@@ -149,7 +151,7 @@ Parallelize independent read-only audits and isolated test tasks. Do not paralle
 
 ## Current execution queue
 
-1. **P1-Audit:** inspect existing MIDAD agent/tool gateways, auth and approval paths; map all execution entry points and identify the best extension point.
+1. **P1-Approval audit:** inspect approval migrations/functions and worker command execution; verify whether atomic one-use consumption already exists, then select the smallest integration seam.
 2. **P2-Runner design:** inspect available no-cost isolated runner options and define a contract; do not provision paid infrastructure.
 3. **P3-Orchestrator inventory:** map existing coordinators, queues, task DAG capabilities and evidence stores; avoid creating a duplicate scheduler.
 4. **P4-Hermes check:** wait for a fresh device/runtime connection, then perform a read-only audit.
@@ -164,6 +166,8 @@ Parallelize independent read-only audits and isolated test tasks. Do not paralle
 | 2026-12-31 | Sentinel UI is deployed separately but backend integration remains disconnected. | PENDING |
 | 2026-12-31 | Hermes runtime integration awaits fresh connectivity and audit. | BLOCKED |
 | 2026-12-31 | Roadmap approved by user for ongoing maintenance and incremental implementation. | VERIFIED |
+| 2026-12-31 | Omni Gateway, Human Bridge and Browser Gateway source audit completed; existing boundaries preserved and interactive browser policy gap documented. | VERIFIED (source only) |
+| 2026-12-31 | Preferred P1 seam is Governor enforcement at the existing trusted browser command/worker boundary; no production wiring performed. | DECIDED / PENDING IMPLEMENTATION |
 
 ## Definition of done
 
