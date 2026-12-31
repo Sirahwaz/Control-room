@@ -185,6 +185,7 @@ test('Agent Governor is registered as an experimental isolated policy module', a
   assert.deepEqual(module.paths, [
     'tools/midad-agent-governor/',
     'tests/midad-agent-governor.test.mjs',
+    'tests/midad-trusted-gateway-adapter.test.mjs',
     'tests/midad-level4-simulator.test.mjs',
     'docs/architecture/MIDAD_AGENT_PERMISSION_ORCHESTRATOR.md',
   ]);
