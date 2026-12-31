@@ -33,6 +33,12 @@ jobs:
       - name: MIDAD Agent Governor syntax
         run: node --check tools/midad-agent-governor/policy.mjs
 
+      - name: MIDAD Level 4 synthetic simulator regression tests
+        run: node --test tests/midad-level4-simulator.test.mjs
+
+      - name: MIDAD Level 4 simulator syntax
+        run: node --check tools/midad-agent-governor/level4-simulator.mjs
+
       - name: Architecture Governance unit tests
         run: node --test tests/architecture-governance.test.mjs
 
