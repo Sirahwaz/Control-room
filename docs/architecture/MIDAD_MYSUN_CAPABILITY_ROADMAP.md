@@ -57,7 +57,7 @@ Use the existing MIDAD Distributed Runtime Fabric as the coordination substrate.
 
 **Progress:** Omni Gateway, Human Bridge, Browser Gateway and Persistent Operator Worker source have been inspected. The worker calls `automation_policy.py` before execution and passes `approval=None`, so high-impact actions remain blocked. The separate `action_policy.py` is not wired into the interactive gateway. A repository-only adapter now requires a trusted server context and turns high-impact `ALLOW` decisions into `PENDING_CONSUMPTION` until a matching atomic-consumption receipt is supplied. The connected `midad-core` project has no matching approvals/tasks/browser/session tables or payment-approval RPC; schema integration remains blocked pending project/migration provenance. See `MIDAD_AGENT_GATEWAY_AUDIT_20261231.md`.
 
-**Progress:** repository-only adapter and 10 contract tests added; initial RED failure was observed and corrected; full CI passed at `da082561`. Governance manifest/test registration has since been updated and awaits a fresh full CI result.
+**Progress:** repository-only adapter and 10 contract tests added; initial RED failure was observed and corrected; full CI passed at `da082561`. Governance manifest/test registration is now aligned; full repository CI passed at `f1913e7d80e52236e3ddd743ed89434bb612ccbe` (adapter 10/10, Level 4 simulator 8/8).
 
 **Exit gate:** resolve the intended writable Supabase project and schema ownership; only then integrate an atomic approval consume function. No new schema or duplicate infrastructure until the target is verified.
 
