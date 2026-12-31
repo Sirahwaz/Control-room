@@ -183,6 +183,20 @@ Before implementing P1:
 6. Integrate browser and other tools individually, preserving their own policies.
 7. Keep Omni Gateway, Human Bridge and Browser Gateway responsibilities separate.
 
+## 5.1 Repository-only trusted adapter contract — implemented
+
+Files added:
+- `tools/midad-agent-governor/trusted-gateway-adapter.mjs`
+- `tests/midad-trusted-gateway-adapter.test.mjs`
+
+The adapter accepts only separately resolved trusted context (agent identity, active grant, target, environment and optional server-resolved approval). It validates owner/agent binding, grant status/expiry/revocation, exact operation and target scope, then delegates to the existing Agent Governor. It does not execute tools, query Supabase, mint approvals or consume them.
+
+For high-impact decisions, even a policy `ALLOW` is downgraded to `PENDING_CONSUMPTION`. `finalizeApprovedOperation` returns `ALLOW` only when supplied a matching trusted receipt proving that the approval was consumed atomically for the same owner, agent, operation, target and task. The receipt is a contract input and must be obtained from a trusted server-side transaction/RPC; it is not a signature or self-authenticating token.
+
+TDD evidence: CI first failed at the new test because the adapter module did not exist (`ERR_MODULE_NOT_FOUND`); after implementation the adapter tests passed. Full repository CI passed at commit `da0825618b0a43e4b291138b0d5736fe5288a54f`. Governance registration and manifest contract were then updated; a new full CI run is pending.
+
+**Status:** repository contract implemented and tested; not connected to any live gateway or database.
+
 ## 6. Explicit non-changes
 
 - No Edge Function deployed or changed.
@@ -197,9 +211,9 @@ Before implementing P1:
 |---|---|---|
 | Omni Gateway source reviewed | `VERIFIED` (source only) | Owner-bound bridge session and AI/planning action paths inspected |
 | Human Bridge source reviewed | `VERIFIED` (source only) | Pairing, owner-scoped task list/update and browser resume path inspected |
-| Generic execution enforcement | `PENDING` | No common Governor call visible in inspected Omni path |
+| Trusted adapter contract | `VERIFIED` (repository CI) | New server-context adapter, pending-consumption state and receipt contract; no live wiring |
 | Atomic one-use approval consumption | `BLOCKED` for current live target | Payment-specific RPC exists in source, but `midad-core` has no matching table/function; no generic action approval consume path established |
 | Browser Gateway source audit | `VERIFIED` (source only) | Owner-bound sessions, worker OIDC, leases, allowlists and evidence ledger inspected; interactive action-policy gap documented |
 | Live runtime/deployment verification | `BLOCKED` | Browser worker source is present; no current live worker evidence. Current `midad-core` schema does not match the source migration set |
 
-**Next action:** resolve the intended writable project and migration provenance; meanwhile add repository-only contract tests for the trusted approval adapter. Keep high-impact browser actions blocked.
+**Next action:** resolve the intended writable project and migration provenance; then implement a server-side atomic consume function only after schema ownership is verified. Keep high-impact browser actions blocked.
