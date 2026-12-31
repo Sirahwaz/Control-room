@@ -34,6 +34,7 @@ Control-room is a deliberately integrated monorepo. It currently has many active
 The following root files are currently part of the web/mini-app surface or stable page bundles:
 
 - `index.html` — primary static entry page.
+- `sentinel/index.html` — isolated MIDAD SENTINEL control plane; owns financial intelligence/security navigation and consumes shared backend services only through versioned API contracts.
 - `ai-room.html` — AI Room surface.
 - `iaitrader.html`, `iaitrader.js`, `iaitrader.css` — iAiTrader interface bundle.
 - `midad-browser.html`, `midad-browser.js`, `midad-browser.css`, `midad-browser-bridge.js` — browser interface/bridge.
