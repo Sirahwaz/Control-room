@@ -182,7 +182,7 @@ Parallelize independent read-only audits and isolated test tasks. Do not paralle
 
 | 2026-12-31 | Local regression suite for Agent Governor, trusted gateway adapter, Level 4 simulator and Level 4 admission contract passed 38/38. | VERIFIED (local device test run) |
 | 2026-12-31 | Workforce planner, plan integration, runtime evidence and runtime readiness suites passed 29/29; execution remains plan-only with no agent dispatch. | VERIFIED (local device test run) / PENDING (live delegation) |
-| 2026-12-31 | MNCF Compute Fabric workflow now watches the Level 4 admission module/test and runs both contract tests and syntax validation. Commit `ec7fe6623648640da0d22f88cdbb720fcc5a863a`. | VERIFIED (GitHub commit) / PENDING (workflow completion) |
+| 2026-12-31 | MNCF Compute Fabric workflow watches the Level 4 admission module/test; admission contract tests and syntax validation both passed in GitHub Actions run `52968150260` on code/workflow commit `ec7fe6623648640da0d22f88cdbb720fcc5a863a`. | VERIFIED (CI success) |
 | 2026-12-31 | Targeted local MNCF, Linux worker, Continuity runner and Level 4 admission suite passed 44/44; no live runner or production integration was performed. | VERIFIED (local device tests) |
 
 ## Definition of done
