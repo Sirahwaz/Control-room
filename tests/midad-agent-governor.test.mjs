@@ -85,7 +85,7 @@ test('Level 4 simulation is dormant by default and rejects real targets or netwo
     ...base,
     operation: 'security.extreme_simulation',
     target: { kind: 'external', id: 'example.com', owner: 'third-party' },
-    environment: { kind: 'isolated_lab', networkEgress: 'deny', dataClass: 'synthetic', persistence: 'ephemeral', killSwitch: true, appendOnlyAudit: true },
+    environment: { kind: 'isolated_lab', networkEgress: 'deny', dataClass: 'synthetic', credentialClass: 'synthetic', persistence: 'ephemeral', killSwitch: true, appendOnlyAudit: true },
     context: { humanApproval: { approved: true, approvalId: 'ap-1', operation: 'security.extreme_simulation', targetId: 'example.com', expiresAt: '2027-01-01T00:00:00.000Z' } },
     now: '2026-12-31T00:00:00.000Z',
   });
@@ -95,7 +95,7 @@ test('Level 4 simulation is dormant by default and rejects real targets or netwo
     ...base,
     operation: 'security.extreme_simulation',
     target: { kind: 'synthetic', id: 'lab-scenario-01', owner: 'midad' },
-    environment: { kind: 'isolated_lab', networkEgress: 'allow', dataClass: 'synthetic', persistence: 'ephemeral', killSwitch: true, appendOnlyAudit: true },
+    environment: { kind: 'isolated_lab', networkEgress: 'allow', dataClass: 'synthetic', credentialClass: 'synthetic', persistence: 'ephemeral', killSwitch: true, appendOnlyAudit: true },
     context: { humanApproval: { approved: true, approvalId: 'ap-2', operation: 'security.extreme_simulation', targetId: 'lab-scenario-01', expiresAt: '2027-01-01T00:00:00.000Z' } },
     now: '2026-12-31T00:00:00.000Z',
   });
@@ -108,7 +108,7 @@ test('Level 4 requires a one-use approval bound to the exact synthetic scenario'
     ...base,
     operation: 'security.extreme_simulation',
     target: { kind: 'synthetic', id: 'lab-scenario-01', owner: 'midad' },
-    environment: { kind: 'isolated_lab', networkEgress: 'deny', dataClass: 'synthetic', persistence: 'ephemeral', killSwitch: true, appendOnlyAudit: true },
+    environment: { kind: 'isolated_lab', networkEgress: 'deny', dataClass: 'synthetic', credentialClass: 'synthetic', persistence: 'ephemeral', killSwitch: true, appendOnlyAudit: true },
     now: '2026-12-31T00:00:00.000Z',
   };
   const missing = evaluateAgentOperation(request);
@@ -138,8 +138,8 @@ test('Level 4 rejects real credentials, real customer data, durable persistence 
   for (const [environment, reason] of [
     [{ kind: 'isolated_lab', networkEgress: 'deny', dataClass: 'customer', persistence: 'ephemeral', killSwitch: true, appendOnlyAudit: true }, 'LEVEL4_SYNTHETIC_DATA_ONLY'],
     [{ kind: 'isolated_lab', networkEgress: 'deny', dataClass: 'synthetic', persistence: 'durable', killSwitch: true, appendOnlyAudit: true }, 'LEVEL4_EPHEMERAL_ONLY'],
-    [{ kind: 'isolated_lab', networkEgress: 'deny', dataClass: 'synthetic', persistence: 'ephemeral', killSwitch: false, appendOnlyAudit: true }, 'LEVEL4_KILL_SWITCH_REQUIRED'],
-    [{ kind: 'isolated_lab', networkEgress: 'deny', dataClass: 'synthetic', persistence: 'ephemeral', killSwitch: true, appendOnlyAudit: false }, 'LEVEL4_APPEND_ONLY_AUDIT_REQUIRED'],
+    [{ kind: 'isolated_lab', networkEgress: 'deny', dataClass: 'synthetic', credentialClass: 'synthetic', persistence: 'ephemeral', killSwitch: false, appendOnlyAudit: true }, 'LEVEL4_KILL_SWITCH_REQUIRED'],
+    [{ kind: 'isolated_lab', networkEgress: 'deny', dataClass: 'synthetic', credentialClass: 'synthetic', persistence: 'ephemeral', killSwitch: true, appendOnlyAudit: false }, 'LEVEL4_APPEND_ONLY_AUDIT_REQUIRED'],
     [{ kind: 'isolated_lab', networkEgress: 'deny', dataClass: 'synthetic', credentialClass: 'real', persistence: 'ephemeral', killSwitch: true, appendOnlyAudit: true }, 'LEVEL4_SYNTHETIC_CREDENTIALS_ONLY'],
   ]) {
     const result = evaluateAgentOperation({ ...common, environment });
