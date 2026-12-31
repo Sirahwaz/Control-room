@@ -55,12 +55,12 @@ Use the existing MIDAD Distributed Runtime Fabric as the coordination substrate.
 - [ ] Reconcile current repository contracts and live service state before any runtime wiring.
 - [ ] Keep PR #437 draft and unmerged pending review/approval.
 
-**Progress:** Omni Gateway, Human Bridge and Browser Gateway source have been inspected. Existing Browser Gateway is the preferred browser-specific enforcement seam; the standalone browser action policy is not wired into the interactive gateway. See `MIDAD_AGENT_GATEWAY_AUDIT_20261231.md`.
+**Progress:** Omni Gateway, Human Bridge, Browser Gateway and Persistent Operator Worker source have been inspected. The worker calls `automation_policy.py` before execution and passes `approval=None`, so high-impact actions remain blocked. The separate `action_policy.py` is not wired into the interactive gateway. The connected `midad-core` project has no matching approvals/tasks/browser/session tables or payment-approval RPC; schema integration is blocked pending project/migration provenance. See `MIDAD_AGENT_GATEWAY_AUDIT_20261231.md`.
 
-**Exit gate:** inspect existing approval schema/functions and the actual worker command implementation, then add test-first enforcement at one narrow boundary. No duplicate infrastructure.
+**Exit gate:** resolve the intended writable Supabase project and schema ownership; define a repository-only trusted approval adapter contract with tests; only then integrate an atomic approval consume function. No new schema or duplicate infrastructure until the target is verified.
 
 ### P1 — Trusted Agent Gateway (highest priority)
-**Status: PARTIAL — policy engine exists; existing gateway source audit completed; live enforcement does not.**
+**Status: PARTIAL / BLOCKED for live approval integration — existing policy enforcement exists in the operator worker, but trusted one-use approval mint/consume is not connected.**
 
 Build on the existing MIDAD gateway and auth components after audit. Do not introduce a second gateway if a suitable existing service can be extended.
 
@@ -151,7 +151,7 @@ Parallelize independent read-only audits and isolated test tasks. Do not paralle
 
 ## Current execution queue
 
-1. **P1-Approval audit:** inspect approval migrations/functions and worker command execution; verify whether atomic one-use consumption already exists, then select the smallest integration seam.
+1. **P1-Target reconciliation:** verify the intended writable Supabase project and source/deployment provenance; then add test-first approval-adapter contract tests without touching production schema.
 2. **P2-Runner design:** inspect available no-cost isolated runner options and define a contract; do not provision paid infrastructure.
 3. **P3-Orchestrator inventory:** map existing coordinators, queues, task DAG capabilities and evidence stores; avoid creating a duplicate scheduler.
 4. **P4-Hermes check:** wait for a fresh device/runtime connection, then perform a read-only audit.
@@ -168,6 +168,8 @@ Parallelize independent read-only audits and isolated test tasks. Do not paralle
 | 2026-12-31 | Roadmap approved by user for ongoing maintenance and incremental implementation. | VERIFIED |
 | 2026-12-31 | Omni Gateway, Human Bridge and Browser Gateway source audit completed; existing boundaries preserved and interactive browser policy gap documented. | VERIFIED (source only) |
 | 2026-12-31 | Preferred P1 seam is Governor enforcement at the existing trusted browser command/worker boundary; no production wiring performed. | DECIDED / PENDING IMPLEMENTATION |
+| 2026-12-31 | Operator Worker calls `automation_policy.py` before commands and supplies no approval object; high-impact operations remain fail-closed. | VERIFIED (source only) |
+| 2026-12-31 | Connected `midad-core` project lacks `midad_approvals`, browser/human task/session tables and payment approval RPC. | VERIFIED (read-only metadata query); live approval integration BLOCKED |
 
 ## Definition of done
 
