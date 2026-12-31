@@ -677,6 +677,7 @@
       "paths": [
         "tools/midad-agent-governor/",
         "tests/midad-agent-governor.test.mjs",
+        "tests/midad-level4-simulator.test.mjs",
         "docs/architecture/MIDAD_AGENT_PERMISSION_ORCHESTRATOR.md"
       ],
       "status": "experimental",
