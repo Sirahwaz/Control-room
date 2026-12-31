@@ -1,6 +1,6 @@
 # MIDAD / DOTBHAI MYSUN Capability Roadmap
 
-**Version:** 1.0  
+**Version:** 1.1  
 **Updated:** 2026-12-31  
 **Status:** Active engineering roadmap  
 **Owner:** MIDAD ecosystem  
@@ -57,12 +57,12 @@ Use the existing MIDAD Distributed Runtime Fabric as the coordination substrate.
 
 **Progress:** Omni Gateway, Human Bridge, Browser Gateway and Persistent Operator Worker source have been inspected. The worker calls `automation_policy.py` before execution and passes `approval=None`, so high-impact actions remain blocked. The separate `action_policy.py` is not wired into the interactive gateway. A repository-only adapter now requires a trusted server context and turns high-impact `ALLOW` decisions into `PENDING_CONSUMPTION` until a matching atomic-consumption receipt is supplied. The connected `midad-core` project has no matching approvals/tasks/browser/session tables or payment-approval RPC; schema integration remains blocked pending project/migration provenance. See `MIDAD_AGENT_GATEWAY_AUDIT_20261231.md`.
 
-**Progress:** repository-only adapter and 10 contract tests added; initial RED failure was observed and corrected; full CI passed at `da082561`. Governance manifest/test registration is now aligned; full repository CI passed at `f1913e7d80e52236e3ddd743ed89434bb612ccbe` (adapter 10/10, Level 4 simulator 8/8).
+**Progress:** repository-only trusted gateway adapter and contract tests are present. Latest verified PR head is `d9e7ad6c8d06b2330809b83c932288793a1a974e`; GitHub Actions run `52943300588` completed successfully. Adapter tests: 10/10; Level 4 simulator tests: 8/8. This is repository CI evidence only, not live enforcement.
 
-**Exit gate:** resolve the intended writable Supabase project and schema ownership; only then integrate an atomic approval consume function. No new schema or duplicate infrastructure until the target is verified.
+**Live inventory (2026-12-31):** selected `midad-core` project is ACTIVE_HEALTHY, PostgreSQL 17; 15 tables were listed across inspected schemas, with only `midad_ops.tasks` and `midad_ops.task_runs` matching the approval/task/session/runtime inventory query. Seventeen migrations and eight active Edge Functions were listed; the current inventory did not include the expected agent approval/human-task/session service. See `docs/audits/MYSUN_RUNTIME_REUSE_AUDIT_20261231.md`. **Exit gate:** reconcile the authoritative human-approval owner and intended deployment/project before schema or function work.
 
 ### P1 — Trusted Agent Gateway (highest priority)
-**Status: PARTIAL / BLOCKED for live approval integration — existing policy enforcement exists in the operator worker, but trusted one-use approval mint/consume is not connected.**
+**Status: BLOCKED for live approval consumption — current midad-core inventory does not expose the approval/task/session contract required by the adapter.**
 
 Build on the existing MIDAD gateway and auth components after audit. Do not introduce a second gateway if a suitable existing service can be extended.
 
@@ -82,7 +82,7 @@ Required capabilities:
 **Exit gate:** all tool execution paths under the selected runtime pass through the gateway; bypass tests fail closed. Until then, Governor remains advisory/experimental.
 
 ### P2 — Level 4 Disposable Simulation Runner
-**Status: PARTIAL — deterministic simulator exists; isolated runner is not implemented.**
+**Status: PARTIAL / BLOCKED — deterministic simulator exists; no inspected runner proves deny-all network isolation.**
 
 Required controls:
 - Disposable runtime and ephemeral filesystem/storage.
@@ -96,12 +96,12 @@ Required controls:
 
 Scenario families: account takeover, session abuse, MFA fatigue, synthetic privilege transitions, mock data exposure, payment replay and settlement mismatch, SEPA mandate/return/recall patterns, API authorization failures, webhook replay and virtual ransomware impact.
 
-**Exit gate:** automated isolation, kill-switch, synthetic-data, replay and teardown tests pass. No live targets or financial rails.
+**Reuse audit:** existing MNCF worker provides bounded workspace and subprocess controls but does not prove network isolation; the Continuity GitHub runner intentionally makes an HTTPS request to `example.com`. Standard GitHub Actions contract CI is not a deny-egress sandbox. Reuse these for tests only. See `docs/audits/MYSUN_RUNTIME_REUSE_AUDIT_20261231.md`. **Exit gate:** automated isolation, kill-switch, synthetic-data, replay and teardown tests pass. No live targets or financial rails.
 
 ### P3 — Multi-Agent Orchestrator
-**Status: PENDING — design/inventory required before implementation.**
+**Status: PARTIAL — repository inventory completed; live multi-agent delegation is not verified.**
 
-- Reuse existing orchestration, queue and mission-state owners.
+- Reuse existing `workforce-runtime.mjs`, `execution-fabric.mjs`, MIDAD model orchestrator, MNCF and source-owned queues; do not add a parallel scheduler or duplicate mission store.
 - Build typed task DAGs with explicit dependencies, input/output schemas and evidence requirements.
 - Assign specialist roles by capability and least privilege.
 - Enforce bounded concurrency, budgets, deadlines, max-three retries and cancellation.
@@ -110,7 +110,7 @@ Scenario families: account takeover, session abuse, MFA fatigue, synthetic privi
 - Human checkpoint for high-impact decisions.
 - Prevent agents from sharing credentials or inheriting each other's grants.
 
-**Exit gate:** a harmless synthetic task completes through two or more agents with traceable delegation, isolated scopes, peer review and reconciled evidence.
+**Inventory finding:** `workforce-runtime.mjs` compiles agent plans and bounded parallel waves; `execution-fabric.mjs` selects adapters/substrates and plans waves; `midad_orchestrator` performs model/provider routing. These are separate responsibilities. Source presence does not prove end-to-end delegated execution. **Exit gate:** a harmless synthetic task completes through two or more agents with traceable delegation, isolated scopes, peer review and reconciled evidence.
 
 ### P4 — Hermes and distributed runtime integration
 **Status: BLOCKED pending a fresh, authenticated runtime connection and audit.**
@@ -172,7 +172,7 @@ Parallelize independent read-only audits and isolated test tasks. Do not paralle
 | 2026-12-31 | Preferred P1 seam is Governor enforcement at the existing trusted browser command/worker boundary; no production wiring performed. | DECIDED / PENDING IMPLEMENTATION |
 | 2026-12-31 | Operator Worker calls `automation_policy.py` before commands and supplies no approval object; high-impact operations remain fail-closed. | VERIFIED (source only) |
 | 2026-12-31 | Connected `midad-core` project lacks `midad_approvals`, browser/human task/session tables and payment approval RPC. | VERIFIED (read-only metadata query); live approval integration BLOCKED |
-| 2026-12-31 | Trusted gateway adapter contract and tests added; high-impact decisions require an atomic-consumption receipt before final ALLOW. | VERIFIED (repository CI at da082561; subsequent manifest update re-verification pending) |
+| 2026-12-31 | Trusted gateway adapter contract and tests added; high-impact decisions require an atomic-consumption receipt before final ALLOW. | VERIFIED (PR CI run 52943300588 at d9e7ad6c) |\n| 2026-12-31 | Live `midad-core` inventory reconciled: 15 tables, 17 migrations, 8 active Edge Functions; no matching approval/human-task/session runtime contract in the selected project. | VERIFIED (read-only inventory) |\n| 2026-12-31 | Existing MNCF and GitHub runner inspected; neither proves deny-all network isolation for Level 4. | VERIFIED (source audit) |\n| 2026-12-31 | Existing workforce planner and execution fabric identified as reuse seams; live multi-agent dispatch remains unverified. | VERIFIED (source audit) |
 
 ## Definition of done
 
