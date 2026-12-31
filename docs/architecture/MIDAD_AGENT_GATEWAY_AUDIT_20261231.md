@@ -105,6 +105,51 @@ Preferred order:
 5. For a first slice, permit only a low-risk read-only operation on an exact allowlisted public host in a test context. Keep interactive commands blocked until per-action policy is enforced by the actual worker.
 6. Do not treat a successful policy decision as execution evidence; record and reconcile the worker result separately.
 
+
+
+## 2.4 Persistent Operator Worker — policy enforcement inspection
+
+Files:
+- `tools/midad-browser-runtime/operator_worker.py`
+- `tools/midad-browser-runtime/automation_policy.py`
+- `tools/midad-browser-runtime/test_automation_policy.py`
+- `tools/midad-browser-runtime/README-OPERATOR-MODE.md`
+
+Verified source behavior:
+- The worker imports `evaluate_action` from `automation_policy.py` and calls it in `_evaluate_command_policy` before session startup or command execution.
+- It derives the owner from the worker's configured `MIDAD_OPERATOR_OWNER_USER_ID`, checks profile owner binding, and builds the policy request from the selected account profile, platform, target host/path and job ID.
+- Legacy account profiles default to `read_only`; a profile must explicitly declare `scoped_autonomy` before reversible actions such as click/fill/update can pass.
+- The worker calls `evaluate_action(..., approval=None)`. Therefore high-impact actions remain blocked by the policy, even if a queued job contains an approval-shaped object. This matches the README statement that the worker does not accept approval objects from job input.
+- The policy validates owner, account, platform, exact host, path, allowed action, expiry and consumed state for an approval object. That is policy validation only; it does not perform atomic consumption.
+- The worker's queue lease is validated and renewed before processing; results and evidence are written through the existing Browser Gateway.
+
+Documentation reconciliation:
+- `MIDAD_BROWSER_EXECUTION_FABRIC.md` contains an older statement that `automation_policy.py` is not wired into the worker. The current `main` source imports and invokes it. Treat that architecture statement as stale and update it in a later documentation-only correction after this audit is reviewed.
+- The separate `tools/midad-browser-agent/action_policy.py` is the policy module that remains unwired into the interactive Supabase Browser Gateway; it must not be confused with the wired `automation_policy.py`.
+
+**Interpretation:** the safest next step is not to weaken the worker or accept approvals from job payloads. The trusted gateway must resolve and atomically consume an owner approval, then pass a narrowly scoped, verifiable authorization result through a trusted channel. Until that exists, high-impact actions stay blocked.
+
+## 2.5 Live Supabase target check
+
+A read-only inspection was performed against the currently connected project:
+- Project: `midad-core`
+- Ref: `btkxsrqjgriaafzsacei`
+- Region: `eu-central-1`
+- Database: PostgreSQL 17.12
+- Project state at inspection: `ACTIVE_HEALTHY`
+
+Metadata queries returned no matching objects in this project:
+- `public.midad_approvals`
+- `public.midad_human_tasks`
+- `public.midad_browser_jobs`
+- `public.midad_human_bridge_sessions`
+- `public.midad_create_payment_intent_from_approval(uuid,uuid)`
+
+The source repository contains migrations and Edge Functions referencing these objects, but this currently connected `midad-core` project does not expose the corresponding tables/functions. The legacy project previously associated with those functions is not a valid writable target in the current operating context.
+
+**Interpretation:** do not create a new approval schema in `midad-core` as a shortcut and do not attempt writes to the legacy project. First establish the intended production project mapping, deployment provenance and schema ownership. Until then, database-backed approval integration is `BLOCKED`; keep work limited to repository-level contracts and isolated tests.
+
+
 ## 3. Required target design
 
 Use a **shared policy library / policy contract** plus **per-boundary enforcement adapters**, rather than a new central service by default.
@@ -122,7 +167,7 @@ Use a **shared policy library / policy contract** plus **per-boundary enforcemen
 Before implementing P1:
 - Review the existing Browser Gateway policy and worker implementation at runtime; source audit confirms the action-policy module is not wired into the interactive gateway.
 - Inspect `midad_orchestrator` and Factory Governor execution/dispatch call sites to distinguish model planning from tool execution.
-- Inspect database migrations and current RLS/constraints for human tasks, approvals and bridge sessions. Do not infer schema guarantees from TypeScript alone.
+- Reconcile source migrations and the intended writable Supabase project. The connected `midad-core` project lacks the referenced approval/task/browser/session objects; do not create them until ownership and target mapping are verified.
 - Confirm deployed Edge Function revisions and configuration through authorized read-only service inspection.
 - Map every tool execution entry point and identify bypass paths.
 - Check whether any existing server-side approval function already supports atomic, one-use consumption; reuse it if suitable.
@@ -153,8 +198,8 @@ Before implementing P1:
 | Omni Gateway source reviewed | `VERIFIED` (source only) | Owner-bound bridge session and AI/planning action paths inspected |
 | Human Bridge source reviewed | `VERIFIED` (source only) | Pairing, owner-scoped task list/update and browser resume path inspected |
 | Generic execution enforcement | `PENDING` | No common Governor call visible in inspected Omni path |
-| Atomic one-use approval consumption | `PENDING` | Not established by inspected Human Bridge source |
+| Atomic one-use approval consumption | `BLOCKED` for current live target | Payment-specific RPC exists in source, but `midad-core` has no matching table/function; no generic action approval consume path established |
 | Browser Gateway source audit | `VERIFIED` (source only) | Owner-bound sessions, worker OIDC, leases, allowlists and evidence ledger inspected; interactive action-policy gap documented |
-| Live runtime/deployment verification | `BLOCKED` | No current authorized runtime evidence in this audit |
+| Live runtime/deployment verification | `BLOCKED` | Browser worker source is present; no current live worker evidence. Current `midad-core` schema does not match the source migration set |
 
-**Next action:** inspect approval schema/functions and worker command implementation; then add test-first Governor enforcement at the narrowest trusted browser execution boundary.
+**Next action:** resolve the intended writable project and migration provenance; meanwhile add repository-only contract tests for the trusted approval adapter. Keep high-impact browser actions blocked.
