@@ -8,7 +8,7 @@
 
 Use a shared, deterministic policy decision point (PDP) before any agent tool execution. Existing MIDAD browser automation policy remains authoritative for browser-specific host/path/account rules. The Agent Governor is a higher-level capability gate; it does not replace browser policy, Supabase RLS, provider authorization, operating-system isolation or human approval.
 
-The current implementation is a pure JavaScript policy module at `tools/midad-agent-governor/policy.mjs`. It returns `ALLOW`, `REQUIRE_APPROVAL` or `DENY`. It does not execute tools, mint approvals, consume approval IDs, deploy code, or access secrets.
+The current implementation includes a pure JavaScript policy module at `tools/midad-agent-governor/policy.mjs` and an in-memory deterministic simulator at `tools/midad-agent-governor/level4-simulator.mjs`. The policy module returns `ALLOW`, `REQUIRE_APPROVAL` or `DENY`. The simulator processes only a fixed synthetic event catalogue and has no filesystem, network, process-execution, credential or live-rail integration. Neither component is wired to live agents; the simulator does not mint approvals or activate a networked lab.
 
 ## 2. Autonomy classes
 
@@ -100,7 +100,7 @@ Preserve original evidence read-only. Distinguish observation, inference and hyp
 3. Connect the PDP to the trusted server-side tool gateway only after the gateway and identity path are inspected.
 4. Add signed, short-lived, owner-bound capability grants; deny missing or stale grants.
 5. Integrate Hermes only after the device reconnects and its local runtime/configuration is audited.
-6. Add a dedicated Level 4 simulator runner as an isolated, ephemeral workload; do not run unknown samples on the Android device, persistent VPS or production Supabase.
+6. The in-memory Level 4 simulator is implemented for deterministic event replay. A separate disposable runner with externally enforced network isolation, resource limits, kill switch and teardown evidence remains pending; do not run unknown samples on the Android device, persistent VPS or production Supabase.
 7. Connect Sentinel to read-only status and sanitized evidence summaries first.
 8. Add write operations individually with idempotency, approval consumption and independent verification.
 
@@ -114,7 +114,7 @@ Preserve original evidence read-only. Distinguish observation, inference and hyp
 
 ## 8. Acceptance criteria
 
-- Unit tests cover default deny, capability mismatch, exact target authorization, expired/replayed approvals and Level 4 isolation.
+- Unit tests cover default deny, capability mismatch, exact target authorization, expired/replayed approvals, synthetic payment replay, settlement mismatch, invalid SEPA mandates, data-scope violations and deterministic event replay.
 - Level 4 is dormant by default and rejects real targets, network egress, non-synthetic data/credentials, durable storage, missing kill switch or missing append-only audit.
 - CI runs the policy tests and syntax checks.
 - Integration tests prove that the server gateway—not the agent—creates and atomically consumes approvals.
