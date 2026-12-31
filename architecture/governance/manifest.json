@@ -678,7 +678,8 @@
         "tools/midad-agent-governor/",
         "tests/midad-agent-governor.test.mjs",
         "tests/midad-level4-simulator.test.mjs",
-        "docs/architecture/MIDAD_AGENT_PERMISSION_ORCHESTRATOR.md"
+        "docs/architecture/MIDAD_AGENT_PERMISSION_ORCHESTRATOR.md",
+        "tests/midad-trusted-gateway-adapter.test.mjs"
       ],
       "status": "experimental",
       "description": "Deterministic agent capability decision point and dormant Level 4 synthetic-simulation policy; not yet wired to live runtimes."
