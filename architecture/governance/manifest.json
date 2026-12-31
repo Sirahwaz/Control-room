@@ -668,6 +668,19 @@
       ],
       "status": "experimental",
       "description": "Independent MIDAD SENTINEL control-room UI and shell; shared backend integration is contract-first and currently disconnected."
+    },
+    {
+      "id": "midad-agent-permission-orchestrator",
+      "repository": "control-room",
+      "domain": "agent-governance-and-security",
+      "kind": "fail-closed-capability-policy-engine",
+      "paths": [
+        "tools/midad-agent-governor/",
+        "tests/midad-agent-governor.test.mjs",
+        "docs/architecture/MIDAD_AGENT_PERMISSION_ORCHESTRATOR.md"
+      ],
+      "status": "experimental",
+      "description": "Deterministic agent capability decision point and dormant Level 4 synthetic-simulation policy; not yet wired to live runtimes."
     }
   ],
   "dependencies": [
