@@ -20,9 +20,12 @@ test('denies unknown capabilities and agents cannot self-expand their grants', (
   const unknown = evaluateAgentOperation({ ...base, operation: 'host.root_access' });
   assert.equal(unknown.decision, 'DENY');
   assert.equal(unknown.reason, 'UNKNOWN_OPERATION');
-  const ungranted = evaluateAgentOperation({ ...base, operation: 'secrets.export' });
+  const ungranted = evaluateAgentOperation({ ...base, operation: 'external.send' });
   assert.equal(ungranted.decision, 'DENY');
   assert.equal(ungranted.reason, 'CAPABILITY_NOT_GRANTED');
+  const secretExport = evaluateAgentOperation({ ...base, operation: 'secrets.export', agent: { id: 'forge-1', capabilities: ['secrets.export'] } });
+  assert.equal(secretExport.decision, 'DENY');
+  assert.equal(secretExport.reason, 'PROHIBITED_OPERATION');
 });
 
 test('requires a separate approval for production deployment and financial actions', () => {
