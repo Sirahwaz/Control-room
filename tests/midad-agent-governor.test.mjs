@@ -139,8 +139,8 @@ test('Level 4 rejects real credentials, real customer data, durable persistence 
     now: '2026-12-31T00:00:00.000Z',
   };
   for (const [environment, reason] of [
-    [{ kind: 'isolated_lab', networkEgress: 'deny', dataClass: 'customer', persistence: 'ephemeral', killSwitch: true, appendOnlyAudit: true }, 'LEVEL4_SYNTHETIC_DATA_ONLY'],
-    [{ kind: 'isolated_lab', networkEgress: 'deny', dataClass: 'synthetic', persistence: 'durable', killSwitch: true, appendOnlyAudit: true }, 'LEVEL4_EPHEMERAL_ONLY'],
+    [{ kind: 'isolated_lab', networkEgress: 'deny', dataClass: 'customer', credentialClass: 'synthetic', persistence: 'ephemeral', killSwitch: true, appendOnlyAudit: true }, 'LEVEL4_SYNTHETIC_DATA_ONLY'],
+    [{ kind: 'isolated_lab', networkEgress: 'deny', dataClass: 'synthetic', credentialClass: 'synthetic', persistence: 'durable', killSwitch: true, appendOnlyAudit: true }, 'LEVEL4_EPHEMERAL_ONLY'],
     [{ kind: 'isolated_lab', networkEgress: 'deny', dataClass: 'synthetic', credentialClass: 'synthetic', persistence: 'ephemeral', killSwitch: false, appendOnlyAudit: true }, 'LEVEL4_KILL_SWITCH_REQUIRED'],
     [{ kind: 'isolated_lab', networkEgress: 'deny', dataClass: 'synthetic', credentialClass: 'synthetic', persistence: 'ephemeral', killSwitch: true, appendOnlyAudit: false }, 'LEVEL4_APPEND_ONLY_AUDIT_REQUIRED'],
     [{ kind: 'isolated_lab', networkEgress: 'deny', dataClass: 'synthetic', credentialClass: 'real', persistence: 'ephemeral', killSwitch: true, appendOnlyAudit: true }, 'LEVEL4_SYNTHETIC_CREDENTIALS_ONLY'],
