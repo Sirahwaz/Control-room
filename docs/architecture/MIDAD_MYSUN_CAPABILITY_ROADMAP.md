@@ -1,0 +1,170 @@
+# MIDAD / DOTBHAI MYSUN Capability Roadmap
+
+**Version:** 1.0  
+**Updated:** 2026-12-31  
+**Status:** Active engineering roadmap  
+**Owner:** MIDAD ecosystem  
+**Operating mode:** Audit → Preserve → Repair → Integrate → Upgrade
+
+## Mission
+
+Continuously raise MIDAD's practical operating capability across intelligence, engineering, security, simulation, orchestration, reliability and revenue delivery. The roadmap upgrades MIDAD's owned infrastructure and agent runtime; it does not claim to modify the underlying ChatGPT model or grant unrestricted access.
+
+The target operating loop is:
+
+`DISCOVER → AUTHORIZE → PLAN → EXECUTE → TEST → VERIFY → RECORD → LEARN → RECOVER`
+
+Every operation ends with an evidence-backed state: `VERIFIED`, `INFERRED`, `PENDING`, `BLOCKED` or `FAILED`.
+
+## Non-negotiable engineering rules
+
+1. Audit existing repositories, services, contracts, data, logs and runtime before changing anything.
+2. Preserve working components. No parallel queue, scheduler, database, orchestrator or replacement service without measured evidence and a migration plan.
+3. Default to read-only inspection and zero-cost execution. No paid resource, subscription, top-up or external commitment without explicit approval.
+4. Use least-privilege capability grants. Agents cannot self-escalate, mint approvals, change target scope or approve their own actions.
+5. Require exact written authorization for active security testing. Production, financial, external-send, publish, delete, deploy and permission-changing actions require explicit human approval.
+6. Level 4 remains dormant by default and synthetic-only. External network isolation must be enforced by the runner, not assumed from application code.
+7. Preserve sanitized, append-only evidence with provenance, hashes, versions and replay information. Never log secrets.
+8. Maximum three repair attempts per incident. Quarantine uncertain side effects rather than blindly replaying them.
+9. Test before behavior changes; run repository-focused and full CI verification. Never claim runtime integration from unit tests alone.
+10. Keep high-impact and irreversible operations behind a tested kill switch and human checkpoint.
+
+## Architecture target
+
+Use the existing MIDAD Distributed Runtime Fabric as the coordination substrate. Keep business mission ownership in the existing source systems (Forge, Revenue Runtime, Browser Gateway, human-task router and other domain services). The Fabric coordinates execution leases and evidence; it must not create duplicate mission state.
+
+- **MYSUN Intelligence Core:** task decomposition, evidence reasoning, model/provider selection and learning.
+- **Agent Gateway / Governor:** trusted policy decision point before tool execution; identity, scoped grants, approval verification and atomic one-use approval consumption.
+- **Distributed Runtime Fabric:** node enrollment, capability matching, leases, idempotency, checkpoints, cancellation and recovery.
+- **Engineering Agents:** repository audit, code changes, test generation, CI and release preparation.
+- **Security / RedLab Agents:** defensive analysis, fraud-pattern simulation, static analysis and explicitly authorized validation.
+- **Level 4 Simulation Vault:** deterministic synthetic scenarios in a disposable, externally isolated runner.
+- **Multi-Agent Orchestrator:** task graph, role assignment, bounded parallelism, evidence packets, peer review and conflict resolution.
+- **Recovery / Sentinel:** health, anomaly detection, quarantine, recovery coordination and explainable read-only control-room telemetry.
+- **Revenue Intelligence:** evidence-backed opportunity qualification and delivery tracking; payment and payout remain separately authorized domains.
+
+## Delivery phases and gates
+
+### P0 — Baseline and architecture preservation
+**Status: VERIFIED for existing repository artifacts; ongoing for live runtime.**
+
+- [x] Agent Governor deterministic policy module and policy tests exist in PR #437.
+- [x] Level 4 in-memory synthetic event simulator and deterministic replay tests exist in PR #437.
+- [x] Sentinel isolated control-room UI exists; backend remains disconnected.
+- [x] Distributed Runtime Fabric architecture documents existing state ownership and integration boundaries.
+- [ ] Reconcile current repository contracts and live service state before any runtime wiring.
+- [ ] Keep PR #437 draft and unmerged pending review/approval.
+
+**Exit gate:** a verified inventory of existing gateways, queues, task stores, identities, approval paths and runtime adapters. No duplicate infrastructure.
+
+### P1 — Trusted Agent Gateway (highest priority)
+**Status: PENDING — policy engine exists, live enforcement does not.**
+
+Build on the existing MIDAD gateway and auth components after audit. Do not introduce a second gateway if a suitable existing service can be extended.
+
+Required capabilities:
+- Authenticate agent and derive owner identity from trusted session/enrollment.
+- Validate typed operation, exact target, environment and data classification.
+- Evaluate Agent Governor policy before every tool call.
+- Resolve scoped, short-lived grants server-side; reject missing, expired, revoked or mismatched grants.
+- Create approvals only after explicit human consent and bind them to owner, agent, operation, target, run ID and expiry.
+- Atomically consume one-use approvals before execution; prevent replay.
+- Apply tool-specific policy and preserve existing browser, Supabase and provider controls.
+- Emit append-only decision and execution evidence without secrets.
+- Deny by default on policy, identity, audit or approval service failure.
+
+**Tests / acceptance:** default-deny, identity spoofing, scope mismatch, expired/revoked grant, approval replay, concurrent approval consumption, target substitution, audit failure and tool-specific policy composition. Integration tests must prove the gateway—not an agent—creates and consumes approvals.
+
+**Exit gate:** all tool execution paths under the selected runtime pass through the gateway; bypass tests fail closed. Until then, Governor remains advisory/experimental.
+
+### P2 — Level 4 Disposable Simulation Runner
+**Status: PARTIAL — deterministic simulator exists; isolated runner is not implemented.**
+
+Required controls:
+- Disposable runtime and ephemeral filesystem/storage.
+- Network egress denied at infrastructure level, with a test proving denial.
+- Synthetic-only identities, credentials, targets, financial records and event streams.
+- Resource/time/process limits; no host mounts or production credentials.
+- Kill switch tested before each run.
+- Versioned scenario manifest, runner image digest, seed, event trace, hashes and append-only audit sink.
+- Deterministic replay and teardown attestation.
+- No malware payloads, credential theft, persistence, stealth/evasion, exfiltration or destructive host actions.
+
+Scenario families: account takeover, session abuse, MFA fatigue, synthetic privilege transitions, mock data exposure, payment replay and settlement mismatch, SEPA mandate/return/recall patterns, API authorization failures, webhook replay and virtual ransomware impact.
+
+**Exit gate:** automated isolation, kill-switch, synthetic-data, replay and teardown tests pass. No live targets or financial rails.
+
+### P3 — Multi-Agent Orchestrator
+**Status: PENDING — design/inventory required before implementation.**
+
+- Reuse existing orchestration, queue and mission-state owners.
+- Build typed task DAGs with explicit dependencies, input/output schemas and evidence requirements.
+- Assign specialist roles by capability and least privilege.
+- Enforce bounded concurrency, budgets, deadlines, max-three retries and cancellation.
+- Require independent evidence review for security findings and high-impact changes.
+- Detect conflicting outputs; retain provenance and dissent rather than silently merging.
+- Human checkpoint for high-impact decisions.
+- Prevent agents from sharing credentials or inheriting each other's grants.
+
+**Exit gate:** a harmless synthetic task completes through two or more agents with traceable delegation, isolated scopes, peer review and reconciled evidence.
+
+### P4 — Hermes and distributed runtime integration
+**Status: BLOCKED pending a fresh, authenticated runtime connection and audit.**
+
+- Re-check Desktop Commander / Hermes connectivity and current versions.
+- Audit local gateway, model provider connections, process health, network exposure and secrets handling.
+- Preserve current working installation; repair only confirmed defects.
+- Enroll runtime as a Fabric node with owner-bound identity, fresh heartbeat and explicit capabilities.
+- Route only harmless read/test tasks through the Agent Gateway first.
+- Verify task claim, lease expiry, cancellation, recovery, evidence and revocation end to end.
+
+**Exit gate:** one harmless task is completed and independently reconciled; no stale heartbeat or unverified provider state is accepted as READY.
+
+### P5 — Sentinel read-only integration
+**Status: PENDING — UI exists; backend disconnected.**
+
+- Re-audit Supabase RLS, table exposure, Edge Function auth and existing gateway routes.
+- Resolve security findings with table-by-table access intent; do not blindly add policies.
+- Use the existing auth boundary and a dedicated read-only audience/scope.
+- Expose health, overview, sanitized module summaries and cursor-based events only.
+- No browser-to-database access, service-role key, raw secrets or unrestricted event payloads.
+- Add correlation IDs, audit records, rate limits and contract tests.
+
+**Exit gate:** authenticated read-only responses, RLS tests and negative authorization tests pass. UI must display NOT_CONFIGURED or DEGRADED when backend evidence is absent.
+
+### P6 — Revenue and delivery intelligence
+**Status: PARTIAL — existing Revenue Runtime and Revenue Leak Hunter assets require current audit.**
+
+- Preserve existing no-paid-dependency MVP, JSONL audit ledger and outbound hard-block.
+- Qualify opportunities with source evidence, confidence, expected effort, delivery criteria and payout constraints.
+- Separate discovery, proposal drafting, outreach, delivery, invoicing and payment states.
+- No external outreach, purchase, payment, transfer or commitment without the required approval.
+- Measure actual conversion and delivered value; do not label views, clicks or unverified leads as revenue.
+
+**Exit gate:** a traceable opportunity-to-delivery workflow with verified evidence and no unauthorized external side effects.
+
+## Parallel work policy
+
+Parallelize independent read-only audits and isolated test tasks. Do not parallelize writes to the same file, shared production state, approval consumption, financial actions or deployments. Assign one owner to each write surface and reconcile all results before advancing a dependent phase.
+
+## Current execution queue
+
+1. **P1-Audit:** inspect existing MIDAD agent/tool gateways, auth and approval paths; map all execution entry points and identify the best extension point.
+2. **P2-Runner design:** inspect available no-cost isolated runner options and define a contract; do not provision paid infrastructure.
+3. **P3-Orchestrator inventory:** map existing coordinators, queues, task DAG capabilities and evidence stores; avoid creating a duplicate scheduler.
+4. **P4-Hermes check:** wait for a fresh device/runtime connection, then perform a read-only audit.
+5. **P5-Sentinel security:** inspect exact Supabase advisor findings and RLS/table exposure before proposing any changes.
+
+## Decision and change log
+
+| Date | Decision / evidence | State |
+|---|---|---|
+| 2026-12-31 | Agent Governor policy and Level 4 synthetic simulator are present in draft PR #437; CI checks reported green in the current PR snapshot. | VERIFIED (repository CI only) |
+| 2026-12-31 | Level 4 disposable runner and live Agent Gateway enforcement are not connected. | PENDING |
+| 2026-12-31 | Sentinel UI is deployed separately but backend integration remains disconnected. | PENDING |
+| 2026-12-31 | Hermes runtime integration awaits fresh connectivity and audit. | BLOCKED |
+| 2026-12-31 | Roadmap approved by user for ongoing maintenance and incremental implementation. | VERIFIED |
+
+## Definition of done
+
+A capability is called **implemented** only when its source, tests, integration path, runtime behavior and evidence are verified. A document, passing unit test or successful CI run alone does not prove live activation. Every release must state what changed, what was preserved, what was tested, what remains blocked and whether any external side effect occurred.
