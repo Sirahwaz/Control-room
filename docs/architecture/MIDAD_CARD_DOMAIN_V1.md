@@ -23,7 +23,7 @@ RLS is enabled and forced on all card tables. No client-facing policies are crea
 - `midad_card_authorize_prepaid(...)` serializes authorization on the card-account row, calculates available value from posted ledger entries, records approval/decline and atomically transfers approved value into the authorization-hold liability account.
 - `midad_card_capture_authorization(...)`, `midad_card_reverse_authorization(...)` and `midad_card_expire_authorization(...)` settle or release the full authorization hold through compensating double-entry journals. These v1 functions do not support partial capture.
 - Ledger journals and entries reject UPDATE and DELETE. Corrections must be compensating journals.
-- Card activation and unfreezing require provider-state evidence fields; trusted webhook signature verification must be implemented in the provider adapter before those fields can be set.
+- Card activation and unfreezing require provider-state evidence fields and an active funding account; authorization insertion also rechecks card expiry and approved-state invariants. Trusted webhook signature verification must be implemented in the provider adapter before those fields can be set.
 
 ## Current implementation limits
 
