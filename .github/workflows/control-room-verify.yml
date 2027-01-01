@@ -33,6 +33,9 @@ jobs:
       - name: Architecture Governance manifest and workspace validation
         run: node tools/architecture-governance/cli.mjs --manifest architecture/governance/manifest.json
 
+      - name: MIDAD Card standalone customer UI contract tests
+        run: node --test tests/midad-card-ui-contract.test.mjs
+
       - name: JavaScript syntax
         run: node -e "const fs=require('fs'); for(const f of ['midad-cockpit.js','midad-control-v2.js','iaitrader.js']) new Function(fs.readFileSync(f,'utf8')); console.log('JS_SYNTAX_OK');"
 
