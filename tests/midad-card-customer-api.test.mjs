@@ -69,3 +69,15 @@ test('the customer Edge Function authenticates a real user and derives ownership
   assert.doesNotMatch(source, /req\.json\(|midad_card_(?:authorize|capture|reverse|post_journal)/);
   assert.doesNotMatch(source, /access-control-allow-origin["']?\s*:\s*["']\*["']/i);
 });
+
+
+test('active card proof and backing-account state are enforced on every write', () => {
+  const sql = readFileSync(new URL('../supabase/migrations/20270101103000_midad_card_active_write_guards.sql', import.meta.url), 'utf8');
+  assert.match(sql, /if new\.status = 'ACTIVE'/i);
+  assert.match(sql, /new\.provider_state_verified_at is null/i);
+  assert.match(sql, /nullif\(trim\(new\.provider_event_ref\), ''\) is null/i);
+  assert.match(sql, /select a\.status into v_account_status[\s\S]*?where a\.id = new\.card_account_id/i);
+  assert.match(sql, /v_account_status is distinct from 'ACTIVE'/i);
+  assert.match(sql, /before insert or update on public\.midad_cards/i);
+  assert.match(sql, /revoke all on function public\.midad_card_active_insert_guard\(\)[\s\S]*?from public, anon, authenticated/i);
+});
