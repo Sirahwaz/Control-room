@@ -88,7 +88,7 @@ Read-only comparison of the tracked `supabase/migrations/` directory on branch `
 
 **BLOCKED — do not apply the branch migration directory wholesale and do not deploy the branch payment verifier to this project yet.**
 
-The migration-history mismatch is too large to safely infer that the branch directory is a complete, ordered representation of the live database. Two exact live-only migration files were recovered from repository commit `658f4e3d576caaac960897180e37740b215e21a3` and restored to this branch; 19 live-only versions remain unresolved. Applying missing branch migrations could replay already-applied schema changes or fail on existing objects. Deploying a new verifier could replace the currently active Base USDC path with a different contract.
+The migration-history mismatch is too large to safely infer that the branch directory is a complete, ordered representation of the live database. Two exact migration files that were absent from this branch were recovered from repository commit `658f4e3d576caaac960897180e37740b215e21a3` and restored. They are also present in live migration history, reducing the live-only count from 21 to 19. The remaining 19 live-only versions are unresolved. Applying missing branch migrations could replay already-applied schema changes or fail on existing objects. Deploying a new verifier could replace the currently active Base USDC path with a different contract.
 
 ## Required recovery sequence
 
