@@ -47,6 +47,20 @@ export type NormalizedIncomePayout =
   }
   | { ok: false; reason: string };
 
+const INCOME_SOURCE_PLATFORMS: readonly IncomeSourcePlatform[] = [
+  "upwork",
+  "affiliate",
+  "direct_client",
+  "other",
+];
+
+const INCOME_PAYOUT_METHODS: readonly IncomePayoutMethod[] = [
+  "bank_transfer",
+  "paypal",
+  "payoneer",
+  "crypto_wallet",
+];
+
 function normalizedCountry(value: string): string {
   return value.trim().toUpperCase();
 }
@@ -64,17 +78,31 @@ export function normalizeIncomePayout(
   }
 
   if (
+    typeof input.sourceReference !== "string" ||
     !input.sourceReference.trim() ||
+    typeof input.beneficiaryName !== "string" ||
     !input.beneficiaryName.trim() ||
+    typeof input.currency !== "string" ||
     !/^[A-Z]{3}$/i.test(input.currency) ||
+    typeof input.accountCountry !== "string" ||
     !/^[A-Z]{2}$/i.test(input.accountCountry) ||
+    typeof input.beneficiaryCountry !== "string" ||
     !/^[A-Z]{2}$/i.test(input.beneficiaryCountry) ||
-    !/^[A-Z]{2}$/i.test(input.physicalLocation)
+    typeof input.physicalLocation !== "string" ||
+    !/^[A-Z]{2}$/i.test(input.physicalLocation) ||
+    !INCOME_SOURCE_PLATFORMS.includes(input.sourcePlatform) ||
+    !INCOME_PAYOUT_METHODS.includes(input.payoutMethod) ||
+    (input.taxResidency !== null &&
+      typeof input.taxResidency !== "string")
   ) {
     return { ok: false, reason: "INVALID_PAYOUT_METADATA" };
   }
 
-  if (input.status !== "received" || !input.receivedAt) {
+  if (
+    input.status !== "received" ||
+    typeof input.receivedAt !== "string" ||
+    !input.receivedAt.trim()
+  ) {
     return { ok: false, reason: "FIAT_NOT_RECEIVED" };
   }
 
