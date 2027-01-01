@@ -188,7 +188,6 @@ export function shouldReleaseBatch(input: {
     input.settledAmount >= input.threshold;
 }
 
-
 export function planPersonalConversion(input: {
   payoutReceived: boolean;
   eligible: boolean;
