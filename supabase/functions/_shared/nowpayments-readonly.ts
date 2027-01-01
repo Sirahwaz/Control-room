@@ -5,6 +5,18 @@ export interface NowPaymentsReadOnlyConfig {
   reason?: "api_key_missing" | "invalid_base_url";
 }
 
+export interface NowPaymentsCapabilitySnapshot {
+  provider: "nowpayments";
+  capturedAt: string;
+  providerStatus: { state: "verified" };
+  generalCurrencies: { state: "verified"; values: string[] };
+  merchantCurrencies: { state: "verified"; values: string[] };
+  networks: { state: "unknown"; reason: "network_metadata_not_yet_integrated" };
+  fiatOnRamp: { state: "unknown"; reason: "merchant_capability_not_confirmed" };
+  fiatOffRamp: { state: "unknown"; reason: "merchant_capability_not_confirmed" };
+  sepaPayouts: { state: "unknown"; reason: "merchant_capability_not_confirmed" };
+}
+
 export type FetchLike = (
   input: string | URL | Request,
   init?: RequestInit,
@@ -94,7 +106,7 @@ export class NowPaymentsReadOnlyClient {
     private readonly fetcher: FetchLike = fetch,
   ) {}
 
-  private async get(path: "/v1/status" | "/v1/currencies"): Promise<unknown> {
+  private async get(path: "/v1/status" | "/v1/currencies" | "/v1/merchant/coins"): Promise<unknown> {
     if (!this.config.enabled || !this.config.apiKey) {
       throw new Error(this.config.reason || "nowpayments_adapter_disabled");
     }
@@ -134,5 +146,50 @@ export class NowPaymentsReadOnlyClient {
 
   async getCurrencies(): Promise<string[]> {
     return normalizeNowPaymentsCurrencies(await this.get("/v1/currencies"));
+  }
+
+  async getMerchantCurrencies(): Promise<string[]> {
+    return normalizeNowPaymentsCurrencies(await this.get("/v1/merchant/coins"));
+  }
+
+  /**
+   * Builds a provider capability snapshot from independently meaningful
+   * read-only endpoints. Unknown rails stay unknown; currency symbols do not
+   * imply network, fiat, or payout support.
+   */
+  async getCapabilitySnapshot(): Promise<NowPaymentsCapabilitySnapshot> {
+    const [providerStatus, generalCurrencies, merchantCurrencies] = await Promise.all([
+      this.getStatus(),
+      this.getCurrencies(),
+      this.getMerchantCurrencies(),
+    ]);
+
+    if (!providerStatus.available) {
+      throw new Error("nowpayments_provider_unavailable");
+    }
+
+    return {
+      provider: "nowpayments",
+      capturedAt: new Date().toISOString(),
+      providerStatus: { state: "verified" },
+      generalCurrencies: { state: "verified", values: generalCurrencies },
+      merchantCurrencies: { state: "verified", values: merchantCurrencies },
+      networks: {
+        state: "unknown",
+        reason: "network_metadata_not_yet_integrated",
+      },
+      fiatOnRamp: {
+        state: "unknown",
+        reason: "merchant_capability_not_confirmed",
+      },
+      fiatOffRamp: {
+        state: "unknown",
+        reason: "merchant_capability_not_confirmed",
+      },
+      sepaPayouts: {
+        state: "unknown",
+        reason: "merchant_capability_not_confirmed",
+      },
+    };
   }
 }
