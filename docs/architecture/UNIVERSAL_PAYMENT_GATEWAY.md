@@ -140,8 +140,22 @@ Responses use one structured error envelope and never expose provider secrets or
 
 ### Phase 2 — Crypto payment adapter
 - Implement payment-intent creation and signed webhook ingestion for explicitly enabled crypto routes.
-- Normalize events into existing payment intent / receipt / reconciliation model.
+- Normalize provider events into the common payment-intent and financial-event vocabulary, but do not assume provider-managed receipts satisfy the native on-chain receipt verifier.
+- Preserve the native MIDAD Base USDC verifier as a distinct evidence path. A provider-managed-address payment must use provider-specific evidence and reconciliation described below.
 - Test duplicate, delayed, invalid-signature, underpayment, overpayment, expiry, and provider-timeout cases.
+
+
+### Provider-managed receipt and settlement reconciliation
+
+A provider may collect customer crypto at an address controlled by the provider rather than at a MIDAD receive wallet. Such a payment cannot produce the inbound `midad_wallet_receipts` evidence required by the existing `midad_payment_verifier`. Do not fabricate a wallet receipt, bypass the verifier, or mark the payment reconciled from a webhook status alone.
+
+Use two explicitly separate evidence paths:
+- **Native-wallet path:** retain the existing MIDAD receive-route, chain receipt, asset/network/token, recipient, amount, and finality verification. Continue using the existing verifier unchanged.
+- **Provider-managed path:** verify the provider webhook signature over the raw body; validate the event schema; persist the provider event ID under a unique constraint and reject same-ID/different-payload conflicts; retrieve or independently confirm the authoritative provider payment status; bind the provider payment reference to the expected MIDAD intent, amount, currency/asset, fees, and merchant account; then record provider settlement evidence and reconcile against the provider's settlement report or balance/payout reference.
+
+Provider-managed reconciliation must retain, at minimum, the provider account identity, provider payment reference, immutable event ID and payload hash, event and observation timestamps, gross amount, asset/currency, provider fees, net amount, settlement reference, settlement destination, and the source of each evidence item. A provider's `finished` event may advance the intent only to `PAID_UNRECONCILED`; it does not prove that funds have settled to MIDAD. The transition to `RECONCILED` requires the configured provider-specific settlement evidence and balanced ledger postings. Missing, delayed, contradictory, or non-unique evidence enters `REVIEW_REQUIRED` and must not trigger fulfillment or a second credit.
+
+The provider-specific reconciler is additive and isolated behind its own adapter. It must not insert synthetic rows into `midad_wallet_receipts` or weaken the native verifier's evidence requirements. Tests must cover invalid signatures, duplicate/replayed event IDs, same-ID/different-payload conflicts, mismatched intent/amount/asset/account, delayed settlement, contradictory provider status, and idempotent reconciliation.
 
 ### Phase 3 — Fiat on-ramp and settlement
 - Integrate eligible EUR/USD fiat on-ramp through the provider/partner flow.
