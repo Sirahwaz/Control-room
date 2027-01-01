@@ -188,6 +188,56 @@ export function shouldReleaseBatch(input: {
     input.settledAmount >= input.threshold;
 }
 
+
+export function planPersonalConversion(input: {
+  payoutReceived: boolean;
+  eligible: boolean;
+  mode: "IMMEDIATE" | "BATCH";
+  settledBatchAmount: number;
+  batchThreshold: number;
+}): {
+  nextState:
+    | "FIAT_NOT_RECEIVED"
+    | "PROVIDER_INELIGIBLE"
+    | "BATCH_ACCUMULATING"
+    | "APPROVAL_PENDING";
+  requiresHumanApproval: boolean;
+  executeConversion: false;
+} {
+  if (!input.payoutReceived) {
+    return {
+      nextState: "FIAT_NOT_RECEIVED",
+      requiresHumanApproval: false,
+      executeConversion: false,
+    };
+  }
+  if (!input.eligible) {
+    return {
+      nextState: "PROVIDER_INELIGIBLE",
+      requiresHumanApproval: false,
+      executeConversion: false,
+    };
+  }
+  if (
+    input.mode === "BATCH" &&
+    !shouldReleaseBatch({
+      settledAmount: input.settledBatchAmount,
+      threshold: input.batchThreshold,
+    })
+  ) {
+    return {
+      nextState: "BATCH_ACCUMULATING",
+      requiresHumanApproval: false,
+      executeConversion: false,
+    };
+  }
+  return {
+    nextState: "APPROVAL_PENDING",
+    requiresHumanApproval: true,
+    executeConversion: false,
+  };
+}
+
 export function validateConversionApproval(input: {
   quoteId: string;
   approvedQuoteId: string;
