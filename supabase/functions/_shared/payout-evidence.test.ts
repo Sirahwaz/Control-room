@@ -17,7 +17,6 @@ const evidence: PayoutEvidenceInput = {
   netAmount: 245,
   currency: "EUR",
   expectedSourceReference: "contract-123",
-  expectedPayoutReference: "withdrawal-789",
   expectedNetAmount: 245,
   expectedCurrency: "EUR",
   beneficiaryReference: "beneficiary-1",
