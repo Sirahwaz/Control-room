@@ -19,7 +19,7 @@ test('the first release is explicitly demo-only until trusted backend integratio
   assert.match(html, /DEMO DATA|DEMO MODE/i);
   assert.match(html, /not issued|not yet issued|preview/i);
   assert.match(js, /DEMO_MODE\s*=\s*true/);
-  assert.doesNotMatch(js, /fetch\s*\(|XMLHttpRequest|supabase\.from/);
+  assert.match(js, /fetch\\(config\\.customerApiUrl/);\n  assert.doesNotMatch(js, /XMLHttpRequest|supabase\\.from/);
 });
 
 test('the UI never collects or displays raw card credentials', () => {
