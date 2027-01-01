@@ -83,7 +83,6 @@ Deno.test("fails closed on provider errors and malformed JSON", async () => {
   await assertRejects(() => malformed.getCurrencies(), Error);
 });
 
-
 Deno.test(
   "normalizes merchant-enabled currencies separately from general currencies",
   async () => {
