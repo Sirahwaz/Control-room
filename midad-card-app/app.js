@@ -9,14 +9,31 @@ const translations = {
   }
 };
 let currentLanguage = "en";
+let balanceVisible = true;
+let balanceDisplayText = "2,450.80";
+let customerSession = null;
+let customerMode = false;
+let lastLoadedAccessToken = "";
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
+const config = window.MIDAD_CARD_CONFIG || {};
+const supabaseClient = window.supabase && config.supabaseUrl && config.publishableKey
+  ? window.supabase.createClient(config.supabaseUrl, config.publishableKey, {
+      auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true },
+    })
+  : null;
+
 function notify(message) {
   const toast = $("#toast");
   toast.textContent = message;
   toast.classList.add("show");
   window.clearTimeout(notify.timer);
   notify.timer = window.setTimeout(() => toast.classList.remove("show"), 2200);
+}
+function setAuthMessage(message, isError = false) {
+  const node = $("#auth-message");
+  node.textContent = message;
+  node.classList.toggle("error", isError);
 }
 function setLanguage(language) {
   currentLanguage = language;
@@ -29,6 +46,10 @@ function setLanguage(language) {
   });
   $("#language-toggle").textContent = language === "en" ? "عربي" : "English";
   $("#current-section").textContent = dict[$(".nav-item.active")?.dataset.view] || dict.overview;
+  if (customerMode) {
+    $("#account-mode").textContent = language === "ar" ? "بيانات حساب مباشرة" : "LIVE CUSTOMER DATA";
+    $("#balance-note").textContent = language === "ar" ? "قراءة مباشرة من midad-core" : "Live read-only data from midad-core";
+  }
 }
 function showView(name) {
   $$(".view").forEach((view) => view.classList.toggle("active-view", view.id === "view-" + name));
@@ -37,16 +58,232 @@ function showView(name) {
   $("#current-section").textContent = dict[name] || dict.overview;
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
+function showAuthOverlay() {
+  $("#auth-overlay").classList.remove("hidden");
+  $("#session-button").textContent = "S";
+  $("#session-button").title = "Sign in";
+  $("#demo-strip").textContent = "DEMO MODE · Synthetic preview data · No live card or funds";
+}
+function hideAuthOverlay() {
+  $("#auth-overlay").classList.add("hidden");
+}
+function formatMinorUnits(value, currency = "EUR") {
+  let amount;
+  try { amount = BigInt(value); } catch { return "—"; }
+  const negative = amount < 0n;
+  const absolute = negative ? -amount : amount;
+  const whole = absolute / 100n;
+  const fraction = (absolute % 100n).toString().padStart(2, "0");
+  const locale = currentLanguage === "ar" ? "ar" : "en";
+  const formattedWhole = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(whole);
+  const symbol = currency === "EUR" ? "€" : currency + " ";
+  return (negative ? "−" : "") + symbol + formattedWhole + "." + fraction;
+}
+function renderActivityList(target, items) {
+  target.replaceChildren();
+  if (!items.length) {
+    const empty = document.createElement("div");
+    empty.className = "empty-note";
+    empty.textContent = currentLanguage === "ar" ? "لا توجد معاملات مرتبطة بهذا الحساب بعد." : "No card activity is available for this account yet.";
+    target.appendChild(empty);
+    return;
+  }
+  for (const item of items) {
+    const row = document.createElement("div");
+    row.className = "activity-row";
+    const icon = document.createElement("div");
+    icon.className = "merchant-icon";
+    icon.textContent = (item.merchant_ref || "M").trim().slice(0, 1).toUpperCase() || "M";
+    const info = document.createElement("div");
+    info.className = "merchant-info";
+    const merchant = document.createElement("strong");
+    merchant.textContent = item.merchant_ref || "Card transaction";
+    const detail = document.createElement("span");
+    const when = new Date(item.occurred_at);
+    const dateText = Number.isNaN(when.getTime()) ? item.occurred_at : when.toLocaleString(currentLanguage);
+    detail.textContent = (item.merchant_category_code || "Card payment") + " · " + dateText;
+    info.append(merchant, detail);
+    const meta = document.createElement("div");
+    meta.className = "activity-meta";
+    const amount = document.createElement("strong");
+    amount.textContent = formatMinorUnits(item.amount_minor, item.currency);
+    const state = document.createElement("span");
+    state.className = "transaction-state";
+    state.textContent = item.status || item.decision || "RECORDED";
+    meta.append(amount, state);
+    row.append(icon, info, meta);
+    target.appendChild(row);
+  }
+}
+function updateCardPresentation(account) {
+  const cards = account?.cards || [];
+  const hasCard = cards.length > 0;
+  $$(".virtual-card").forEach((card) => {
+    card.classList.toggle("hidden", !hasCard);
+    if (hasCard) {
+      const item = cards[0];
+      card.querySelector(".vc-number").textContent = "••••  ••••  ••••  ••••";
+      card.querySelector(".vc-holder").textContent = "MIDAD CARD";
+      card.querySelector(".vc-type").textContent = (item.status || "CARD") + " · " + (account?.currency || "EUR");
+    }
+  });
+  $("#no-card-overview").classList.toggle("visible", !hasCard);
+  $("#no-card-detail").classList.toggle("visible", !hasCard);
+  const status = hasCard ? cards[0].status : "NOT ISSUED";
+  $("#card-status-overview").textContent = status.replaceAll("_", " ");
+  $("#card-status-detail").textContent = status.replaceAll("_", " ");
+  $("#card-status-detail").classList.toggle("good", hasCard && cards[0].status === "ACTIVE");
+}
+function renderCustomerSnapshot(snapshot) {
+  const account = snapshot.accounts[0] || null;
+  customerMode = true;
+  balanceDisplayText = account ? formatMinorUnits(account.available_balance_minor, account.currency) : "—";
+  $("#balance-value").textContent = balanceVisible ? balanceDisplayText : "••••••";
+  $("#balance-note").textContent = currentLanguage === "ar" ? "قراءة مباشرة من midad-core" : "Live read-only data from midad-core";
+  $("#balance-mode").textContent = "LIVE · READ ONLY";
+  $("#account-mode").textContent = currentLanguage === "ar" ? "بيانات حساب مباشرة" : "LIVE CUSTOMER DATA";
+  $("#account-status").textContent = account ? account.status.replaceAll("_", " ") : (currentLanguage === "ar" ? "لا يوجد حساب" : "NO ACCOUNT");
+  updateCardPresentation(account);
+  renderActivityList($("#overview-activity-list"), snapshot.activity);
+  renderActivityList($("#activity-history-list"), snapshot.activity);
+  $("#demo-strip").textContent = currentLanguage === "ar"
+    ? "جلسة موثقة · بيانات حقيقية للقراءة فقط"
+    : "AUTHENTICATED SESSION · LIVE READ-ONLY DATA";
+  $("#session-button").textContent = "↪";
+  $("#session-button").title = currentLanguage === "ar" ? "تسجيل الخروج" : "Sign out";
+  $("#session-button").setAttribute("aria-label", currentLanguage === "ar" ? "تسجيل الخروج" : "Sign out");
+}
+function renderUnavailableState() {
+  customerMode = true;
+  balanceDisplayText = "—";
+  $("#balance-value").textContent = "—";
+  $("#balance-note").textContent = currentLanguage === "ar" ? "تعذر تحميل بيانات الحساب" : "Customer data could not be loaded";
+  $("#balance-mode").textContent = "UNAVAILABLE";
+  $("#account-mode").textContent = currentLanguage === "ar" ? "البيانات غير متاحة" : "DATA UNAVAILABLE";
+  $("#account-status").textContent = currentLanguage === "ar" ? "تعذر التحميل" : "LOAD FAILED";
+  updateCardPresentation(null);
+  renderActivityList($("#overview-activity-list"), []);
+  renderActivityList($("#activity-history-list"), []);
+}
+async function loadCustomerSnapshot(session) {
+  if (!session?.access_token || !config.customerApiUrl || !config.publishableKey) return;
+  if (lastLoadedAccessToken === session.access_token) return;
+  lastLoadedAccessToken = session.access_token;
+  try {
+    const response = await fetch(config.customerApiUrl + "?limit=20", {
+      method: "GET",
+      headers: { apikey: config.publishableKey, Authorization: "Bearer " + session.access_token },
+      cache: "no-store",
+    });
+    if (response.status === 401) {
+      setAuthMessage(currentLanguage === "ar" ? "انتهت صلاحية الجلسة. سجل الدخول مجدداً." : "Your session is invalid or expired. Please sign in again.", true);
+      renderUnavailableState();
+      return;
+    }
+    if (!response.ok) throw new Error("customer_api_unavailable");
+    const payload = await response.json();
+    if (!payload?.ok || !Array.isArray(payload.accounts) || !Array.isArray(payload.activity)) throw new Error("customer_api_invalid_response");
+    renderCustomerSnapshot(payload);
+  } catch {
+    renderUnavailableState();
+    notify(currentLanguage === "ar" ? "تعذر تحميل بيانات البطاقة من midad-core." : "Could not load card data from midad-core.");
+  }
+}
+async function activateCustomerSession(session) {
+  if (!session?.access_token) return;
+  customerSession = session;
+  hideAuthOverlay();
+  $("#session-button").textContent = "↪";
+  $("#session-button").title = "Sign out";
+  await loadCustomerSnapshot(session);
+}
+function activateDemoMode() {
+  customerMode = false;
+  customerSession = null;
+  lastLoadedAccessToken = "";
+  hideAuthOverlay();
+  $("#demo-strip").textContent = "DEMO MODE · Synthetic preview data · No live card or funds";
+  $("#balance-mode").textContent = "DEMO";
+  $("#account-mode").textContent = "PREVIEW ACCOUNT";
+  $("#balance-note").textContent = translations[currentLanguage].illustrative;
+  balanceDisplayText = "2,450.80";
+  $("#balance-value").textContent = balanceVisible ? balanceDisplayText : "••••••";
+  $("#account-status").textContent = translations[currentLanguage].pendingFunding;
+  $$(".virtual-card").forEach((card) => card.classList.remove("hidden"));
+  $("#no-card-overview").classList.remove("visible");
+  $("#no-card-detail").classList.remove("visible");
+  $("#session-button").textContent = "S";
+  $("#session-button").title = "Sign in";
+}
+function setAuthBusy(busy) {
+  $("#signin-submit").disabled = busy;
+  $("#signin-submit").textContent = busy ? "Checking session…" : "Sign in securely";
+}
+function initialiseAuthentication() {
+  $("#signin-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!supabaseClient) {
+      setAuthMessage("Authentication client is unavailable. Use the demo preview for now.", true);
+      return;
+    }
+    const email = $("#signin-email").value.trim();
+    const password = $("#signin-password").value;
+    setAuthBusy(true);
+    setAuthMessage("");
+    const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+    setAuthBusy(false);
+    if (error || !data?.session) {
+      setAuthMessage(currentLanguage === "ar" ? "تعذر تسجيل الدخول. تحقق من البريد وكلمة المرور." : "Sign-in failed. Check your email and password.", true);
+      return;
+    }
+    await activateCustomerSession(data.session);
+    setAuthMessage("");
+  });
+  $("#demo-mode-button").addEventListener("click", activateDemoMode);
+  $("#session-button").addEventListener("click", async () => {
+    if (customerSession && supabaseClient) {
+      const { error } = await supabaseClient.auth.signOut();
+      if (error) notify("Sign out could not be completed.");
+      return;
+    }
+    $("#auth-overlay").classList.remove("hidden");
+  });
+  if (!supabaseClient) {
+    setAuthMessage("Secure sign-in is unavailable. Demo preview remains available.", true);
+    return;
+  }
+  supabaseClient.auth.onAuthStateChange((event, session) => {
+    if (session) {
+      window.setTimeout(() => { void activateCustomerSession(session); }, 0);
+    } else if (event === "SIGNED_OUT") {
+      customerSession = null;
+      lastLoadedAccessToken = "";
+      activateDemoMode();
+      $("#auth-overlay").classList.remove("hidden");
+    }
+  });
+  supabaseClient.auth.getSession().then(({ data, error }) => {
+    if (error) {
+      showAuthOverlay();
+      setAuthMessage("Could not restore your sign-in session. Please sign in again.", true);
+      return;
+    }
+    if (data.session) void activateCustomerSession(data.session);
+    else showAuthOverlay();
+  });
+}
+
 $$(".nav-item[data-view]").forEach((button) => button.addEventListener("click", () => showView(button.dataset.view)));
 $$("[data-go]").forEach((button) => button.addEventListener("click", () => showView(button.dataset.go)));
 $("#language-toggle").addEventListener("click", () => setLanguage(currentLanguage === "en" ? "ar" : "en"));
 $("#language-toggle-secondary").addEventListener("click", () => setLanguage(currentLanguage === "en" ? "ar" : "en"));
-let balanceVisible = true;
 $("#balance-toggle").addEventListener("click", () => {
   balanceVisible = !balanceVisible;
-  $("#balance-value").textContent = balanceVisible ? "2,450.80" : "••••••";
+  $("#balance-value").textContent = balanceVisible ? balanceDisplayText : "••••••";
   $("#balance-toggle").setAttribute("aria-label", balanceVisible ? "Hide balance" : "Show balance");
 });
+initialiseAuthentication();
+
 if (!DEMO_MODE || !CREDIT_DISABLED) {
-  throw new Error("The standalone preview must remain demo-only and credit-disabled until its trusted integration gate is implemented.");
+  throw new Error("The customer app must keep demo fallback and credit disabled until licensed programme gates are met.");
 }
