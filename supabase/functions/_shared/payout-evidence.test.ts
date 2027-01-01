@@ -8,6 +8,7 @@ const evidence: PayoutEvidenceInput = {
   sourcePlatform: "upwork",
   sourceReference: "contract-123",
   payoutReference: "withdrawal-789",
+  expectedPayoutReference: "withdrawal-789",
   evidenceReference: "bank-tx-456",
   evidenceType: "bank_transaction",
   evidenceStatus: "verified",
@@ -16,6 +17,7 @@ const evidence: PayoutEvidenceInput = {
   netAmount: 245,
   currency: "EUR",
   expectedSourceReference: "contract-123",
+  expectedPayoutReference: "withdrawal-789",
   expectedNetAmount: 245,
   expectedCurrency: "EUR",
   beneficiaryReference: "beneficiary-1",
@@ -31,6 +33,14 @@ Deno.test("accepts verified bank transaction evidence with exact payout binding"
   assertEquals(result.status, "FIAT_RECEIVED");
   assertEquals(result.netAmount, 245);
   assertEquals(result.sourcePlatform, "upwork");
+});
+
+Deno.test("rejects evidence bound to a different payout reference", () => {
+  const result = evaluatePayoutEvidence({
+    ...evidence,
+    expectedPayoutReference: "another-withdrawal",
+  });
+  assertEquals(result, { accepted: false, reason: "PAYOUT_REFERENCE_MISMATCH" });
 });
 
 Deno.test("rejects screenshot and email notification as proof of receipt", () => {
