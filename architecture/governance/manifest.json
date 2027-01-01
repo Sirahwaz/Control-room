@@ -668,6 +668,17 @@
       ],
       "status": "experimental",
       "description": "Independent MIDAD SENTINEL control-room UI and shell; shared backend integration is contract-first and currently disconnected."
+    },
+    {
+      "id": "midad-card-customer-app",
+      "repository": "control-room",
+      "domain": "financial-customer-experience",
+      "kind": "standalone-customer-ui",
+      "paths": [
+        "midad-card-app/"
+      ],
+      "status": "experimental",
+      "description": "Dedicated MIDAD Card customer application, isolated from the legacy Control Room shell and operator workflows; preview-only until authenticated customer API, funding and licensed issuer gates are complete."
     }
   ],
   "dependencies": [
@@ -927,7 +938,8 @@
       "tests/",
       "tools/",
       "architecture/governance/",
-      ".github/mncf/"
+      ".github/mncf/",
+      "midad-card-app/"
     ],
     "rootAssetExtensions": [
       ".html",
