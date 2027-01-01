@@ -4,7 +4,7 @@ import { authorizePrepaidTransaction, transitionCardLifecycle } from '../tools/m
 
 const now = '2027-01-01T00:00:00.000Z';
 const card = { id: 'card_test_01', status: 'ACTIVE', fundingModel: 'PREPAID', currency: 'EUR', expiresAt: '2028-12-31T23:59:59.000Z' };
-const account = { id: 'acct_test_01', status: 'OPEN', fundingModel: 'PREPAID', currency: 'EUR', availableBalanceMinor: 12500 };
+const account = { id: 'acct_test_01', status: 'ACTIVE', fundingModel: 'PREPAID', currency: 'EUR', availableBalanceMinor: 12500 };
 const transaction = { amountMinor: 2500, currency: 'EUR', merchantId: 'merchant_test_01' };
 const issuerEvidence = { providerStatus: 'ACTIVE', providerReference: 'issuer-card-ref-test', verifiedAt: now };
 
