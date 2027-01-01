@@ -1,0 +1,50 @@
+name: MIDAD Payment Adapter Tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "supabase/functions/_shared/nowpayments-readonly.ts"
+      - "supabase/functions/_shared/nowpayments-readonly.test.ts"
+      - "supabase/functions/_shared/nowpayments-ipn.ts"
+      - "supabase/functions/_shared/nowpayments-ipn.test.ts"
+      - "supabase/functions/_shared/earn-to-crypto.ts"
+      - "supabase/functions/_shared/earn-to-crypto.test.ts"
+      - "supabase/functions/_shared/payout-evidence.ts"
+      - "supabase/functions/_shared/payout-evidence.test.ts"
+      - "supabase/functions/_shared/payout-reconciliation.test.ts"
+      - "supabase/functions/_shared/payout-reconciliation.ts"
+      - ".github/workflows/midad-nowpayments-readonly-tests.yml"
+  push:
+    branches: ["feat/midad-universal-payment-gateway"]
+    paths:
+      - "supabase/functions/_shared/nowpayments-readonly.ts"
+      - "supabase/functions/_shared/nowpayments-readonly.test.ts"
+      - "supabase/functions/_shared/nowpayments-ipn.ts"
+      - "supabase/functions/_shared/nowpayments-ipn.test.ts"
+      - "supabase/functions/_shared/earn-to-crypto.ts"
+      - "supabase/functions/_shared/earn-to-crypto.test.ts"
+      - "supabase/functions/_shared/payout-evidence.ts"
+      - "supabase/functions/_shared/payout-evidence.test.ts"
+      - "supabase/functions/_shared/payout-reconciliation.test.ts"
+      - "supabase/functions/_shared/payout-reconciliation.ts"
+      - ".github/workflows/midad-nowpayments-readonly-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  payment-adapters:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Format check
+        run: deno fmt --check supabase/functions/_shared/nowpayments-readonly.ts supabase/functions/_shared/nowpayments-readonly.test.ts supabase/functions/_shared/nowpayments-ipn.ts supabase/functions/_shared/nowpayments-ipn.test.ts supabase/functions/_shared/earn-to-crypto.ts supabase/functions/_shared/earn-to-crypto.test.ts supabase/functions/_shared/payout-evidence.ts supabase/functions/_shared/payout-evidence.test.ts supabase/functions/_shared/payout-reconciliation.ts supabase/functions/_shared/payout-reconciliation.test.ts
+      - name: Unit tests
+        run: deno test supabase/functions/_shared/nowpayments-readonly.test.ts supabase/functions/_shared/nowpayments-ipn.test.ts supabase/functions/_shared/earn-to-crypto.test.ts supabase/functions/_shared/payout-evidence.test.ts supabase/functions/_shared/payout-reconciliation.test.ts

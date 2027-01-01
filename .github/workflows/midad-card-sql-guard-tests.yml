@@ -1,0 +1,62 @@
+name: MIDAD Card SQL Guard Tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "supabase/migrations/*midad_card*.sql"
+      - "supabase/tests/midad_card_active_write_guards.sql"
+      - "supabase/tests/fixtures/midad_card_guard_base_schema.sql"
+      - "tests/midad-card-customer-api.test.mjs"
+      - ".github/workflows/midad-card-sql-guard-tests.yml"
+  push:
+    branches: ["feat/midad-universal-payment-gateway"]
+    paths:
+      - "supabase/migrations/*midad_card*.sql"
+      - "supabase/tests/midad_card_active_write_guards.sql"
+      - "supabase/tests/fixtures/midad_card_guard_base_schema.sql"
+      - "tests/midad-card-customer-api.test.mjs"
+      - ".github/workflows/midad-card-sql-guard-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  card-sql-guards:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: midad_card_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d midad_card_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      MIDAD_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/midad_card_test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Run Node contract tests
+        run: node --test tests/midad-card-customer-api.test.mjs
+      - name: Initialize disposable database fixture
+        run: psql "$MIDAD_TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/fixtures/midad_card_guard_base_schema.sql
+      - name: Apply MIDAD Card migrations
+        run: |
+          psql "$MIDAD_TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20270101022745_midad_card_prepaid_ledger_foundation.sql
+          psql "$MIDAD_TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20270101023429_midad_card_atomic_prepaid_authorization.sql
+          psql "$MIDAD_TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20270101023703_midad_card_authorization_state_guards.sql
+          psql "$MIDAD_TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20270101023822_midad_card_verified_program_guard.sql
+          psql "$MIDAD_TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20270101103000_midad_card_active_write_guards.sql
+      - name: Run ACTIVE card write regression tests
+        run: psql "$MIDAD_TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/midad_card_active_write_guards.sql
