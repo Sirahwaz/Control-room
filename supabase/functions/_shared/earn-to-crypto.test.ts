@@ -2,6 +2,7 @@ import { assertEquals } from "jsr:@std/assert@1";
 import {
   evaluatePersonalConversionEligibility,
   normalizeIncomePayout,
+  planPersonalConversion,
   shouldReleaseBatch,
   validateConversionApproval,
   type IncomePayoutInput,
