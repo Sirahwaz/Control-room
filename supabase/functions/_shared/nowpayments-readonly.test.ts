@@ -82,3 +82,40 @@ Deno.test("fails closed on provider errors and malformed JSON", async () => {
   );
   await assertRejects(() => malformed.getCurrencies(), Error);
 });
+
+
+Deno.test("normalizes merchant-enabled currencies separately from general currencies", async () => {
+  const config = loadNowPaymentsConfig({ NOWPAYMENTS_API_KEY: "test-key" });
+  const client = new NowPaymentsReadOnlyClient(config, async (input, init) => {
+    assertEquals(init?.method, "GET");
+    assertEquals(String(input), "https://api.nowpayments.io/v1/merchant/coins");
+    return new Response(JSON.stringify({ currencies: ["usdt", "btc", "USDT"] }), { status: 200 });
+  });
+  assertEquals(await client.getMerchantCurrencies(), ["BTC", "USDT"]);
+});
+
+Deno.test("rejects malformed merchant currency payloads", async () => {
+  const config = loadNowPaymentsConfig({ NOWPAYMENTS_API_KEY: "test-key" });
+  const client = new NowPaymentsReadOnlyClient(config, async () =>
+    new Response(JSON.stringify({ coins: ["btc"] }), { status: 200 })
+  );
+  await assertRejects(() => client.getMerchantCurrencies(), Error);
+});
+
+Deno.test("capability snapshot keeps network and fiat rails explicitly unknown", async () => {
+  const config = loadNowPaymentsConfig({ NOWPAYMENTS_API_KEY: "test-key" });
+  const client = new NowPaymentsReadOnlyClient(config, async (input) => {
+    const url = String(input);
+    if (url.endsWith("/v1/status")) return new Response(JSON.stringify({ message: "OK" }), { status: 200 });
+    if (url.endsWith("/v1/merchant/coins")) return new Response(JSON.stringify({ currencies: ["usdt"] }), { status: 200 });
+    return new Response(JSON.stringify({ currencies: ["btc", "usdt"] }), { status: 200 });
+  });
+  const snapshot = await client.getCapabilitySnapshot();
+  assertEquals(snapshot.provider, "nowpayments");
+  assertEquals(snapshot.providerStatus.state, "verified");
+  assertEquals(snapshot.generalCurrencies.values, ["BTC", "USDT"]);
+  assertEquals(snapshot.merchantCurrencies.values, ["USDT"]);
+  assertEquals(snapshot.networks.state, "unknown");
+  assertEquals(snapshot.fiatOnRamp.state, "unknown");
+  assertEquals(snapshot.fiatOffRamp.state, "unknown");
+});
