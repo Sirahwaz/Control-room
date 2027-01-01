@@ -11,7 +11,8 @@ A dedicated customer-facing application surface for MIDAD Card. It is intentiona
 - EUR prepaid is the first programme shown.
 - Credit is presented as a future programme and remains disabled until a verified, active licensed issuer programme exists.
 - All displayed account/card/activity values are synthetic UI fixtures.
-- No live API, Supabase client, issuer adapter, payment instruction or card-network operation is connected.
+- The authenticated read-only customer API v1 is deployed in `midad-core`, but the demo UI does not yet sign users in or call it.
+- No Supabase client or live customer session is connected to this preview; no issuer adapter, payment instruction or card-network operation is connected.
 - No PAN, CVV, PIN or raw card credentials are collected or rendered.
 - The sample card is a visual mock only. No card has been issued and no funds have moved.
 
