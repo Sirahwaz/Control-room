@@ -21,7 +21,7 @@ const payout: IncomePayoutInput = {
   taxResidency: "NL",
   status: "received",
   receivedAt: "2027-01-01T10:00:00.000Z",
-};
+} as const;
 
 Deno.test("normalizes a received personal income payout without merchant semantics", () => {
   const result = normalizeIncomePayout(payout);
