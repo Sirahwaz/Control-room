@@ -41,7 +41,7 @@ The SQL function calculates liability balances as credits minus debits and limit
 
 1. CI domain/static contracts and Deno type-check pass on the current PR head.
 2. Edge Function v1 is deployed and Supabase reports it ACTIVE with `verify_jwt=true`; unauthenticated HTTP smoke verification is still pending.
-3. Add a customer sign-in/session UI and connect it to this read-only endpoint.
+3. Customer sign-in/session UI is implemented in the standalone app and calls this read-only endpoint; real-account sign-in verification remains pending.
 4. Configure the eventual dedicated app origin and production CORS allowlist.
 5. Add rate limiting, request telemetry without token/PII logging, browser E2E and cross-user isolation tests before production customer onboarding.
 
