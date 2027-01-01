@@ -105,6 +105,8 @@ export function evaluatePayoutReconciliation(
     settlement.status !== "settled" ||
     !nonEmpty(settlement.settlementReference) ||
     !nonEmpty(settlement.payoutReference) ||
+    !nonEmpty(settlement.currency) ||
+    !nonEmpty(settlement.beneficiaryReference) ||
     !nonEmpty(settlement.observedAt) ||
     !Number.isFinite(Date.parse(settlement.observedAt))
   ) {
