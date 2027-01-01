@@ -106,7 +106,9 @@ export class NowPaymentsReadOnlyClient {
     private readonly fetcher: FetchLike = fetch,
   ) {}
 
-  private async get(path: "/v1/status" | "/v1/currencies" | "/v1/merchant/coins"): Promise<unknown> {
+  private async get(
+    path: "/v1/status" | "/v1/currencies" | "/v1/merchant/coins",
+  ): Promise<unknown> {
     if (!this.config.enabled || !this.config.apiKey) {
       throw new Error(this.config.reason || "nowpayments_adapter_disabled");
     }
@@ -158,11 +160,12 @@ export class NowPaymentsReadOnlyClient {
    * imply network, fiat, or payout support.
    */
   async getCapabilitySnapshot(): Promise<NowPaymentsCapabilitySnapshot> {
-    const [providerStatus, generalCurrencies, merchantCurrencies] = await Promise.all([
-      this.getStatus(),
-      this.getCurrencies(),
-      this.getMerchantCurrencies(),
-    ]);
+    const [providerStatus, generalCurrencies, merchantCurrencies] =
+      await Promise.all([
+        this.getStatus(),
+        this.getCurrencies(),
+        this.getMerchantCurrencies(),
+      ]);
 
     if (!providerStatus.available) {
       throw new Error("nowpayments_provider_unavailable");
