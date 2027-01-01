@@ -75,6 +75,20 @@ Read-only comparison of the tracked `supabase/migrations/` directory on branch `
 | `20261230100000_fail_closed_payment_reconciliation.sql` |
 | `20261230103000_restrict_archive_ingest_execute.sql` |
 
+## Same-name migrations with different live version IDs
+
+Five live-only entries have a same-name counterpart in the branch under a different timestamp. This is a candidate lineage relationship only; it is not proof that the SQL bodies are identical or that the branch version was applied live.
+
+| Live version | Live migration name | Branch version |
+|---|---|---|
+| 20261230035148 | atomic_checkout_rate_limit | 20261230010000 |
+| 20261230071110 | serialize_fulfillment_intake | 20261230040000 |
+| 20261230073349 | add_fulfillment_resume_action | 20261230080000 |
+| 20261230080945 | fail_closed_payment_reconciliation | 20261230100000 |
+| 20261230082854 | restrict_archive_ingest_execute | 20261230103000 |
+
+These five pairs must be compared against authoritative SQL backups or deployed definitions before classification. The remaining 14 live-only entries have no same-name migration file in the inspected branch trees.
+
 ## Recovered migration source\n\n- `20270101022745_midad_card_prepaid_ledger_foundation.sql` restored byte-for-byte from repository commit `658f4e3d576caaac960897180e37740b215e21a3` (source blob `ae9719c34f7dfb08f903a11b5a69207605e2b767`).\n- `20270101022832_midad_card_service_role_least_privilege.sql` restored byte-for-byte from the same commit (source blob `f78eb0955d2ca4ab60997babdbf1cb883f0d9df9`).\n- These are source-control restorations only; neither migration was applied to the live database.\n\n## Payment-path findings
 
 - Live `public.midad_payment_intents` is constrained to `asset = 'USDC'` and `network = 'base'`.
