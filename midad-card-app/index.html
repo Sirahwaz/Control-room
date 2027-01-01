@@ -19,19 +19,19 @@
   <div class="auth-overlay" id="auth-overlay" role="dialog" aria-modal="true" aria-labelledby="auth-title">
     <div class="auth-card">
       <div class="auth-brand"><span class="brand-mark">M</span><span class="brand-name">MIDAD<span> CARD</span></span></div>
-      <p class="eyebrow">CUSTOMER ACCESS</p>
-      <h2 id="auth-title">Sign in to your card space</h2>
-      <p class="auth-copy">Use your MIDAD account to view your own card and ledger data. No account creation or card activation is offered here.</p>
+      <p class="eyebrow" data-i18n="customerAccess">CUSTOMER ACCESS</p>
+      <h2 id="auth-title" data-i18n="authTitle">Sign in to your card space</h2>
+      <p class="auth-copy" data-i18n="authCopy">Use your MIDAD account to view your own card and ledger data. No account creation or card activation is offered here.</p>
       <form id="signin-form">
-        <label for="signin-email">Email address</label>
+        <label for="signin-email" data-i18n="emailLabel">Email address</label>
         <input id="signin-email" name="email" type="email" autocomplete="username" required placeholder="you@example.com">
-        <label for="signin-password">Password</label>
+        <label for="signin-password" data-i18n="passwordLabel">Password</label>
         <input id="signin-password" name="password" type="password" autocomplete="current-password" required placeholder="Your password">
-        <button class="auth-submit" id="signin-submit" type="submit">Sign in securely</button>
+        <button class="auth-submit" id="signin-submit" type="submit" data-i18n="signIn">Sign in securely</button>
       </form>
       <p class="auth-message" id="auth-message" role="status" aria-live="polite"></p>
-      <div class="auth-actions"><button class="outline-button" id="demo-mode-button" type="button">Continue with demo preview</button></div>
-      <p class="auth-footnote">The customer API is read-only. Card issuance, funding and payment controls remain unavailable.</p>
+      <div class="auth-actions"><button class="outline-button" id="demo-mode-button" type="button" data-i18n="demoPreview">Continue with demo preview</button></div>
+      <p class="auth-footnote" data-i18n="authFootnote">The customer API is read-only. Card issuance, funding and payment controls remain unavailable.</p>
     </div>
   </div>
   <div class="app-shell">
@@ -79,7 +79,7 @@
           <article class="balance-card panel">
             <div class="panel-top"><span class="panel-label" data-i18n="availableBalance">AVAILABLE BALANCE</span><span class="demo-badge" id="balance-mode">DEMO</span></div>
             <div class="balance-amount"><span class="currency">€</span><span id="balance-value">2,450.80</span><button class="eye-button" id="balance-toggle" aria-label="Hide balance">◉</button></div>
-            <div class="balance-foot"><span class="balance-note" id="balance-note" data-i18n="illustrative">Illustrative value · not a real balance</span><span class="balance-period">EUR <span class="muted-dot">·</span> PREPAID</span></div>
+            <div class="balance-foot"><span class="balance-note" id="balance-note" data-i18n="illustrative">Illustrative value · not a real balance</span><span class="balance-period" id="balance-period">EUR <span class="muted-dot">·</span> PREPAID</span></div>
             <div class="balance-line"><span></span></div>
           </article>
 
@@ -92,7 +92,7 @@
               <div class="vc-orbit"></div>
             </div>
             <p class="no-card-state" id="no-card-overview">No card has been issued to this account.</p>
-            <div class="card-preview-foot"><span data-i18n="previewOnly">Visual preview only — no payment credentials</span><button class="text-button" data-go="cards" data-i18n="viewCard">View card <span>↗</span></button></div>
+            <div class="card-preview-foot"><span id="card-preview-note" data-i18n="previewOnly">Visual preview only — no payment credentials</span><button class="text-button" data-go="cards" data-i18n="viewCard">View card <span>↗</span></button></div>
           </article>
         </div>
 
@@ -102,19 +102,19 @@
           <div class="activity-row"><div class="merchant-icon transit">↗</div><div class="merchant-info"><strong>City Transport</strong><span>Transport · 27 Dec 2026</span></div><div class="activity-meta"><strong>−€18.20</strong><span class="transaction-state">DEMO · REVERSED</span></div></div>
           <div class="activity-row"><div class="merchant-icon coffee">C</div><div class="merchant-info"><strong>Corner Coffee</strong><span>Food & drink · 24 Dec 2026</span></div><div class="activity-meta"><strong>−€6.40</strong><span class="transaction-state">DEMO · DECLINED</span></div></div>
         </div>
-        <div class="notice-row"><span class="notice-icon">i</span><span data-i18n="fundingNotice">Your account is not funded or active. Live card services will appear only after verified funding and issuer approval.</span></div>
+        <div class="notice-row"><span class="notice-icon">i</span><span id="funding-notice-text" data-i18n="fundingNotice">Your account is not funded or active. Live card services will appear only after verified funding and issuer approval.</span></div>
       </section>
 
       <section class="view" id="view-cards" aria-labelledby="cards-title">
         <div class="page-heading"><div><p class="eyebrow" data-i18n="cardManagement">CARD MANAGEMENT</p><h1 id="cards-title" data-i18n="yourCards">Your cards</h1><p class="subheading" data-i18n="cardsSub">Manage your card programme and its status.</p></div></div>
         <div class="cards-layout">
-          <article class="panel card-detail"><div class="card-detail-head"><div><span class="panel-label" data-i18n="prepaidCard">EUR PREPAID</span><h2 data-i18n="virtualCardPreview">Virtual card preview</h2></div><span class="status-pill pending" id="card-status-detail">NOT ISSUED</span></div><div class="virtual-card large-card"><div class="vc-top"><span class="vc-brand">MIDAD</span><span class="vc-chip"></span></div><div class="vc-number">•••• &nbsp; •••• &nbsp; •••• &nbsp; <span>4821</span></div><div class="vc-bottom"><span class="vc-holder">SAM DEMO</span><span class="vc-type">VIRTUAL · EUR</span></div><div class="vc-orbit"></div></div><p class="no-card-state" id="no-card-detail">No card has been issued to this account.</p><p class="muted-copy" data-i18n="cardNotIssuedCopy">This is a product preview. No card has been issued and no card-network connection is active.</p><div class="card-facts"><div><span data-i18n="programme">Programme</span><strong>Prepaid · EUR</strong></div><div><span data-i18n="accountStatus">Account status</span><strong class="status-text" id="account-status">Pending funding</strong></div><div><span data-i18n="issuer">Issuer</span><strong data-i18n="notConnected">Not connected</strong></div></div></article>
+          <article class="panel card-detail"><div class="card-detail-head"><div><span class="panel-label" data-i18n="prepaidCard">EUR PREPAID</span><h2 data-i18n="virtualCardPreview">Virtual card preview</h2></div><span class="status-pill pending" id="card-status-detail">NOT ISSUED</span></div><div class="virtual-card large-card"><div class="vc-top"><span class="vc-brand">MIDAD</span><span class="vc-chip"></span></div><div class="vc-number">•••• &nbsp; •••• &nbsp; •••• &nbsp; <span>4821</span></div><div class="vc-bottom"><span class="vc-holder">SAM DEMO</span><span class="vc-type">VIRTUAL · EUR</span></div><div class="vc-orbit"></div></div><p class="no-card-state" id="no-card-detail">No card has been issued to this account.</p><p class="muted-copy" id="card-description" data-i18n="cardNotIssuedCopy">This is a product preview. No card has been issued and no card-network connection is active.</p><div class="card-facts"><div><span data-i18n="programme">Programme</span><strong>Prepaid · EUR</strong></div><div><span data-i18n="accountStatus">Account status</span><strong class="status-text" id="account-status">Pending funding</strong></div><div><span data-i18n="issuer">Issuer</span><strong data-i18n="notConnected">Not connected</strong></div></div></article>
           <article class="panel programme-panel"><p class="eyebrow" data-i18n="nextPhase">NEXT PHASE</p><h2 data-i18n="creditProgramme">Credit programme</h2><p data-i18n="creditDetail">Credit features require a verified, active programme from a licensed issuer. MIDAD will not create an internal credit book.</p><div class="lock-emblem">⌑</div><span class="coming-tag" data-i18n="issuerRequired">LICENSED PARTNER REQUIRED</span></article>
         </div>
       </section>
 
       <section class="view" id="view-activity" aria-labelledby="activity-title">
-        <div class="page-heading"><div><p class="eyebrow" data-i18n="transactions">TRANSACTIONS</p><h1 id="activity-title" data-i18n="activityHistory">Activity history</h1><p class="subheading" data-i18n="activitySub">A sample of how card activity will be presented.</p></div></div>
+        <div class="page-heading"><div><p class="eyebrow" data-i18n="transactions">TRANSACTIONS</p><h1 id="activity-title" data-i18n="activityHistory">Activity history</h1><p class="subheading" id="activity-subtitle" data-i18n="activitySub">A sample of how card activity will be presented.</p></div></div>
         <div class="panel activity-panel full-activity" id="activity-history-list"><div class="activity-row"><div class="merchant-icon grocery">G</div><div class="merchant-info"><strong>Green Market</strong><span>Groceries · 29 Dec 2026 · DEMO</span></div><div class="activity-meta"><strong>−€42.60</strong><span class="transaction-state">DECLINED</span></div></div><div class="activity-row"><div class="merchant-icon transit">↗</div><div class="merchant-info"><strong>City Transport</strong><span>Transport · 27 Dec 2026 · DEMO</span></div><div class="activity-meta"><strong>−€18.20</strong><span class="transaction-state">REVERSED</span></div></div><div class="activity-row"><div class="merchant-icon coffee">C</div><div class="merchant-info"><strong>Corner Coffee</strong><span>Food & drink · 24 Dec 2026 · DEMO</span></div><div class="activity-meta"><strong>−€6.40</strong><span class="transaction-state">DECLINED</span></div></div><div class="empty-note" data-i18n="noLiveActivity">No live transactions. These entries are synthetic interface examples.</div></div>
       </section>
 
@@ -125,7 +125,7 @@
 
       <section class="view" id="view-settings" aria-labelledby="settings-title">
         <div class="page-heading"><div><p class="eyebrow" data-i18n="preferences">PREFERENCES</p><h1 id="settings-title" data-i18n="settings">Settings</h1><p class="subheading" data-i18n="settingsSub">Customer preferences for the MIDAD Card experience.</p></div></div>
-        <div class="panel preferences-panel"><div class="preference-row"><div><strong data-i18n="language">Language</strong><span data-i18n="languageSub">Choose your preferred interface language.</span></div><button class="outline-button" id="language-toggle-secondary">English / عربي</button></div><div class="preference-row"><div><strong data-i18n="productStatus">Product status</strong><span data-i18n="demoProduct">Preview environment · no live services connected</span></div><span class="status-pill pending">DEMO</span></div><div class="preference-row"><div><strong data-i18n="sourceOfTruth">Financial data source</strong><span data-i18n="sourceOfTruthSub">midad-core · canonical card and ledger source</span></div><span class="status-pill good">DEFINED</span></div></div>
+        <div class="panel preferences-panel"><div class="preference-row"><div><strong data-i18n="language">Language</strong><span data-i18n="languageSub">Choose your preferred interface language.</span></div><button class="outline-button" id="language-toggle-secondary">English / عربي</button></div><div class="preference-row"><div><strong data-i18n="productStatus">Product status</strong><span id="product-status-description" data-i18n="demoProduct">Preview environment · no live services connected</span></div><span class="status-pill pending">DEMO</span></div><div class="preference-row"><div><strong data-i18n="sourceOfTruth">Financial data source</strong><span data-i18n="sourceOfTruthSub">midad-core · canonical card and ledger source</span></div><span class="status-pill good">DEFINED</span></div></div>
       </section>
 
       <footer class="app-footer"><span>© 2027 MIDAD Financial</span><span data-i18n="footerNote">Independent customer app · Separate from MIDAD Control Room</span><span>v0.1 · PREVIEW</span></footer>
