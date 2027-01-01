@@ -174,6 +174,79 @@ Responses use one structured error envelope and never expose provider secrets or
 - Fiat off-ramp / SEPA payout support is not established by the current checkout integration.
 - Live payment creation, conversion, refunds and payouts are intentionally not enabled by this architecture document.
 
+
+## Earn-to-Crypto: personal income payout conversion (separate capability)
+
+This is distinct from customer checkout and MIDAD merchant settlement. It serves an individual who earns from third-party platforms (for example, freelance marketplaces, affiliate networks, or direct clients), receives proceeds through a payout method supported by that source account, and then converts personally owned funds into crypto through an eligible provider.
+
+### Non-negotiable fund separation
+- Personal earnings belong to the individual beneficiary. They must never be represented as MIDAD merchant revenue, customer purchases, donations, or invoice payments.
+- Do not route personal Upwork, PayPal, or bank proceeds through a MIDAD merchant on-ramp unless the provider has explicitly approved that exact use case and the account structure permits it.
+- Keep personal-income records and MIDAD business/customer funds in separate ledgers, accounts, provider profiles, and reconciliation scopes.
+- MIDAD should orchestrate quotes and user-authorized instructions; it must not custody user fiat, private keys, or crypto unless a separately approved and legally supported custody model is established.
+
+### Location-agnostic routing, jurisdiction-aware eligibility
+Physical travel is not a payout-method switch. The router must distinguish:
+- physical_location: current country of presence, used only where a provider requires it for access, transaction controls, or local restrictions.
+- account_country: country registered and verified with the income platform and payout account.
+- tax_residency: user-declared/verified tax-residence context where relevant.
+- beneficiary_country and beneficiary_name: verified payout beneficiary details.
+- provider_service_region: provider's currently approved service territory for the specific product and flow.
+
+Never infer a change of account country, legal residence, or tax residence from travel, IP address, device locale, or GPS. Never use VPN/location spoofing or mismatched beneficiary details to bypass provider controls. Re-evaluate provider eligibility at transaction time using the actual verified profile and provider rules.
+
+### Earn-to-Crypto flow
+Income Platform (e.g. Upwork)
+→ Source Payout Adapter (available balance + payout method + evidence)
+→ User-owned bank / PayPal / Payoneer / supported wallet
+→ Fiat Conversion Orchestrator (eligibility + quote + fees + limits)
+→ Approved conversion provider / exchange
+→ User-controlled crypto wallet
+→ Settlement evidence + personal-income ledger reconciliation
+
+The source platform remains the authority for earnings availability and payout execution. MIDAD does not claim that a platform supports direct crypto payouts unless that exact option is enabled for the user's verified account. If the source only offers bank, PayPal, or Payoneer payout, conversion occurs after funds arrive through an independently eligible provider route.
+
+### Configuration and lifecycle
+Support both user-selectable policies:
+- IMMEDIATE: request conversion after the source payout has settled and fiat funds are confirmed available.
+- BATCH: accumulate settled proceeds to a user-defined threshold or schedule, then request one conversion quote and approval.
+
+Default to MANUAL_APPROVAL. Automatic execution may be enabled only after explicit user opt-in, provider permission for the exact source/use case, successful KYC/KYB and jurisdiction checks, configured quote/fee/slippage limits, and per-transaction and daily limits. Any material change in beneficiary, source, country eligibility, provider, asset, network, quote, or fee requires re-approval.
+
+Suggested separate lifecycle:
+SOURCE_EARNED → SOURCE_AVAILABLE → PAYOUT_REQUESTED → FIAT_RECEIVED → CONVERSION_ELIGIBILITY_CHECKED → QUOTED → APPROVAL_PENDING → CONVERSION_PENDING → CONVERTED → WALLET_SETTLED → RECONCILED
+
+Exception states:
+SOURCE_HOLD, PAYOUT_FAILED, FIAT_NOT_RECEIVED, PROVIDER_INELIGIBLE, KYC_REQUIRED, JURISDICTION_BLOCKED, QUOTE_EXPIRED, LIMIT_EXCEEDED, CONVERSION_FAILED, SETTLEMENT_UNCONFIRMED, REVIEW_REQUIRED.
+
+### Provider adapter contract additions
+A separate IncomePayoutSourceAdapter must expose:
+- getAvailablePayoutMethods(verifiedSourceAccount)
+- getEarningsAvailability(sourceReference)
+- getPayoutStatus(sourcePayoutReference)
+- normalizePayoutEvidence(sourceResponse)
+
+A separate PersonalFiatConversionAdapter must expose:
+- getEligibility(beneficiaryProfile, sourceOfFunds, physicalLocation)
+- quoteConversion(amount, fiatCurrency, cryptoAsset, network, destinationWallet)
+- executeApprovedConversion(quoteId, idempotencyKey, approvalReference)
+- getConversionStatus(providerReference)
+- getSettlementEvidence(providerReference)
+
+These interfaces must not reuse merchant checkout semantics. The conversion provider must explicitly accept the user's source of funds and personal-use/business classification; generic fiat-on-ramp availability is not sufficient evidence.
+
+### Evidence and controls
+Record source platform, contract/reference, gross earnings, source fees, net payout, payout method, beneficiary, payout timestamp, fiat receipt evidence, provider eligibility decision, quote timestamp/expiry, exchange rate, all fees, approved destination wallet/network, transaction hash or provider settlement reference, and reconciliation result. Keep sensitive source documents and account identifiers outside source control and restrict access by least privilege.
+
+Acceptance criteria:
+- A user travelling between countries can continue only through methods eligible for their verified source account, beneficiary, actual transaction location where relevant, and applicable residency/compliance profile.
+- Netherlands and Singapore are separate routing contexts, not mechanisms to rewrite the user's Upwork country or unlock unsupported payout rails.
+- Personal proceeds can never be posted to the MIDAD merchant/customer ledger.
+- A source payout is not considered received merely because the source platform marks it requested or sent.
+- No conversion occurs on an expired quote, changed destination, failed eligibility check, or missing approval.
+- Immediate and batch modes are both supported; manual approval is the default.
+- All retries are idempotent and uncertain provider outcomes enter reconciliation rather than triggering a duplicate conversion.
+
 ## Decision
 
 MIDAD Universal Payment & Crypto Settlement Gateway is a core MIDAD capability. NOWPayments is the first candidate provider adapter, not the owner of MIDAD's payment state, ledger, routing policy, or treasury logic.
