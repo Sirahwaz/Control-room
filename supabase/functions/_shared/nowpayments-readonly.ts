@@ -146,8 +146,8 @@ export class NowPaymentsReadOnlyClient {
       throw new Error("nowpayments_invalid_status_response");
     }
     const message = (payload as Record<string, unknown>).message;
-    if (typeof message !== "string" || message.trim().length === 0) {
-      throw new Error("nowpayments_invalid_status_response");
+    if (typeof message !== "string" || message.trim().toUpperCase() !== "OK") {
+      throw new Error("nowpayments_provider_unhealthy");
     }
     return { available: true };
   }
