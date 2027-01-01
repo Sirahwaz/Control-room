@@ -38,16 +38,25 @@ Deno.test("reconciles only when settlement evidence and ledger balance match", (
   });
 });
 
-Deno.test("identical provider event replay is an idempotent no-op", () => {
+Deno.test("identical event replay is reevaluated when settlement evidence arrives later", () => {
+  const priorEvent = {
+    providerEventId: base.providerEventId,
+    payloadSha256: base.payloadSha256,
+  };
   assertEquals(
     evaluatePayoutReconciliation({
       ...base,
-      priorEvent: {
-        providerEventId: base.providerEventId,
-        payloadSha256: base.payloadSha256,
-      },
-    }).status,
-    "DUPLICATE_NOOP",
+      settlementEvidence: null,
+      priorEvent,
+    }),
+    { status: "PAID_UNRECONCILED", reason: "SETTLEMENT_EVIDENCE_PENDING" },
+  );
+  assertEquals(
+    evaluatePayoutReconciliation({
+      ...base,
+      priorEvent,
+    }),
+    { status: "RECONCILED", reason: "SETTLEMENT_AND_LEDGER_MATCHED" },
   );
 });
 
