@@ -6,17 +6,18 @@ Read-only comparison of the tracked `supabase/migrations/` directory on branch `
 
 ## Migration history comparison
 
-- Tracked timestamped migration files: **34**
+- Tracked timestamped migration files: **34** (35 files exist in the directory; one is non-timestamped)
 - Live migration-history entries: **23**
 - Matching version identifiers: **2** (20261124123058, 20270101025517)
-- Live history versions absent from this branch: **23**
-- Branch migration versions absent from live history: **34**
+- Live-only version identifiers: **21**
+- Branch-only version identifiers: **32**
+- Live history versions absent from this branch: **21**
+- Branch migration versions absent from live history: **32**
 
 ### Live history entries absent from the branch
 
 | Version | Migration name |
 |---|---|
-| 20261124123058 | create_midad_task_registry |
 | 20261124161252 | add_readiness_run_recorder |
 | 20261124162719 | midad_generic_task_dispatcher_v1 |
 | 20261126140549 | midad_openrouter_model_runtime_foundation_v1 |
@@ -38,7 +39,6 @@ Read-only comparison of the tracked `supabase/migrations/` directory on branch `
 | 20270101023429 | midad_card_atomic_prepaid_authorization |
 | 20270101023703 | midad_card_authorization_state_guards |
 | 20270101023822 | midad_card_verified_program_guard |
-| 20270101025517 | midad_card_customer_snapshot |
 
 ### Branch migration files absent from live history
 
