@@ -51,6 +51,9 @@ jobs:
       - name: MIDAD Card domain and ledger contract tests
         run: node --test tests/midad-card-domain.test.mjs tests/midad-card-ledger.test.mjs
 
+      - name: MIDAD Card database migration contract tests
+        run: node --test tests/midad-card-database-migration.test.mjs
+
       - name: MIDAD Card domain and ledger syntax
         run: |
           node --check tools/midad-card/domain.mjs
