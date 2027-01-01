@@ -25,7 +25,7 @@ const db = SUPABASE_URL && SERVICE_KEY
     })
   : null;
 
-const makeHeaders = (origin) => {
+const makeHeaders = (origin: string | null): Record<string, string> => {
   const headers = {
     "access-control-allow-methods": "GET, OPTIONS",
     "access-control-allow-headers": "authorization, apikey, content-type",
@@ -43,7 +43,7 @@ const makeHeaders = (origin) => {
   return headers;
 };
 
-const reply = (body, status = 200, origin = null) =>
+const reply = (body: unknown, status: number = 200, origin: string | null = null) =>
   new Response(JSON.stringify(body), { status, headers: makeHeaders(origin) });
 
 Deno.serve(async (req) => {
