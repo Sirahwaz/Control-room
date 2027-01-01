@@ -112,19 +112,22 @@ Deno.test("rejects unreceived, malformed and non-finite payout evidence", () => 
   assertEquals(invalidAmount.accepted, false);
 });
 
-Deno.test("provider API evidence requires authoritative provider confirmation", () => {
-  const unconfirmed = evaluatePayoutEvidence({
-    ...evidence,
-    evidenceType: "provider_api",
-    authoritativeStatusVerified: false,
-    reviewedBy: null,
-  });
-  const confirmed = evaluatePayoutEvidence({
-    ...evidence,
-    evidenceType: "provider_api",
-    authoritativeStatusVerified: true,
-    reviewedBy: null,
-  });
-  assertEquals(unconfirmed.accepted, false);
-  assertEquals(confirmed.accepted, true);
-});
+Deno.test(
+  "provider API evidence requires authoritative provider confirmation",
+  () => {
+    const unconfirmed = evaluatePayoutEvidence({
+      ...evidence,
+      evidenceType: "provider_api",
+      authoritativeStatusVerified: false,
+      reviewedBy: null,
+    });
+    const confirmed = evaluatePayoutEvidence({
+      ...evidence,
+      evidenceType: "provider_api",
+      authoritativeStatusVerified: true,
+      reviewedBy: null,
+    });
+    assertEquals(unconfirmed.accepted, false);
+    assertEquals(confirmed.accepted, true);
+  },
+);
