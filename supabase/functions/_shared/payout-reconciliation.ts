@@ -58,21 +58,18 @@ export function evaluatePayoutReconciliation(
     return { status: "REVIEW_REQUIRED", reason: "EVENT_IDENTITY_INVALID" };
   }
 
-  if (input.priorEvent) {
-    if (
-      input.priorEvent.providerEventId === input.providerEventId &&
-      input.priorEvent.payloadSha256.toLowerCase() ===
-        input.payloadSha256.toLowerCase()
-    ) {
-      return {
-        status: "DUPLICATE_NOOP",
-        reason: "IDENTICAL_EVENT_ALREADY_RECORDED",
-      };
-    }
-    if (input.priorEvent.providerEventId === input.providerEventId) {
-      return { status: "REVIEW_REQUIRED", reason: "EVENT_PAYLOAD_CONFLICT" };
-    }
+  if (
+    input.priorEvent &&
+    input.priorEvent.providerEventId === input.providerEventId &&
+    input.priorEvent.payloadSha256.toLowerCase() !==
+      input.payloadSha256.toLowerCase()
+  ) {
+    return { status: "REVIEW_REQUIRED", reason: "EVENT_PAYLOAD_CONFLICT" };
   }
+
+  // An identical event must not be inserted again by the ingestion layer,
+  // but reconciliation is deliberately reevaluated: settlement evidence may
+  // arrive after the original provider event.
 
   if (input.signatureVerified !== true) {
     return { status: "REVIEW_REQUIRED", reason: "SIGNATURE_NOT_VERIFIED" };
