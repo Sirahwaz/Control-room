@@ -62,7 +62,7 @@ test('the SQL snapshot is read-only and restricted to server-side execution', ()
 test('the customer Edge Function authenticates a real user and derives ownership from that identity', () => {
   const source = readFileSync(new URL('../supabase/functions/midad_card_customer_api/index.ts', import.meta.url), 'utf8');
   assert.match(source, /verify_jwt/i);
-  assert.match(source, /auth\.getUser\(token\)/);
+  assert.match(source, /auth\.getUser\(match\[1\]\)/);
   assert.match(source, /p_owner_user_id:\s*user\.id/);
   assert.match(source, /midad_card_customer_snapshot/);
   assert.match(source, /req\.method\s*!==\s*"GET"/);
