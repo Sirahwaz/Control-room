@@ -55,3 +55,12 @@ test('standalone app assets exist and the JavaScript parses', () => {
   assert.equal(existsSync(new URL('styles.css', root)), true);
   assert.doesNotThrow(() => new Function(read('app.js')));
 });
+
+test('the standalone app has explicit architecture ownership', () => {
+  const manifest = JSON.parse(readFileSync(new URL('../architecture/governance/manifest.json', import.meta.url), 'utf8'));
+  const module = manifest.modules.find((entry) => entry.id === 'midad-card-customer-app');
+  assert.ok(module, 'MIDAD Card customer app must have a module owner');
+  assert.ok(module.paths.includes('midad-card-app/'));
+  assert.ok(manifest.policy.managedRoots.includes('midad-card-app/'));
+  assert.equal(module.status, 'experimental');
+});
