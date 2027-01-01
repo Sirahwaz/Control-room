@@ -49,6 +49,8 @@ function setLanguage(language) {
   $("#current-section").textContent = dict[$(".nav-item.active")?.dataset.view] || dict.overview;
   if (customerMode && currentCustomerSnapshot) {
     renderCustomerSnapshot(currentCustomerSnapshot);
+  } else {
+    $("#demo-strip").textContent = language === "ar" ? "وضع تجريبي · بيانات اصطناعية · لا توجد بطاقة أو أموال حقيقية" : "DEMO MODE · Synthetic preview data · No live card or funds";
   }
 }
 function showView(name) {
@@ -62,7 +64,7 @@ function showAuthOverlay() {
   $("#auth-overlay").classList.remove("hidden");
   $("#session-button").textContent = "S";
   $("#session-button").title = "Sign in";
-  $("#demo-strip").textContent = "DEMO MODE · Synthetic preview data · No live card or funds";
+  $("#demo-strip").textContent = currentLanguage === "ar" ? "وضع تجريبي · بيانات اصطناعية · لا توجد بطاقة أو أموال حقيقية" : "DEMO MODE · Synthetic preview data · No live card or funds";
 }
 function hideAuthOverlay() {
   $("#auth-overlay").classList.add("hidden");
