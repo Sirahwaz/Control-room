@@ -13,6 +13,7 @@ let balanceVisible = true;
 let balanceDisplayText = "2,450.80";
 let customerSession = null;
 let customerMode = false;
+let currentCustomerSnapshot = null;
 let lastLoadedAccessToken = "";
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -46,12 +47,8 @@ function setLanguage(language) {
   });
   $("#language-toggle").textContent = language === "en" ? "عربي" : "English";
   $("#current-section").textContent = dict[$(".nav-item.active")?.dataset.view] || dict.overview;
-  if (customerMode) {
-    $("#account-mode").textContent = language === "ar" ? "بيانات حساب مباشرة" : "LIVE CUSTOMER DATA";
-    $("#balance-note").textContent = language === "ar" ? "قراءة مباشرة من midad-core" : "Live read-only data from midad-core";
-    $("#activity-subtitle").textContent = language === "ar" ? "تفويضات البطاقة من midad-core · أحدث السجلات" : "Card authorizations from midad-core · latest records";
-    $("#product-status-description").textContent = language === "ar" ? "جلسة عميل موثقة · بيانات للقراءة فقط" : "Authenticated customer session · read-only data";
-    $("#demo-strip").textContent = language === "ar" ? "جلسة موثقة · بيانات حقيقية للقراءة فقط" : "AUTHENTICATED SESSION · LIVE READ-ONLY DATA";
+  if (customerMode && currentCustomerSnapshot) {
+    renderCustomerSnapshot(currentCustomerSnapshot);
   }
 }
 function showView(name) {
@@ -147,6 +144,7 @@ function updateCardPresentation(account) {
   $("#card-status-detail").classList.toggle("good", hasCard && cards[0].status === "ACTIVE");
 }
 function renderCustomerSnapshot(snapshot) {
+  currentCustomerSnapshot = snapshot;
   const account = snapshot.accounts[0] || null;
   customerMode = true;
   balanceDisplayText = account ? formatMinorUnits(account.available_balance_minor, account.currency) : "—";
@@ -174,6 +172,7 @@ function renderCustomerSnapshot(snapshot) {
   $("#session-button").setAttribute("aria-label", currentLanguage === "ar" ? "تسجيل الخروج" : "Sign out");
 }
 function renderUnavailableState() {
+  currentCustomerSnapshot = null;
   customerMode = true;
   balanceDisplayText = "—";
   $("#balance-value").textContent = "—";
@@ -219,6 +218,7 @@ async function activateCustomerSession(session) {
   await loadCustomerSnapshot(session);
 }
 function activateDemoMode() {
+  currentCustomerSnapshot = null;
   customerMode = false;
   customerSession = null;
   lastLoadedAccessToken = "";
