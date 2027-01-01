@@ -25,7 +25,7 @@ Deno.test("normalizes currency symbols without inventing network support", () =>
     normalizeNowPaymentsCurrencies({
       currencies: ["btc", "USDT", "usdc", " bad value "],
     }),
-    ["BTC", "USDT", "USDC"],
+    ["BTC", "USDC", "USDT"],
   );
 });
 
