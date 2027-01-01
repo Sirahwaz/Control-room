@@ -93,7 +93,8 @@ export function normalizeIncomePayout(
     !INCOME_SOURCE_PLATFORMS.includes(input.sourcePlatform) ||
     !INCOME_PAYOUT_METHODS.includes(input.payoutMethod) ||
     (input.taxResidency !== null &&
-      typeof input.taxResidency !== "string")
+      (typeof input.taxResidency !== "string" ||
+        !/^[A-Z]{2}$/i.test(input.taxResidency.trim())))
   ) {
     return { ok: false, reason: "INVALID_PAYOUT_METADATA" };
   }
