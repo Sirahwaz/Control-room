@@ -33,7 +33,7 @@ test('client roles cannot write authorization events or directly mutate authoriz
   assert.match(migration, /grant execute on function public\.midad_card_authorize_prepaid[\s\S]*to service_role/i);
 });
 
-const guards = readFileSync(new URL('../supabase/migrations/20270101023700_midad_card_authorization_state_guards.sql', import.meta.url), 'utf8');
+const guards = readFileSync(new URL('../supabase/migrations/20270101023703_midad_card_authorization_state_guards.sql', import.meta.url), 'utf8');
 
 test('database guards prevent approved authorization for expired cards and activation without active funding', () => {
   assert.match(guards, /MIDAD_CARD_EXPIRED_AT_AUTHORIZATION/);
