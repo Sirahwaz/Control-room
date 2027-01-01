@@ -17,7 +17,8 @@ export function loadNowPaymentsConfig(
   env: Record<string, string | undefined>,
 ): NowPaymentsReadOnlyConfig {
   const apiKey = String(env.NOWPAYMENTS_API_KEY || "").trim();
-  const rawBaseUrl = String(env.NOWPAYMENTS_BASE_URL || DEFAULT_BASE_URL).trim();
+  const rawBaseUrl = String(env.NOWPAYMENTS_BASE_URL || DEFAULT_BASE_URL)
+    .trim();
 
   let parsed: URL;
   try {
