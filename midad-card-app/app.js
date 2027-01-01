@@ -13,6 +13,7 @@ let balanceVisible = true;
 let balanceDisplayText = "2,450.80";
 let customerSession = null;
 let customerMode = false;
+let customerDataUnavailable = false;
 let currentCustomerSnapshot = null;
 let lastLoadedAccessToken = "";
 const $ = (selector) => document.querySelector(selector);
@@ -49,6 +50,8 @@ function setLanguage(language) {
   $("#current-section").textContent = dict[$(".nav-item.active")?.dataset.view] || dict.overview;
   if (customerMode && currentCustomerSnapshot) {
     renderCustomerSnapshot(currentCustomerSnapshot);
+  } else if (customerMode && customerDataUnavailable) {
+    renderUnavailableState();
   } else {
     $("#demo-strip").textContent = language === "ar" ? "وضع تجريبي · بيانات اصطناعية · لا توجد بطاقة أو أموال حقيقية" : "DEMO MODE · Synthetic preview data · No live card or funds";
   }
@@ -147,6 +150,7 @@ function updateCardPresentation(account) {
 }
 function renderCustomerSnapshot(snapshot) {
   currentCustomerSnapshot = snapshot;
+  customerDataUnavailable = false;
   const account = snapshot.accounts[0] || null;
   customerMode = true;
   balanceDisplayText = account ? formatMinorUnits(account.available_balance_minor, account.currency) : "—";
@@ -175,11 +179,14 @@ function renderCustomerSnapshot(snapshot) {
 }
 function renderUnavailableState() {
   currentCustomerSnapshot = null;
+  customerDataUnavailable = true;
   customerMode = true;
   balanceDisplayText = "—";
   $("#balance-value").textContent = "—";
   $("#balance-note").textContent = currentLanguage === "ar" ? "تعذر تحميل بيانات الحساب" : "Customer data could not be loaded";
   $("#balance-mode").textContent = "UNAVAILABLE";
+  $("#demo-strip").textContent = currentLanguage === "ar" ? "جلسة موثقة · بيانات الحساب غير متاحة" : "AUTHENTICATED SESSION · CUSTOMER DATA UNAVAILABLE";
+  $("#product-status-description").textContent = currentLanguage === "ar" ? "تعذر تحميل بيانات الجلسة" : "Authenticated session · customer data unavailable";
   $("#account-mode").textContent = currentLanguage === "ar" ? "البيانات غير متاحة" : "DATA UNAVAILABLE";
   $("#account-status").textContent = currentLanguage === "ar" ? "تعذر التحميل" : "LOAD FAILED";
   $("#funding-notice-text").textContent = currentLanguage === "ar" ? "تعذر الوصول إلى بيانات البطاقة. لم نعرض بيانات تجريبية بدلاً منها." : "Customer data is unavailable. Demo values are not substituted into an authenticated session.";
@@ -221,6 +228,7 @@ async function activateCustomerSession(session) {
 }
 function activateDemoMode() {
   currentCustomerSnapshot = null;
+  customerDataUnavailable = false;
   customerMode = false;
   customerSession = null;
   lastLoadedAccessToken = "";
