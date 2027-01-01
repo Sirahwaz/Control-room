@@ -39,7 +39,9 @@ export async function verifyNowPaymentsIpnSignature(
     );
     const expected = new Uint8Array(signed);
     const received = new Uint8Array(
-      receivedSignature.match(/.{2}/g)!.map((byte) => Number.parseInt(byte, 16)),
+      receivedSignature.match(/.{2}/g)!.map((byte) =>
+        Number.parseInt(byte, 16)
+      ),
     );
     if (expected.length !== received.length) return false;
 
