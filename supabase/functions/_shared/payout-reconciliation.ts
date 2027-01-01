@@ -98,7 +98,10 @@ export function evaluatePayoutReconciliation(
 
   const settlement = input.settlementEvidence;
   if (!settlement) {
-    return { status: "PAID_UNRECONCILED", reason: "SETTLEMENT_EVIDENCE_PENDING" };
+    return {
+      status: "PAID_UNRECONCILED",
+      reason: "SETTLEMENT_EVIDENCE_PENDING",
+    };
   }
 
   if (
@@ -118,7 +121,8 @@ export function evaluatePayoutReconciliation(
     settlement.payoutReference !== input.providerPaymentReference ||
     !Number.isFinite(settlement.netAmount) ||
     settlement.netAmount !== input.expectedNetAmount ||
-    settlement.currency.toUpperCase() !== input.expectedCurrency.toUpperCase() ||
+    settlement.currency.toUpperCase() !==
+      input.expectedCurrency.toUpperCase() ||
     settlement.beneficiaryReference !== input.expectedBeneficiaryReference
   ) {
     return { status: "REVIEW_REQUIRED", reason: "SETTLEMENT_BINDING_MISMATCH" };
