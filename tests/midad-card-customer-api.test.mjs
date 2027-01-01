@@ -49,7 +49,7 @@ test('activity limit is bounded to prevent unbounded customer reads', () => {
 });
 
 test('the SQL snapshot is read-only and restricted to server-side execution', () => {
-  const sql = readFileSync(new URL('../supabase/migrations/20270101040000_midad_card_customer_snapshot.sql', import.meta.url), 'utf8');
+  const sql = readFileSync(new URL('../supabase/migrations/20270101025517_midad_card_customer_snapshot.sql', import.meta.url), 'utf8');
   assert.match(sql, /SECURITY DEFINER/i);
   assert.match(sql, /SET search_path TO ''/i);
   assert.match(sql, /REVOKE ALL ON FUNCTION public\.midad_card_customer_snapshot\(uuid, integer\) FROM PUBLIC, anon, authenticated/i);
