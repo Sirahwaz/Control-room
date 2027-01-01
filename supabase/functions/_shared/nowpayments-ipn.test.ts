@@ -93,7 +93,11 @@ Deno.test("rejects non-object payloads and empty secrets", async () => {
     false,
   );
   assertEquals(
-    await verifyNowPaymentsIpnSignature({ payment_id: 1 }, "a".repeat(128), " "),
+    await verifyNowPaymentsIpnSignature(
+      { payment_id: 1 },
+      "a".repeat(128),
+      " ",
+    ),
     false,
   );
 });
