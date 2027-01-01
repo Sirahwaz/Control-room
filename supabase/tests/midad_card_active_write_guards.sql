@@ -3,6 +3,7 @@
 DO $card_guard_test$
 DECLARE
   v_owner uuid := gen_random_uuid();
+  v_pending_owner uuid := gen_random_uuid();
   v_active_account uuid;
   v_pending_account uuid;
   v_active_available uuid;
@@ -12,21 +13,21 @@ DECLARE
   v_card_id uuid;
   v_rejected boolean;
 BEGIN
-  INSERT INTO auth.users(id) VALUES (v_owner);
+  INSERT INTO auth.users(id) VALUES (v_owner), (v_pending_owner);
 
   INSERT INTO public.midad_card_ledger_accounts(owner_user_id,account_code,account_class,funding_model,currency)
   VALUES (v_owner,'PREPAID_AVAILABLE','LIABILITY','PREPAID','EUR') RETURNING id INTO v_active_available;
   INSERT INTO public.midad_card_ledger_accounts(owner_user_id,account_code,account_class,funding_model,currency)
   VALUES (v_owner,'PREPAID_AUTH_HOLD','LIABILITY','PREPAID','EUR') RETURNING id INTO v_active_hold;
   INSERT INTO public.midad_card_ledger_accounts(owner_user_id,account_code,account_class,funding_model,currency)
-  VALUES (v_owner,'PREPAID_AVAILABLE','LIABILITY','PREPAID','EUR') RETURNING id INTO v_pending_available;
+  VALUES (v_pending_owner,'PREPAID_AVAILABLE','LIABILITY','PREPAID','EUR') RETURNING id INTO v_pending_available;
   INSERT INTO public.midad_card_ledger_accounts(owner_user_id,account_code,account_class,funding_model,currency)
-  VALUES (v_owner,'PREPAID_AUTH_HOLD','LIABILITY','PREPAID','EUR') RETURNING id INTO v_pending_hold;
+  VALUES (v_pending_owner,'PREPAID_AUTH_HOLD','LIABILITY','PREPAID','EUR') RETURNING id INTO v_pending_hold;
 
   INSERT INTO public.midad_card_accounts(owner_user_id,funding_model,currency,status,available_ledger_account_id,hold_ledger_account_id)
   VALUES (v_owner,'PREPAID','EUR','ACTIVE',v_active_available,v_active_hold) RETURNING id INTO v_active_account;
   INSERT INTO public.midad_card_accounts(owner_user_id,funding_model,currency,status,available_ledger_account_id,hold_ledger_account_id)
-  VALUES (v_owner,'PREPAID','EUR','PENDING_FUNDING',v_pending_available,v_pending_hold) RETURNING id INTO v_pending_account;
+  VALUES (v_pending_owner,'PREPAID','EUR','PENDING_FUNDING',v_pending_available,v_pending_hold) RETURNING id INTO v_pending_account;
 
   -- Direct ACTIVE insert without provider proof must fail.
   v_rejected := false;
@@ -83,7 +84,7 @@ BEGIN
   END;
   IF NOT v_rejected THEN RAISE EXCEPTION 'active_card_proof_clear_was_accepted'; END IF;
 
-  -- Switching an ACTIVE card to an inactive account must fail.
+  -- Clearing provider verification timestamp while status remains ACTIVE must fail.\n  v_rejected := false;\n  BEGIN\n    UPDATE public.midad_cards SET provider_state_verified_at=NULL WHERE id=v_card_id;\n  EXCEPTION WHEN check_violation THEN v_rejected := true;\n  END;\n  IF NOT v_rejected THEN RAISE EXCEPTION 'active_card_verification_timestamp_clear_was_accepted'; END IF;\n\n  -- Switching an ACTIVE card to an inactive account must fail.
   v_rejected := false;
   BEGIN
     UPDATE public.midad_cards SET card_account_id=v_pending_account WHERE id=v_card_id;
