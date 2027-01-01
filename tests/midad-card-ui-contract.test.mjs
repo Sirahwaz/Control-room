@@ -72,7 +72,8 @@ test('customer sign-in uses only the public publishable key and the read-only cu
   assert.match(html, /id="signin-form"/);
   assert.match(html, /supabase-js@2\.121\.0/);
   assert.match(js, /signInWithPassword/);
-  assert.match(js, /midad_card_customer_api/);
+  assert.match(js, /customerApiUrl/);
+  assert.match(config, /midad_card_customer_api/);
   assert.match(js, /Authorization/);
   assert.match(js, /signOut/);
   assert.doesNotMatch(js, /supabase\.from\s*\(/);
