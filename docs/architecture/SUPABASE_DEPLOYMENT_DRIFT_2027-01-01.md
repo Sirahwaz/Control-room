@@ -70,14 +70,12 @@ Read-only comparison of the tracked `supabase/migrations/` directory on branch `
 | `20261119214000_midad_browser_readonly_claim_hardening_v1.sql` |
 | `20261119215000_midad_public_readonly_platform_registry_v1.sql` |
 | `20261121150000_midad_memory_authorization_registry_v1.sql` |
-| `20261124123058_create_midad_task_registry.sql` |
 | `20261218230000_lead_recovery_manual_fulfillment_adapter.sql` |
 | `20261230010000_atomic_checkout_rate_limit.sql` |
 | `20261230040000_serialize_fulfillment_intake.sql` |
 | `20261230080000_add_fulfillment_resume_action.sql` |
 | `20261230100000_fail_closed_payment_reconciliation.sql` |
 | `20261230103000_restrict_archive_ingest_execute.sql` |
-| `20270101025517_midad_card_customer_snapshot.sql` |
 
 ## Payment-path findings
 
