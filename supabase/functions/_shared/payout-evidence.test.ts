@@ -1,5 +1,8 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { evaluatePayoutEvidence, type PayoutEvidenceInput } from "./payout-evidence.ts";
+import {
+  evaluatePayoutEvidence,
+  type PayoutEvidenceInput,
+} from "./payout-evidence.ts";
 
 const evidence: PayoutEvidenceInput = {
   sourcePlatform: "upwork",
@@ -44,12 +47,14 @@ Deno.test("rejects screenshot and email notification as proof of receipt", () =>
 });
 
 Deno.test("rejects mismatched source, amount, currency or beneficiary", () => {
-  for (const patch of [
-    { expectedSourceReference: "another-contract" },
-    { expectedNetAmount: 244 },
-    { expectedCurrency: "USD" },
-    { expectedBeneficiaryReference: "another-beneficiary" },
-  ]) {
+  for (
+    const patch of [
+      { expectedSourceReference: "another-contract" },
+      { expectedNetAmount: 244 },
+      { expectedCurrency: "USD" },
+      { expectedBeneficiaryReference: "another-beneficiary" },
+    ]
+  ) {
     const result = evaluatePayoutEvidence({ ...evidence, ...patch });
     assertEquals(result.accepted, false);
   }
