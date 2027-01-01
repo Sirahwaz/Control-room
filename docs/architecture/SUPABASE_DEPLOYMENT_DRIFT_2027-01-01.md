@@ -6,12 +6,12 @@ Read-only comparison of the tracked `supabase/migrations/` directory on branch `
 
 ## Migration history comparison
 
-- Tracked timestamped migration files: **34** (35 files exist in the directory; one is non-timestamped)
+- Tracked timestamped migration files: **36** (37 files exist in the directory; one is non-timestamped)
 - Live migration-history entries: **23**
-- Matching version identifiers: **2** (20261124123058, 20270101025517)
-- Live-only version identifiers: **21**
+- Matching version identifiers: **4** (20261124123058, 20270101022745, 20270101022832, 20270101025517)
+- Live-only version identifiers: **19**
 - Branch-only version identifiers: **32**
-- Live history versions absent from this branch: **21**
+- Live history versions absent from this branch: **19**
 - Branch migration versions absent from live history: **32**
 
 ### Live history entries absent from the branch
@@ -77,7 +77,7 @@ Read-only comparison of the tracked `supabase/migrations/` directory on branch `
 | `20261230100000_fail_closed_payment_reconciliation.sql` |
 | `20261230103000_restrict_archive_ingest_execute.sql` |
 
-## Payment-path findings
+## Recovered migration source\n\n- `20270101022745_midad_card_prepaid_ledger_foundation.sql` restored byte-for-byte from repository commit `658f4e3d576caaac960897180e37740b215e21a3` (source blob `ae9719c34f7dfb08f903a11b5a69207605e2b767`).\n- `20270101022832_midad_card_service_role_least_privilege.sql` restored byte-for-byte from the same commit (source blob `f78eb0955d2ca4ab60997babdbf1cb883f0d9df9`).\n- These are source-control restorations only; neither migration was applied to the live database.\n\n## Payment-path findings
 
 - Live `public.midad_payment_intents` is constrained to `asset = 'USDC'` and `network = 'base'`.
 - Live `public.midad_wallet_receipts` is the native wallet receipt table and must remain distinct from provider-managed fiat/crypto payout evidence.
@@ -90,7 +90,7 @@ Read-only comparison of the tracked `supabase/migrations/` directory on branch `
 
 **BLOCKED — do not apply the branch migration directory wholesale and do not deploy the branch payment verifier to this project yet.**
 
-The migration-history mismatch is too large to safely infer that the branch directory is a complete, ordered representation of the live database. Applying missing branch migrations could replay already-applied schema changes or fail on existing objects. Deploying a new verifier could replace the currently active Base USDC path with a different contract.
+The migration-history mismatch is too large to safely infer that the branch directory is a complete, ordered representation of the live database. Two exact live-only migration files were recovered from repository commit `658f4e3d576caaac960897180e37740b215e21a3` and restored to this branch; 19 live-only versions remain unresolved. Applying missing branch migrations could replay already-applied schema changes or fail on existing objects. Deploying a new verifier could replace the currently active Base USDC path with a different contract.
 
 ## Required recovery sequence
 
