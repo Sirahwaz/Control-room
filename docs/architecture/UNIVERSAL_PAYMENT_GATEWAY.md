@@ -219,6 +219,16 @@ SOURCE_EARNED → SOURCE_AVAILABLE → PAYOUT_REQUESTED → FIAT_RECEIVED → CO
 Exception states:
 SOURCE_HOLD, PAYOUT_FAILED, FIAT_NOT_RECEIVED, PROVIDER_INELIGIBLE, KYC_REQUIRED, JURISDICTION_BLOCKED, QUOTE_EXPIRED, LIMIT_EXCEEDED, CONVERSION_FAILED, SETTLEMENT_UNCONFIRMED, REVIEW_REQUIRED.
 
+
+### Current code delivered in this PR
+The shared module `supabase/functions/_shared/earn-to-crypto.ts` currently provides deterministic policy primitives:
+- Normalize only confirmed, received personal-income payouts; calculate net proceeds and preserve source/account/beneficiary/physical-location fields separately.
+- Evaluate provider eligibility against verified account country, beneficiary country, optionally physical location, accepted source platform, accepted payout method, source-of-funds acceptance, KYC, and beneficiary verification.
+- Support immediate and batch decision modes while always returning `executeConversion: false`; both modes stop at explicit human approval.
+- Bind approval to the exact quote, destination wallet, network, amount, fee ceiling, and quote expiry.
+
+Unit scenarios are in `supabase/functions/_shared/earn-to-crypto.test.ts` and are included in the payment-adapter CI workflow. These are policy and simulation primitives, not a connected Upwork API, bank/PayPal/Payoneer connector, live exchange adapter, custody service, or executable conversion endpoint. No live credentials, provider calls, or funds movement are enabled.
+
 ### Provider adapter contract additions
 A separate IncomePayoutSourceAdapter must expose:
 - getAvailablePayoutMethods(verifiedSourceAccount)
