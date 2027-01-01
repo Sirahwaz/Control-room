@@ -19,7 +19,7 @@ export function authorizePrepaidTransaction({ card, account, transaction, now = 
   }
   if (card.status !== 'ACTIVE') return deny('CARD_NOT_ACTIVE');
   if (card.fundingModel !== 'PREPAID' || account.fundingModel !== 'PREPAID') return deny('FUNDING_MODEL_NOT_SUPPORTED');
-  if (account.status !== 'OPEN') return deny('ACCOUNT_NOT_OPEN');
+  if (account.status !== 'ACTIVE') return deny('ACCOUNT_NOT_ACTIVE');
 
   const amount = transaction.amountMinor;
   if (!Number.isSafeInteger(amount) || amount <= 0) return deny('INVALID_AMOUNT_MINOR');
