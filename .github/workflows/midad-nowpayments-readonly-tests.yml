@@ -12,6 +12,8 @@ on:
       - "supabase/functions/_shared/earn-to-crypto.test.ts"
       - "supabase/functions/_shared/payout-evidence.ts"
       - "supabase/functions/_shared/payout-evidence.test.ts"
+      - "supabase/functions/_shared/payout-reconciliation.test.ts"
+      - "supabase/functions/_shared/payout-reconciliation.ts"
       - ".github/workflows/midad-nowpayments-readonly-tests.yml"
   push:
     branches: ["feat/midad-universal-payment-gateway"]
@@ -41,6 +43,6 @@ jobs:
         with:
           deno-version: v2.x
       - name: Format check
-        run: deno fmt --check supabase/functions/_shared/nowpayments-readonly.ts supabase/functions/_shared/nowpayments-readonly.test.ts supabase/functions/_shared/nowpayments-ipn.ts supabase/functions/_shared/nowpayments-ipn.test.ts supabase/functions/_shared/earn-to-crypto.ts supabase/functions/_shared/earn-to-crypto.test.ts supabase/functions/_shared/payout-evidence.ts supabase/functions/_shared/payout-evidence.test.ts
+        run: deno fmt --check supabase/functions/_shared/nowpayments-readonly.ts supabase/functions/_shared/nowpayments-readonly.test.ts supabase/functions/_shared/nowpayments-ipn.ts supabase/functions/_shared/nowpayments-ipn.test.ts supabase/functions/_shared/earn-to-crypto.ts supabase/functions/_shared/earn-to-crypto.test.ts supabase/functions/_shared/payout-evidence.ts supabase/functions/_shared/payout-evidence.test.ts supabase/functions/_shared/payout-reconciliation.ts supabase/functions/_shared/payout-reconciliation.test.ts
       - name: Unit tests
-        run: deno test supabase/functions/_shared/nowpayments-readonly.test.ts supabase/functions/_shared/nowpayments-ipn.test.ts supabase/functions/_shared/earn-to-crypto.test.ts supabase/functions/_shared/payout-evidence.test.ts
+        run: deno test supabase/functions/_shared/nowpayments-readonly.test.ts supabase/functions/_shared/nowpayments-ipn.test.ts supabase/functions/_shared/earn-to-crypto.test.ts supabase/functions/_shared/payout-evidence.test.ts supabase/functions/_shared/payout-reconciliation.test.ts
