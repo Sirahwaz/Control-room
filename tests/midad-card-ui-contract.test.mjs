@@ -64,3 +64,19 @@ test('the standalone app has explicit architecture ownership', () => {
   assert.ok(manifest.policy.managedRoots.includes('midad-card-app/'));
   assert.equal(module.status, 'experimental');
 });
+
+test('customer sign-in uses only the public publishable key and the read-only customer API', () => {
+  const html = read('index.html');
+  const js = read('app.js');
+  const config = read('config.js');
+  assert.match(html, /id="signin-form"/);
+  assert.match(html, /supabase-js@2\.121\.0/);
+  assert.match(js, /signInWithPassword/);
+  assert.match(js, /midad_card_customer_api/);
+  assert.match(js, /Authorization/);
+  assert.match(js, /signOut/);
+  assert.doesNotMatch(js, /supabase\.from\s*\(/);
+  assert.doesNotMatch(js, /midad_card_(?:authorize|capture|reverse|post_journal)/);
+  assert.match(config, /sb_publishable_/);
+  assert.doesNotMatch(config, /sb_secret_|service_role|SUPABASE_SERVICE_ROLE_KEY/i);
+});
