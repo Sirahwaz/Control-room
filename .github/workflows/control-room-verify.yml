@@ -48,6 +48,14 @@ jobs:
       - name: MIDAD Level 4 runner admission syntax
         run: node --check tools/midad-agent-governor/level4-runner-admission.mjs
 
+      - name: MIDAD Card domain and ledger contract tests
+        run: node --test tests/midad-card-domain.test.mjs tests/midad-card-ledger.test.mjs
+
+      - name: MIDAD Card domain and ledger syntax
+        run: |
+          node --check tools/midad-card/domain.mjs
+          node --check tools/midad-card/ledger.mjs
+
       - name: Architecture Governance unit tests
         run: node --test tests/architecture-governance.test.mjs
 
