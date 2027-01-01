@@ -12,6 +12,7 @@ export interface PayoutEvidenceInput {
   sourcePlatform: string;
   sourceReference: string;
   payoutReference: string;
+  expectedPayoutReference: string;
   evidenceReference: string;
   evidenceType: PayoutEvidenceType;
   evidenceStatus: string;
@@ -83,6 +84,7 @@ export function evaluatePayoutEvidence(
     !nonEmpty(input.sourcePlatform) ||
     !nonEmpty(input.sourceReference) ||
     !nonEmpty(input.payoutReference) ||
+    !nonEmpty(input.expectedPayoutReference) ||
     !nonEmpty(input.evidenceReference) ||
     !nonEmpty(input.expectedSourceReference) ||
     !nonEmpty(input.currency) ||
@@ -97,6 +99,12 @@ export function evaluatePayoutEvidence(
     input.sourceReference.trim() !== input.expectedSourceReference.trim()
   ) {
     return { accepted: false, reason: "SOURCE_REFERENCE_MISMATCH" };
+  }
+
+  if (
+    input.payoutReference.trim() !== input.expectedPayoutReference.trim()
+  ) {
+    return { accepted: false, reason: "PAYOUT_REFERENCE_MISMATCH" };
   }
 
   if (
