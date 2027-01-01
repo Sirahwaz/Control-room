@@ -19,9 +19,19 @@ export async function verifyNowPaymentsIpnSignature(
     return false;
   }
 
-  const record = payload as Record<string, unknown>;
-  const sortedKeys = Object.keys(record).sort();
-  const canonicalPayload = JSON.stringify(record, sortedKeys);
+  const sortRecursively = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(sortRecursively);
+    if (value && typeof value === "object") {
+      const entries = Object.entries(value).sort(([left], [right]) =>
+        left < right ? -1 : left > right ? 1 : 0
+      );
+      return Object.fromEntries(
+        entries.map(([key, nested]) => [key, sortRecursively(nested)]),
+      );
+    }
+    return value;
+  };
+  const canonicalPayload = JSON.stringify(sortRecursively(payload));
   if (typeof canonicalPayload !== "string") return false;
 
   try {
