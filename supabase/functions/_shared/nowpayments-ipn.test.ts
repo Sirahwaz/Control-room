@@ -5,8 +5,18 @@ async function sign(
   payload: Record<string, unknown>,
   secret: string,
 ): Promise<string> {
-  const keys = Object.keys(payload).sort();
-  const canonical = JSON.stringify(payload, keys);
+  const sortRecursively = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(sortRecursively);
+    if (value && typeof value === "object") {
+      return Object.fromEntries(
+        Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(
+          ([key, nested]) => [key, sortRecursively(nested)],
+        ),
+      );
+    }
+    return value;
+  };
+  const canonical = JSON.stringify(sortRecursively(payload));
   const key = await crypto.subtle.importKey(
     "raw",
     new TextEncoder().encode(secret),
@@ -48,6 +58,23 @@ Deno.test(
     );
   },
 );
+
+Deno.test("verifies recursively sorted nested objects while preserving array order", async () => {
+  const secret = "nested-secret";
+  const payload = {
+    z: { second: 2, first: 1 },
+    a: [{ y: true, x: false }],
+  };
+  const signature = await sign(payload, secret);
+  assertEquals(
+    await verifyNowPaymentsIpnSignature(
+      { a: [{ x: false, y: true }], z: { first: 1, second: 2 } },
+      signature,
+      secret,
+    ),
+    true,
+  );
+});
 
 Deno.test("rejects a tampered payload and wrong secret", async () => {
   const secret = "test-ipn-secret";
