@@ -102,6 +102,40 @@ Deno.test("batch policy releases only after threshold is reached", () => {
   assertEquals(shouldReleaseBatch({ settledAmount: 100, threshold: 100 }), true);
 });
 
+
+Deno.test("immediate mode waits for explicit approval and never executes conversion", () => {
+  const result = planPersonalConversion({
+    payoutReceived: true,
+    eligible: true,
+    mode: "IMMEDIATE",
+    settledBatchAmount: 245,
+    batchThreshold: 500,
+  });
+  assertEquals(result.nextState, "APPROVAL_PENDING");
+  assertEquals(result.requiresHumanApproval, true);
+  assertEquals(result.executeConversion, false);
+});
+
+Deno.test("batch mode accumulates until threshold then waits for approval", () => {
+  const waiting = planPersonalConversion({
+    payoutReceived: true,
+    eligible: true,
+    mode: "BATCH",
+    settledBatchAmount: 245,
+    batchThreshold: 500,
+  });
+  const ready = planPersonalConversion({
+    payoutReceived: true,
+    eligible: true,
+    mode: "BATCH",
+    settledBatchAmount: 500,
+    batchThreshold: 500,
+  });
+  assertEquals(waiting.nextState, "BATCH_ACCUMULATING");
+  assertEquals(ready.nextState, "APPROVAL_PENDING");
+  assertEquals(ready.executeConversion, false);
+});
+
 Deno.test("conversion approval binds quote, wallet, network, amount and fee ceiling", () => {
   const result = validateConversionApproval({
     quoteId: "quote-1",
