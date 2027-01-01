@@ -20,12 +20,14 @@ RLS is enabled and forced on all card tables. No client-facing policies are crea
 
 - `midad_card_open_prepaid_account(user_id, 'EUR')` creates an empty account and separate PREPAID_AVAILABLE / PREPAID_AUTH_HOLD liability accounts. It does not fund or activate the account.
 - `midad_card_post_journal(...)` validates account status, currency, funding-model separation, integer minor units, balanced debits/credits and unique idempotency keys inside one database transaction. A repeated identical key returns the original journal; reusing the key for different content is rejected.
+- `midad_card_authorize_prepaid(...)` serializes authorization on the card-account row, calculates available value from posted ledger entries, records approval/decline and atomically transfers approved value into the authorization-hold liability account.
+- `midad_card_capture_authorization(...)`, `midad_card_reverse_authorization(...)` and `midad_card_expire_authorization(...)` settle or release the full authorization hold through compensating double-entry journals. These v1 functions do not support partial capture.
 - Ledger journals and entries reject UPDATE and DELETE. Corrections must be compensating journals.
 - Card activation and unfreezing require provider-state evidence fields; trusted webhook signature verification must be implemented in the provider adapter before those fields can be set.
 
 ## Current implementation limits
 
-No issuer is connected. No card has been issued. No funding, authorization network callback, SEPA mandate, clearing file or settlement movement is enabled. The local JavaScript authorization policy is a pure eligibility function; the database journal function is a posting primitive, not a complete authorization orchestration service.
+No issuer is connected and no card has been issued. The database authorization engine is internal only; it is not connected to a card network. No production funding, external authorization callback, SEPA mandate, clearing file or provider settlement movement is enabled. Account activation still requires a trusted funding-verification path. The local JavaScript authorization policy is a pure eligibility function; the database journal function is a posting primitive, not a complete authorization orchestration service.
 
 ## Next engineering gates
 
