@@ -13,8 +13,14 @@ export interface NowPaymentsCapabilitySnapshot {
   merchantCurrencies: { state: "verified"; values: string[] };
   networks: { state: "unknown"; reason: "network_metadata_not_yet_integrated" };
   fiatOnRamp: { state: "unknown"; reason: "merchant_capability_not_confirmed" };
-  fiatOffRamp: { state: "unknown"; reason: "merchant_capability_not_confirmed" };
-  sepaPayouts: { state: "unknown"; reason: "merchant_capability_not_confirmed" };
+  fiatOffRamp: {
+    state: "unknown";
+    reason: "merchant_capability_not_confirmed";
+  };
+  sepaPayouts: {
+    state: "unknown";
+    reason: "merchant_capability_not_confirmed";
+  };
 }
 
 export type FetchLike = (
