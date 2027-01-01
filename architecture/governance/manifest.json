@@ -708,7 +708,8 @@
         "supabase/migrations/20270101022832_midad_card_service_role_least_privilege.sql",
         "docs/architecture/MIDAD_CARD_DOMAIN_V1.md",
         "supabase/migrations/20270101023429_midad_card_atomic_prepaid_authorization.sql",
-        "tests/midad-card-database-migration.test.mjs"
+        "tests/midad-card-database-migration.test.mjs",
+        "supabase/migrations/20270101023700_midad_card_authorization_state_guards.sql"
       ],
       "status": "experimental",
       "description": "EUR prepaid-only provider-neutral card domain with atomic authorization holds, full capture/reversal/expiry and append-only balanced ledger primitives. No live issuer, card-network traffic, raw PAN/CVV, or funding execution."
