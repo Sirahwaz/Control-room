@@ -145,3 +145,13 @@ Deno.test(
     assertEquals(snapshot.fiatOffRamp.state, "unknown");
   },
 );
+
+Deno.test("rejects HTTP 200 status payloads that report provider failure", async () => {
+  const config = loadNowPaymentsConfig({ NOWPAYMENTS_API_KEY: "test-key" });
+  const unhealthy = new NowPaymentsReadOnlyClient(config, async () =>
+    new Response(JSON.stringify({ message: "Service unavailable" }), {
+      status: 200,
+    })
+  );
+  await assertRejects(() => unhealthy.getStatus(), Error);
+});
