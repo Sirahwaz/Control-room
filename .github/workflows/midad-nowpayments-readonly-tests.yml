@@ -1,4 +1,4 @@
-name: MIDAD NOWPayments Read-only Tests
+name: MIDAD Payment Adapter Tests
 
 on:
   pull_request:
@@ -10,8 +10,6 @@ on:
       - "supabase/functions/_shared/nowpayments-ipn.test.ts"
       - "supabase/functions/_shared/earn-to-crypto.ts"
       - "supabase/functions/_shared/earn-to-crypto.test.ts"
-      - "supabase/functions/_shared/earn-to-crypto.ts"
-      - "supabase/functions/_shared/earn-to-crypto.test.ts"
       - ".github/workflows/midad-nowpayments-readonly-tests.yml"
   push:
     branches: ["feat/midad-universal-payment-gateway"]
@@ -20,6 +18,8 @@ on:
       - "supabase/functions/_shared/nowpayments-readonly.test.ts"
       - "supabase/functions/_shared/nowpayments-ipn.ts"
       - "supabase/functions/_shared/nowpayments-ipn.test.ts"
+      - "supabase/functions/_shared/earn-to-crypto.ts"
+      - "supabase/functions/_shared/earn-to-crypto.test.ts"
       - ".github/workflows/midad-nowpayments-readonly-tests.yml"
   workflow_dispatch:
 
@@ -27,7 +27,7 @@ permissions:
   contents: read
 
 jobs:
-  nowpayments-readonly:
+  payment-adapters:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
