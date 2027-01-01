@@ -153,7 +153,10 @@ export function evaluatePayoutEvidence(
     input.evidenceType === "provider_api" &&
     input.authoritativeStatusVerified !== true
   ) {
-    return { accepted: false, reason: "AUTHORITATIVE_PROVIDER_STATUS_REQUIRED" };
+    return {
+      accepted: false,
+      reason: "AUTHORITATIVE_PROVIDER_STATUS_REQUIRED",
+    };
   }
 
   return {
