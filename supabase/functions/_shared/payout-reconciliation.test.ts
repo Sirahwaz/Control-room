@@ -110,3 +110,17 @@ Deno.test("settlement mismatch and unbalanced ledger require review", () => {
     "LEDGER_NOT_BALANCED",
   );
 });
+
+Deno.test("rejects balanced ledger totals that do not equal the settled amount", () => {
+  assertEquals(
+    evaluatePayoutReconciliation({
+      ...base,
+      ledgerDebitTotal: 1,
+      ledgerCreditTotal: 1,
+    }),
+    {
+      status: "REVIEW_REQUIRED",
+      reason: "LEDGER_SETTLEMENT_AMOUNT_MISMATCH",
+    },
+  );
+});
