@@ -22,7 +22,9 @@ Deno.test("rejects non-HTTPS provider base URLs", () => {
 
 Deno.test("normalizes currency symbols without inventing network support", () => {
   assertEquals(
-    normalizeNowPaymentsCurrencies({ currencies: ["btc", "USDT", "usdc", " bad value "] }),
+    normalizeNowPaymentsCurrencies({
+      currencies: ["btc", "USDT", "usdc", " bad value "],
+    }),
     ["BTC", "USDT", "USDC"],
   );
 });
@@ -43,7 +45,8 @@ Deno.test("read-only client fetches status and currencies using x-api-key", asyn
     NOWPAYMENTS_BASE_URL: "https://api.nowpayments.io",
   });
   assertEquals(config.enabled, true);
-  const seen: Array<{ url: string; method: string; apiKey: string | null }> = [];
+  const seen: Array<{ url: string; method: string; apiKey: string | null }> =
+    [];
   const client = new NowPaymentsReadOnlyClient(config, async (input, init) => {
     seen.push({
       url: String(input),
@@ -53,7 +56,9 @@ Deno.test("read-only client fetches status and currencies using x-api-key", asyn
     if (String(input).endsWith("/v1/status")) {
       return new Response(JSON.stringify({ message: "OK" }), { status: 200 });
     }
-    return new Response(JSON.stringify({ currencies: ["btc", "usdt"] }), { status: 200 });
+    return new Response(JSON.stringify({ currencies: ["btc", "usdt"] }), {
+      status: 200,
+    });
   });
 
   assertEquals(await client.getStatus(), { available: true });
@@ -65,13 +70,15 @@ Deno.test("read-only client fetches status and currencies using x-api-key", asyn
 
 Deno.test("fails closed on provider errors and malformed JSON", async () => {
   const config = loadNowPaymentsConfig({ NOWPAYMENTS_API_KEY: "test-key" });
-  const providerError = new NowPaymentsReadOnlyClient(config, async () =>
-    new Response("upstream unavailable", { status: 503 })
+  const providerError = new NowPaymentsReadOnlyClient(
+    config,
+    async () => new Response("upstream unavailable", { status: 503 }),
   );
   await assertRejects(() => providerError.getStatus(), Error);
 
-  const malformed = new NowPaymentsReadOnlyClient(config, async () =>
-    new Response("{not-json", { status: 200 })
+  const malformed = new NowPaymentsReadOnlyClient(
+    config,
+    async () => new Response("{not-json", { status: 200 }),
   );
   await assertRejects(() => malformed.getCurrencies(), Error);
 });
