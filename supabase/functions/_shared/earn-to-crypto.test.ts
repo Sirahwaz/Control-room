@@ -26,6 +26,7 @@ const payout: IncomePayoutInput = {
 
 Deno.test("preserves personal income and calculates net payout", () => {
   const result = normalizeIncomePayout(payout);
+  if (!result.ok) throw new Error(result.reason);
   assertEquals(result.netAmount, 245);
   assertEquals(result.fundsClass, "PERSONAL_INCOME");
   assertEquals(result.status, "FIAT_RECEIVED");
@@ -37,7 +38,7 @@ Deno.test("rejects negative fees and invalid amount", () => {
   assertEquals(result.ok, false);
 });
 
-Deno.test("keeps travel location separate from verified account country", () => {
+Deno.test("separates travel and account country", () => {
   const result = evaluatePersonalConversionEligibility({
     physicalLocation: "SG",
     accountCountry: "NL",
