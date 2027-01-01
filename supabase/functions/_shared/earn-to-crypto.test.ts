@@ -1,11 +1,11 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import {
+  type IncomePayoutInput,
   evaluatePersonalConversionEligibility,
   normalizeIncomePayout,
   planPersonalConversion,
   shouldReleaseBatch,
   validateConversionApproval,
-  type IncomePayoutInput,
 } from "./earn-to-crypto.ts";
 
 const payout: IncomePayoutInput = {
@@ -113,7 +113,6 @@ Deno.test("batch policy releases only after threshold is reached", () => {
     true,
   );
 });
-
 
 Deno.test("immediate mode requires explicit approval", () => {
   const result = planPersonalConversion({
