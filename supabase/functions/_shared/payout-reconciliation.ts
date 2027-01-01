@@ -135,5 +135,17 @@ export function evaluatePayoutReconciliation(
     return { status: "REVIEW_REQUIRED", reason: "LEDGER_NOT_BALANCED" };
   }
 
+  if (
+    !Number.isFinite(input.expectedNetAmount) ||
+    input.expectedNetAmount <= 0 ||
+    input.ledgerDebitTotal !== input.expectedNetAmount ||
+    input.ledgerCreditTotal !== input.expectedNetAmount
+  ) {
+    return {
+      status: "REVIEW_REQUIRED",
+      reason: "LEDGER_SETTLEMENT_AMOUNT_MISMATCH",
+    };
+  }
+
   return { status: "RECONCILED", reason: "SETTLEMENT_AND_LEDGER_MATCHED" };
 }
