@@ -208,7 +208,6 @@ Deno.test("rejects malformed runtime metadata without throwing", () => {
   assertEquals(malformed.ok, false);
 });
 
-
 Deno.test("rejects malformed tax-residency country codes", () => {
   const malformed = normalizeIncomePayout({
     ...payout,
