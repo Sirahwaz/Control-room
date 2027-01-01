@@ -49,6 +49,7 @@ function setLanguage(language) {
   if (customerMode) {
     $("#account-mode").textContent = language === "ar" ? "بيانات حساب مباشرة" : "LIVE CUSTOMER DATA";
     $("#balance-note").textContent = language === "ar" ? "قراءة مباشرة من midad-core" : "Live read-only data from midad-core";
+    $("#demo-strip").textContent = language === "ar" ? "جلسة موثقة · بيانات حقيقية للقراءة فقط" : "AUTHENTICATED SESSION · LIVE READ-ONLY DATA";
   }
 }
 function showView(name) {
@@ -176,8 +177,8 @@ async function loadCustomerSnapshot(session) {
       cache: "no-store",
     });
     if (response.status === 401) {
+      await supabaseClient.auth.signOut();
       setAuthMessage(currentLanguage === "ar" ? "انتهت صلاحية الجلسة. سجل الدخول مجدداً." : "Your session is invalid or expired. Please sign in again.", true);
-      renderUnavailableState();
       return;
     }
     if (!response.ok) throw new Error("customer_api_unavailable");
@@ -231,6 +232,7 @@ function initialiseAuthentication() {
     setAuthBusy(true);
     setAuthMessage("");
     const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+    $("#signin-password").value = "";
     setAuthBusy(false);
     if (error || !data?.session) {
       setAuthMessage(currentLanguage === "ar" ? "تعذر تسجيل الدخول. تحقق من البريد وكلمة المرور." : "Sign-in failed. Check your email and password.", true);
