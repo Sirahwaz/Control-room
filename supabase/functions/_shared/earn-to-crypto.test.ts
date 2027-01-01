@@ -207,3 +207,17 @@ Deno.test("rejects malformed runtime metadata without throwing", () => {
   } as unknown as IncomePayoutInput);
   assertEquals(malformed.ok, false);
 });
+
+
+Deno.test("rejects malformed tax-residency country codes", () => {
+  const malformed = normalizeIncomePayout({
+    ...payout,
+    taxResidency: "NLD",
+  });
+  const empty = normalizeIncomePayout({
+    ...payout,
+    taxResidency: "  ",
+  });
+  assertEquals(malformed.ok, false);
+  assertEquals(empty.ok, false);
+});
