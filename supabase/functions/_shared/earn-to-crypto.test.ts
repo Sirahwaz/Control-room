@@ -186,3 +186,24 @@ Deno.test("rejects changed wallet, expired quote and excessive fees", () => {
   assertEquals(result.reasons.includes("QUOTE_EXPIRED"), true);
   assertEquals(result.reasons.includes("FEE_LIMIT_EXCEEDED"), true);
 });
+
+Deno.test("rejects unknown runtime source platform and payout method values", () => {
+  const invalidSource = normalizeIncomePayout({
+    ...payout,
+    sourcePlatform: "unknown" as IncomePayoutInput["sourcePlatform"],
+  });
+  const invalidMethod = normalizeIncomePayout({
+    ...payout,
+    payoutMethod: "cash" as IncomePayoutInput["payoutMethod"],
+  });
+  assertEquals(invalidSource.ok, false);
+  assertEquals(invalidMethod.ok, false);
+});
+
+Deno.test("rejects malformed runtime metadata without throwing", () => {
+  const malformed = normalizeIncomePayout({
+    ...payout,
+    beneficiaryName: null,
+  } as unknown as IncomePayoutInput);
+  assertEquals(malformed.ok, false);
+});
