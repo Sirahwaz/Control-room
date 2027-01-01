@@ -24,9 +24,7 @@ const payout: IncomePayoutInput = {
   receivedAt: "2027-01-01T10:00:00.000Z",
 } as const;
 
-Deno.test(
-  "normalizes a received personal income payout without merchant semantics",
-  () => {
+Deno.test("preserves personal income and calculates net payout", () => {
   const result = normalizeIncomePayout(payout);
   assertEquals(result.netAmount, 245);
   assertEquals(result.fundsClass, "PERSONAL_INCOME");
@@ -39,9 +37,7 @@ Deno.test("rejects negative fees and invalid amount", () => {
   assertEquals(result.ok, false);
 });
 
-Deno.test(
-  "does not treat travel from Netherlands to Singapore as account-country change",
-  () => {
+Deno.test("keeps travel location separate from verified account country", () => {
   const result = evaluatePersonalConversionEligibility({
     physicalLocation: "SG",
     accountCountry: "NL",
@@ -60,9 +56,7 @@ Deno.test(
   assertEquals(result.physicalLocation, "SG");
 });
 
-Deno.test(
-  "blocks conversion when physical transaction location is outside provider service area",
-  () => {
+Deno.test("blocks unsupported physical location when required", () => {
   const result = evaluatePersonalConversionEligibility({
     physicalLocation: "SG",
     accountCountry: "NL",
@@ -81,9 +75,7 @@ Deno.test(
   assertEquals(result.reasons.includes("PHYSICAL_LOCATION_UNSUPPORTED"), true);
 });
 
-Deno.test(
-  "blocks unapproved source-of-funds even when provider supports country",
-  () => {
+Deno.test("blocks unaccepted source of funds", () => {
   const result = evaluatePersonalConversionEligibility({
     physicalLocation: "NL",
     accountCountry: "NL",
@@ -101,9 +93,7 @@ Deno.test(
   assertEquals(result.reasons.includes("SOURCE_OF_FUNDS_NOT_ACCEPTED"), true);
 });
 
-Deno.test(
-  "requires funds received before payout is eligible for conversion",
-  () => {
+Deno.test("requires confirmed fiat receipt", () => {
   const result = normalizeIncomePayout({
     ...payout,
     status: "sent",
@@ -124,9 +114,7 @@ Deno.test("batch policy releases only after threshold is reached", () => {
 });
 
 
-Deno.test(
-  "immediate mode waits for explicit approval and never executes conversion",
-  () => {
+Deno.test("immediate mode requires explicit approval", () => {
   const result = planPersonalConversion({
     payoutReceived: true,
     eligible: true,
@@ -139,9 +127,7 @@ Deno.test(
   assertEquals(result.executeConversion, false);
 });
 
-Deno.test(
-  "batch mode accumulates until threshold then waits for approval",
-  () => {
+Deno.test("batch mode waits for threshold and approval", () => {
   const waiting = planPersonalConversion({
     payoutReceived: true,
     eligible: true,
@@ -161,9 +147,7 @@ Deno.test(
   assertEquals(ready.executeConversion, false);
 });
 
-Deno.test(
-  "conversion approval binds quote, wallet, network, amount and fee ceiling",
-  () => {
+Deno.test("approval binds quote and destination details", () => {
   const result = validateConversionApproval({
     quoteId: "quote-1",
     approvedQuoteId: "quote-1",
