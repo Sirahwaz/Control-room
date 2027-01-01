@@ -26,7 +26,7 @@ const db = SUPABASE_URL && SERVICE_KEY
   : null;
 
 const makeHeaders = (origin: string | null): Record<string, string> => {
-  const headers = {
+  const headers: Record<string, string> = {
     "access-control-allow-methods": "GET, OPTIONS",
     "access-control-allow-headers": "authorization, apikey, content-type",
     "content-type": "application/json; charset=utf-8",
