@@ -238,12 +238,10 @@ function activateDemoMode() {
   customerSession = null;
   lastLoadedAccessToken = "";
   $("#signin-password").value = "";
-  customerSession = null;
-  lastLoadedAccessToken = "";
   hideAuthOverlay();
-  $("#demo-strip").textContent = "DEMO MODE · Synthetic preview data · No live card or funds";
+  $("#demo-strip").textContent = currentLanguage === "ar" ? "وضع تجريبي · بيانات اصطناعية · لا توجد بطاقة أو أموال حقيقية" : "DEMO MODE · Synthetic preview data · No live card or funds";
   $("#balance-mode").textContent = "DEMO";
-  $("#account-mode").textContent = "PREVIEW ACCOUNT";
+  $("#account-mode").textContent = currentLanguage === "ar" ? "حساب تجريبي" : "PREVIEW ACCOUNT";
   $("#balance-note").textContent = translations[currentLanguage].illustrative;
   balanceDisplayText = "2,450.80";
   $("#balance-value").textContent = balanceVisible ? balanceDisplayText : "••••••";
@@ -254,11 +252,22 @@ function activateDemoMode() {
   $("#card-preview-note").textContent = translations[currentLanguage].previewOnly;
   $("#activity-subtitle").textContent = translations[currentLanguage].activitySub;
   $("#product-status-description").textContent = translations[currentLanguage].demoProduct;
-  $(".virtual-card").forEach((card) => card.classList.remove("hidden"));
+  $("#card-status-overview").textContent = currentLanguage === "ar" ? "لم تصدر" : "NOT ISSUED";
+  $("#card-status-detail").textContent = currentLanguage === "ar" ? "لم تصدر" : "NOT ISSUED";
+  $("#card-status-detail").classList.remove("good");
+  $$(".virtual-card").forEach((card) => {
+    card.classList.remove("hidden");
+    card.querySelector(".vc-number").textContent = "••••  ••••  ••••  4821";
+    card.querySelector(".vc-holder").textContent = "SAM DEMO";
+    card.querySelector(".vc-type").textContent = "VIRTUAL · EUR";
+  });
+  renderActivityList($("#overview-activity-list"), DEMO_ACTIVITY);
+  renderActivityList($("#activity-history-list"), DEMO_ACTIVITY);
   $("#no-card-overview").classList.remove("visible");
   $("#no-card-detail").classList.remove("visible");
   $("#session-button").textContent = "S";
-  $("#session-button").title = "Sign in";
+  $("#session-button").title = currentLanguage === "ar" ? "تسجيل الدخول" : "Sign in";
+  $("#session-button").setAttribute("aria-label", currentLanguage === "ar" ? "تسجيل الدخول" : "Sign in");
 }
 function setAuthBusy(busy) {
   $("#signin-submit").disabled = busy;
