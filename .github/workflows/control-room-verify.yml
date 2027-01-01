@@ -39,6 +39,9 @@ jobs:
       - name: MIDAD Card customer API domain tests
         run: node --test tests/midad-card-customer-api.test.mjs
 
+      - name: MIDAD Card deployed API unauthenticated smoke test
+        run: node --test tests/midad-card-customer-api-smoke.test.mjs
+
       - name: JavaScript syntax
         run: node -e "const fs=require('fs'); for(const f of ['midad-cockpit.js','midad-control-v2.js','iaitrader.js']) new Function(fs.readFileSync(f,'utf8')); console.log('JS_SYNTAX_OK');"
 
