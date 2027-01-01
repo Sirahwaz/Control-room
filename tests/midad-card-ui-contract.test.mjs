@@ -82,3 +82,13 @@ test('customer sign-in uses only the public publishable key and the read-only cu
   assert.match(config, /sb_publishable_/);
   assert.doesNotMatch(config, /sb_secret_|service_role|SUPABASE_SERVICE_ROLE_KEY/i);
 });
+
+test('sign-out removes customer data from the DOM and restores synthetic demo fixtures', () => {
+  const js = read('app.js');
+  assert.match(js, /const DEMO_ACTIVITY\s*=/);
+  assert.match(js, /customerSession\s*=\s*null/);
+  assert.match(js, /lastLoadedAccessToken\s*=\s*""/);
+  assert.match(js, /renderActivityList\(\$\("#overview-activity-list"\),\s*DEMO_ACTIVITY\)/);
+  assert.match(js, /renderActivityList\(\$\("#activity-history-list"\),\s*DEMO_ACTIVITY\)/);
+  assert.match(js, /\.vc-number.*••••.*4821/);
+});
