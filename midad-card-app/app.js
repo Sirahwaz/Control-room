@@ -2,10 +2,10 @@ const DEMO_MODE = true;
 const CREDIT_DISABLED = true;
 const translations = {
   en: {
-    demo:"DEMO MODE · Synthetic preview data · No live card or funds",workspace:"YOUR FINANCIAL SPACE",overview:"Overview",cards:"My cards",activity:"Activity",security:"Security",settings:"Settings",creditTitle:"MIDAD Credit",creditCopy:"A future credit programme, subject to a licensed issuer partner.",coming:"COMING LATER",secureSpace:"Secure customer space",personalOverview:"PERSONAL FINANCE",welcome:"Your money, <span>in motion.</span>",welcomeSub:"A clearer view of your card and everyday spending.",previewAccount:"PREVIEW ACCOUNT",availableBalance:"AVAILABLE BALANCE",illustrative:"Illustrative value · not a real balance",yourCard:"YOUR MIDAD CARD",notIssued:"NOT ISSUED",previewOnly:"Visual preview only — no payment credentials",viewCard:"View card",insights:"AT A GLANCE",yourActivity:"Your activity",allActivity:"All activity",fundingNotice:"Your account is not funded or active. Live card services will appear only after verified funding and issuer approval.",cardManagement:"CARD MANAGEMENT",yourCards:"Your cards",cardsSub:"Manage your card programme and its status.",prepaidCard:"EUR PREPAID",virtualCardPreview:"Virtual card preview",cardNotIssuedCopy:"This is a product preview. No card has been issued and no card-network connection is active.",programme:"Programme",accountStatus:"Account status",pendingFunding:"Pending funding",issuer:"Issuer",notConnected:"Not connected",nextPhase:"NEXT PHASE",creditProgramme:"Credit programme",creditDetail:"Credit features require a verified, active programme from a licensed issuer. MIDAD will not create an internal credit book.",issuerRequired:"LICENSED PARTNER REQUIRED",transactions:"TRANSACTIONS",activityHistory:"Activity history",activitySub:"A sample of how card activity will be presented.",noLiveActivity:"No live transactions. These entries are synthetic interface examples.",protection:"PROTECTION",securityCentre:"Security centre",securitySub:"Security controls will be connected to trusted services before activation.",cardControls:"Card controls",cardControlsCopy:"Freeze, unfreeze and spending controls are unavailable until an issuer is connected.",strongAuth:"Strong authentication",strongAuthCopy:"Authentication and SCA will be configured with the selected issuer and identity provider.",pending:"PENDING",privacy:"Data protection",privacyCopy:"MIDAD's internal card domain is designed around provider tokens and opaque references — not raw card credentials.",designRule:"DESIGN RULE",preferences:"PREFERENCES",settingsSub:"Customer preferences for the MIDAD Card experience.",language:"Language",languageSub:"Choose your preferred interface language.",productStatus:"Product status",demoProduct:"Preview environment · no live services connected",sourceOfTruth:"Financial data source",sourceOfTruthSub:"midad-core · canonical card and ledger source",footerNote:"Independent customer app · Separate from MIDAD Control Room"
+    demo:"DEMO MODE · Synthetic preview data · No live card or funds",workspace:"YOUR FINANCIAL SPACE",overview:"Overview",cards:"My cards",activity:"Activity",security:"Security",settings:"Settings",creditTitle:"MIDAD Credit",creditCopy:"A future credit programme, subject to a licensed issuer partner.",coming:"COMING LATER",secureSpace:"Secure customer space",personalOverview:"PERSONAL FINANCE",welcome:"Your money, <span>in motion.</span>",welcomeSub:"A clearer view of your card and everyday spending.",previewAccount:"PREVIEW ACCOUNT",availableBalance:"AVAILABLE BALANCE",illustrative:"Illustrative value · not a real balance",yourCard:"YOUR MIDAD CARD",notIssued:"NOT ISSUED",previewOnly:"Visual preview only — no payment credentials",viewCard:"View card",insights:"AT A GLANCE",yourActivity:"Your activity",allActivity:"All activity",fundingNotice:"Your account is not funded or active. Live card services will appear only after verified funding and issuer approval.",cardManagement:"CARD MANAGEMENT",yourCards:"Your cards",cardsSub:"Manage your card programme and its status.",prepaidCard:"EUR PREPAID",virtualCardPreview:"Virtual card preview",cardNotIssuedCopy:"This is a product preview. No card has been issued and no card-network connection is active.",programme:"Programme",accountStatus:"Account status",pendingFunding:"Pending funding",issuer:"Issuer",notConnected:"Not connected",nextPhase:"NEXT PHASE",creditProgramme:"Credit programme",creditDetail:"Credit features require a verified, active programme from a licensed issuer. MIDAD will not create an internal credit book.",issuerRequired:"LICENSED PARTNER REQUIRED",transactions:"TRANSACTIONS",activityHistory:"Activity history",activitySub:"A sample of how card activity will be presented.",noLiveActivity:"No live transactions. These entries are synthetic interface examples.",protection:"PROTECTION",securityCentre:"Security centre",securitySub:"Security controls will be connected to trusted services before activation.",cardControls:"Card controls",cardControlsCopy:"Freeze, unfreeze and spending controls are unavailable until an issuer is connected.",strongAuth:"Strong authentication",strongAuthCopy:"Authentication and SCA will be configured with the selected issuer and identity provider.",pending:"PENDING",privacy:"Data protection",privacyCopy:"MIDAD's internal card domain is designed around provider tokens and opaque references — not raw card credentials.",designRule:"DESIGN RULE",preferences:"PREFERENCES",settingsSub:"Customer preferences for the MIDAD Card experience.",language:"Language",languageSub:"Choose your preferred interface language.",productStatus:"Product status",demoProduct:"Preview environment · no live services connected",sourceOfTruth:"Financial data source",sourceOfTruthSub:"midad-core · canonical card and ledger source",footerNote:"Independent customer app · Separate from MIDAD Control Room",customerAccess:"CUSTOMER ACCESS",authTitle:"Sign in to your card space",authCopy:"Use your MIDAD account to view your own card and ledger data. No account creation or card activation is offered here.",emailLabel:"Email address",passwordLabel:"Password",signIn:"Sign in securely",demoPreview:"Continue with demo preview",authFootnote:"The customer API is read-only. Card issuance, funding and payment controls remain unavailable."
   },
   ar: {
-    demo:"وضع تجريبي · بيانات اصطناعية · لا توجد بطاقة أو أموال حقيقية",workspace:"مساحتك المالية",overview:"نظرة عامة",cards:"بطاقاتي",activity:"النشاط",security:"الأمان",settings:"الإعدادات",creditTitle:"ائتمان MIDAD",creditCopy:"برنامج ائتماني مستقبلي يخضع لشراكة مع جهة إصدار مرخصة.",coming:"قريباً",secureSpace:"مساحة عملاء آمنة",personalOverview:"الشؤون المالية الشخصية",welcome:"أموالك، <span>بوضوح وتحكم.</span>",welcomeSub:"رؤية أوضح لبطاقتك ومصروفاتك اليومية.",previewAccount:"حساب تجريبي",availableBalance:"الرصيد المتاح",illustrative:"قيمة توضيحية وليست رصيداً حقيقياً",yourCard:"بطاقة MIDAD الخاصة بك",notIssued:"لم تصدر",previewOnly:"معاينة بصرية فقط — لا توجد بيانات دفع",viewCard:"عرض البطاقة",insights:"نظرة سريعة",yourActivity:"نشاطك",allActivity:"كل النشاط",fundingNotice:"حسابك غير ممول وغير نشط. لن تظهر الخدمات الحية إلا بعد التحقق من التمويل وموافقة جهة الإصدار.",cardManagement:"إدارة البطاقات",yourCards:"بطاقاتك",cardsSub:"إدارة برنامج البطاقة وحالتها.",prepaidCard:"مدفوعة مسبقاً EUR",virtualCardPreview:"معاينة بطاقة افتراضية",cardNotIssuedCopy:"هذه معاينة للمنتج. لم تصدر أي بطاقة ولا يوجد اتصال بشبكة بطاقات.",programme:"البرنامج",accountStatus:"حالة الحساب",pendingFunding:"بانتظار التمويل",issuer:"جهة الإصدار",notConnected:"غير متصلة",nextPhase:"المرحلة التالية",creditProgramme:"برنامج ائتماني",creditDetail:"تتطلب ميزات الائتمان برنامجاً موثقاً ونشطاً لدى جهة إصدار مرخصة. لن تنشئ MIDAD دفتر ائتمان داخلياً.",issuerRequired:"يتطلب شريكاً مرخصاً",transactions:"المعاملات",activityHistory:"سجل النشاط",activitySub:"مثال على طريقة عرض نشاط البطاقة.",noLiveActivity:"لا توجد معاملات حية. هذه البيانات اصطناعية لأغراض واجهة الاستخدام.",protection:"الحماية",securityCentre:"مركز الأمان",securitySub:"سيتم ربط ضوابط الأمان بالخدمات الموثوقة قبل التفعيل.",cardControls:"ضوابط البطاقة",cardControlsCopy:"التجميد وإلغاء التجميد وحدود الإنفاق غير متاحة قبل ربط جهة الإصدار.",strongAuth:"مصادقة قوية",strongAuthCopy:"ستتم تهيئة المصادقة وSCA بالتنسيق مع جهة الإصدار ومزود الهوية.",pending:"قيد الانتظار",privacy:"حماية البيانات",privacyCopy:"يعتمد نطاق البطاقات الداخلي على رموز المزود والمراجع غير المكشوفة، وليس بيانات البطاقة الخام.",designRule:"قاعدة تصميم",preferences:"التفضيلات",settingsSub:"تفضيلات العميل لتجربة MIDAD Card.",language:"اللغة",languageSub:"اختر لغة الواجهة المفضلة.",productStatus:"حالة المنتج",demoProduct:"بيئة معاينة · لا توجد خدمات حية متصلة",sourceOfTruth:"مصدر البيانات المالية",sourceOfTruthSub:"midad-core · المصدر المعتمد للبطاقات والدفتر المالي",footerNote:"تطبيق مستقل للعملاء · منفصل عن MIDAD Control Room"
+    demo:"وضع تجريبي · بيانات اصطناعية · لا توجد بطاقة أو أموال حقيقية",workspace:"مساحتك المالية",overview:"نظرة عامة",cards:"بطاقاتي",activity:"النشاط",security:"الأمان",settings:"الإعدادات",creditTitle:"ائتمان MIDAD",creditCopy:"برنامج ائتماني مستقبلي يخضع لشراكة مع جهة إصدار مرخصة.",coming:"قريباً",secureSpace:"مساحة عملاء آمنة",personalOverview:"الشؤون المالية الشخصية",welcome:"أموالك، <span>بوضوح وتحكم.</span>",welcomeSub:"رؤية أوضح لبطاقتك ومصروفاتك اليومية.",previewAccount:"حساب تجريبي",availableBalance:"الرصيد المتاح",illustrative:"قيمة توضيحية وليست رصيداً حقيقياً",yourCard:"بطاقة MIDAD الخاصة بك",notIssued:"لم تصدر",previewOnly:"معاينة بصرية فقط — لا توجد بيانات دفع",viewCard:"عرض البطاقة",insights:"نظرة سريعة",yourActivity:"نشاطك",allActivity:"كل النشاط",fundingNotice:"حسابك غير ممول وغير نشط. لن تظهر الخدمات الحية إلا بعد التحقق من التمويل وموافقة جهة الإصدار.",cardManagement:"إدارة البطاقات",yourCards:"بطاقاتك",cardsSub:"إدارة برنامج البطاقة وحالتها.",prepaidCard:"مدفوعة مسبقاً EUR",virtualCardPreview:"معاينة بطاقة افتراضية",cardNotIssuedCopy:"هذه معاينة للمنتج. لم تصدر أي بطاقة ولا يوجد اتصال بشبكة بطاقات.",programme:"البرنامج",accountStatus:"حالة الحساب",pendingFunding:"بانتظار التمويل",issuer:"جهة الإصدار",notConnected:"غير متصلة",nextPhase:"المرحلة التالية",creditProgramme:"برنامج ائتماني",creditDetail:"تتطلب ميزات الائتمان برنامجاً موثقاً ونشطاً لدى جهة إصدار مرخصة. لن تنشئ MIDAD دفتر ائتمان داخلياً.",issuerRequired:"يتطلب شريكاً مرخصاً",transactions:"المعاملات",activityHistory:"سجل النشاط",activitySub:"مثال على طريقة عرض نشاط البطاقة.",noLiveActivity:"لا توجد معاملات حية. هذه البيانات اصطناعية لأغراض واجهة الاستخدام.",protection:"الحماية",securityCentre:"مركز الأمان",securitySub:"سيتم ربط ضوابط الأمان بالخدمات الموثوقة قبل التفعيل.",cardControls:"ضوابط البطاقة",cardControlsCopy:"التجميد وإلغاء التجميد وحدود الإنفاق غير متاحة قبل ربط جهة الإصدار.",strongAuth:"مصادقة قوية",strongAuthCopy:"ستتم تهيئة المصادقة وSCA بالتنسيق مع جهة الإصدار ومزود الهوية.",pending:"قيد الانتظار",privacy:"حماية البيانات",privacyCopy:"يعتمد نطاق البطاقات الداخلي على رموز المزود والمراجع غير المكشوفة، وليس بيانات البطاقة الخام.",designRule:"قاعدة تصميم",preferences:"التفضيلات",settingsSub:"تفضيلات العميل لتجربة MIDAD Card.",language:"اللغة",languageSub:"اختر لغة الواجهة المفضلة.",productStatus:"حالة المنتج",demoProduct:"بيئة معاينة · لا توجد خدمات حية متصلة",sourceOfTruth:"مصدر البيانات المالية",sourceOfTruthSub:"midad-core · المصدر المعتمد للبطاقات والدفتر المالي",footerNote:"تطبيق مستقل للعملاء · منفصل عن MIDAD Control Room",customerAccess:"دخول العملاء",authTitle:"سجّل الدخول إلى مساحة بطاقتك",authCopy:"استخدم حساب MIDAD لعرض بيانات بطاقتك ودفترك المالي. لا يتوفر إنشاء حساب أو تفعيل بطاقة من هذه الواجهة.",emailLabel:"البريد الإلكتروني",passwordLabel:"كلمة المرور",signIn:"تسجيل الدخول الآمن",demoPreview:"المتابعة بالمعاينة التجريبية",authFootnote:"واجهة API للقراءة فقط. إصدار البطاقة والتمويل والمدفوعات غير متاحة."
   }
 };
 let currentLanguage = "en";
@@ -49,6 +49,8 @@ function setLanguage(language) {
   if (customerMode) {
     $("#account-mode").textContent = language === "ar" ? "بيانات حساب مباشرة" : "LIVE CUSTOMER DATA";
     $("#balance-note").textContent = language === "ar" ? "قراءة مباشرة من midad-core" : "Live read-only data from midad-core";
+    $("#activity-subtitle").textContent = language === "ar" ? "تفويضات البطاقة من midad-core · أحدث السجلات" : "Card authorizations from midad-core · latest records";
+    $("#product-status-description").textContent = language === "ar" ? "جلسة عميل موثقة · بيانات للقراءة فقط" : "Authenticated customer session · read-only data";
     $("#demo-strip").textContent = language === "ar" ? "جلسة موثقة · بيانات حقيقية للقراءة فقط" : "AUTHENTICATED SESSION · LIVE READ-ONLY DATA";
   }
 }
@@ -130,9 +132,18 @@ function updateCardPresentation(account) {
   });
   $("#no-card-overview").classList.toggle("visible", !hasCard);
   $("#no-card-detail").classList.toggle("visible", !hasCard);
-  const status = hasCard ? cards[0].status : "NOT ISSUED";
-  $("#card-status-overview").textContent = status.replaceAll("_", " ");
-  $("#card-status-detail").textContent = status.replaceAll("_", " ");
+  const noCardText = currentLanguage === "ar" ? "لم تصدر بطاقة لهذا الحساب." : "No card has been issued to this account.";
+  $("#no-card-overview").textContent = noCardText;
+  $("#no-card-detail").textContent = noCardText;
+  $("#card-description").textContent = hasCard
+    ? (currentLanguage === "ar" ? "بيانات البطاقة الحساسة لا تُعرض في هذه الواجهة." : "Sensitive card credentials are never displayed in this interface.")
+    : noCardText;
+  $("#card-preview-note").textContent = hasCard
+    ? (currentLanguage === "ar" ? "بيانات البطاقة محمية ولا تظهر هنا." : "Card credentials are protected and are not displayed here.")
+    : noCardText;
+  const status = hasCard ? cards[0].status.replaceAll("_", " ") : (currentLanguage === "ar" ? "لم تصدر" : "NOT ISSUED");
+  $("#card-status-overview").textContent = status;
+  $("#card-status-detail").textContent = status;
   $("#card-status-detail").classList.toggle("good", hasCard && cards[0].status === "ACTIVE");
 }
 function renderCustomerSnapshot(snapshot) {
@@ -144,6 +155,14 @@ function renderCustomerSnapshot(snapshot) {
   $("#balance-mode").textContent = "LIVE · READ ONLY";
   $("#account-mode").textContent = currentLanguage === "ar" ? "بيانات حساب مباشرة" : "LIVE CUSTOMER DATA";
   $("#account-status").textContent = account ? account.status.replaceAll("_", " ") : (currentLanguage === "ar" ? "لا يوجد حساب" : "NO ACCOUNT");
+  $("#balance-period").textContent = account ? account.currency + " · " + account.funding_model : "EUR · PREPAID";
+  $("#funding-notice-text").textContent = !account
+    ? (currentLanguage === "ar" ? "لا يوجد حساب مسبق الدفع مرتبط بهذا المستخدم." : "No prepaid account is linked to this customer yet.")
+    : account.status !== "ACTIVE"
+      ? (currentLanguage === "ar" ? "الحساب غير نشط بعد؛ الخدمات الحية تنتظر استكمال التمويل والتحقق." : "This account is not active yet; live card services remain gated on verified funding.")
+      : (currentLanguage === "ar" ? "الحساب نشط. إصدار البطاقة والوصول إلى الشبكة يتطلبان موافقة جهة الإصدار." : "The account is active. Card issuance and network access still require issuer approval.");
+  $("#activity-subtitle").textContent = currentLanguage === "ar" ? "تفويضات البطاقة من midad-core · أحدث السجلات" : "Card authorizations from midad-core · latest records";
+  $("#product-status-description").textContent = currentLanguage === "ar" ? "جلسة عميل موثقة · بيانات للقراءة فقط" : "Authenticated customer session · read-only data";
   updateCardPresentation(account);
   renderActivityList($("#overview-activity-list"), snapshot.activity);
   renderActivityList($("#activity-history-list"), snapshot.activity);
@@ -162,6 +181,7 @@ function renderUnavailableState() {
   $("#balance-mode").textContent = "UNAVAILABLE";
   $("#account-mode").textContent = currentLanguage === "ar" ? "البيانات غير متاحة" : "DATA UNAVAILABLE";
   $("#account-status").textContent = currentLanguage === "ar" ? "تعذر التحميل" : "LOAD FAILED";
+  $("#funding-notice-text").textContent = currentLanguage === "ar" ? "تعذر الوصول إلى بيانات البطاقة. لم نعرض بيانات تجريبية بدلاً منها." : "Customer data is unavailable. Demo values are not substituted into an authenticated session.";
   updateCardPresentation(null);
   renderActivityList($("#overview-activity-list"), []);
   renderActivityList($("#activity-history-list"), []);
@@ -210,7 +230,13 @@ function activateDemoMode() {
   balanceDisplayText = "2,450.80";
   $("#balance-value").textContent = balanceVisible ? balanceDisplayText : "••••••";
   $("#account-status").textContent = translations[currentLanguage].pendingFunding;
-  $$(".virtual-card").forEach((card) => card.classList.remove("hidden"));
+  $("#balance-period").textContent = "EUR · PREPAID";
+  $("#funding-notice-text").textContent = translations[currentLanguage].fundingNotice;
+  $("#card-description").textContent = translations[currentLanguage].cardNotIssuedCopy;
+  $("#card-preview-note").textContent = translations[currentLanguage].previewOnly;
+  $("#activity-subtitle").textContent = translations[currentLanguage].activitySub;
+  $("#product-status-description").textContent = translations[currentLanguage].demoProduct;
+  $(".virtual-card").forEach((card) => card.classList.remove("hidden"));
   $("#no-card-overview").classList.remove("visible");
   $("#no-card-detail").classList.remove("visible");
   $("#session-button").textContent = "S";
@@ -218,7 +244,7 @@ function activateDemoMode() {
 }
 function setAuthBusy(busy) {
   $("#signin-submit").disabled = busy;
-  $("#signin-submit").textContent = busy ? "Checking session…" : "Sign in securely";
+  $("#signin-submit").textContent = busy ? (currentLanguage === "ar" ? "جارٍ التحقق..." : "Checking session…") : translations[currentLanguage].signIn;
 }
 function initialiseAuthentication() {
   $("#signin-form").addEventListener("submit", async (event) => {
