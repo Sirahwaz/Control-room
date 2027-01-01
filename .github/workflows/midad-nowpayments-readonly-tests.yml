@@ -22,6 +22,8 @@ on:
       - "supabase/functions/_shared/nowpayments-ipn.test.ts"
       - "supabase/functions/_shared/earn-to-crypto.ts"
       - "supabase/functions/_shared/earn-to-crypto.test.ts"
+      - "supabase/functions/_shared/payout-evidence.ts"
+      - "supabase/functions/_shared/payout-evidence.test.ts"
       - ".github/workflows/midad-nowpayments-readonly-tests.yml"
   workflow_dispatch:
 
