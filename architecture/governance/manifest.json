@@ -272,6 +272,17 @@
       "description": "Database and function contract tests."
     },
     {
+      "id": "codespaces-dev-environment",
+      "repository": "control-room",
+      "domain": "developer-tooling",
+      "kind": "development-environment",
+      "paths": [
+        ".devcontainer/"
+      ],
+      "status": "active",
+      "description": "Reproducible GitHub Codespaces development environment and toolchain configuration."
+    },
+    {
       "id": "developer-tools",
       "repository": "control-room",
       "domain": "developer-tooling",
@@ -927,6 +938,7 @@
     "managedRoots": [
       ".agents/",
       ".codex/",
+      ".devcontainer/",
       ".github/workflows/",
       "assets/",
       "automation-backup/",
