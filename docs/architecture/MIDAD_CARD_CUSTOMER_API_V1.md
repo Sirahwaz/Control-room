@@ -1,6 +1,6 @@
 # MIDAD Card Customer API v1
 
-**Status:** implementation candidate; deployment gated on CI and customer-authentication integration.
+**Status:** Edge Function v1 deployed to midad-core with `verify_jwt=true`; customer sign-in integration and unauthenticated HTTP smoke test remain pending.
 
 ## Purpose
 
@@ -39,8 +39,8 @@ The SQL function calculates liability balances as credits minus debits and limit
 
 ## Current gates
 
-1. CI must pass the domain and static security contract tests.
-2. Deploy the Edge Function with `verify_jwt=true`, then verify unauthenticated calls fail closed.
+1. CI domain/static contracts and Deno type-check pass on the current PR head.
+2. Edge Function v1 is deployed and Supabase reports it ACTIVE with `verify_jwt=true`; unauthenticated HTTP smoke verification is still pending.
 3. Add a customer sign-in/session UI and connect it to this read-only endpoint.
 4. Configure the eventual dedicated app origin and production CORS allowlist.
 5. Add rate limiting, request telemetry without token/PII logging, browser E2E and cross-user isolation tests before production customer onboarding.
