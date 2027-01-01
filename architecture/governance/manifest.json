@@ -272,6 +272,17 @@
       "description": "Database and function contract tests."
     },
     {
+      "id": "codespaces-dev-environment",
+      "repository": "control-room",
+      "domain": "developer-tooling",
+      "kind": "development-environment",
+      "paths": [
+        ".devcontainer/"
+      ],
+      "status": "active",
+      "description": "Reproducible GitHub Codespaces development environment and toolchain configuration."
+    },
+    {
       "id": "developer-tools",
       "repository": "control-room",
       "domain": "developer-tooling",
@@ -668,6 +679,41 @@
       ],
       "status": "experimental",
       "description": "Independent MIDAD SENTINEL control-room UI and shell; shared backend integration is contract-first and currently disconnected."
+    },
+    {
+      "id": "midad-agent-permission-orchestrator",
+      "repository": "control-room",
+      "domain": "agent-governance-and-security",
+      "kind": "fail-closed-capability-policy-engine",
+      "paths": [
+        "tools/midad-agent-governor/",
+        "tests/midad-agent-governor.test.mjs",
+        "tests/midad-level4-simulator.test.mjs",
+        "docs/architecture/MIDAD_AGENT_PERMISSION_ORCHESTRATOR.md",
+        "tests/midad-trusted-gateway-adapter.test.mjs"
+      ],
+      "status": "experimental",
+      "description": "Deterministic agent capability decision point and dormant Level 4 synthetic-simulation policy; not yet wired to live runtimes."
+    },
+    {
+      "id": "midad-card-domain",
+      "repository": "control-room",
+      "domain": "card-and-payments",
+      "kind": "prepaid-card-and-ledger-foundation",
+      "paths": [
+        "tools/midad-card/",
+        "tests/midad-card-domain.test.mjs",
+        "tests/midad-card-ledger.test.mjs",
+        "supabase/migrations/20270101022745_midad_card_prepaid_ledger_foundation.sql",
+        "supabase/migrations/20270101022832_midad_card_service_role_least_privilege.sql",
+        "docs/architecture/MIDAD_CARD_DOMAIN_V1.md",
+        "supabase/migrations/20270101023429_midad_card_atomic_prepaid_authorization.sql",
+        "tests/midad-card-database-migration.test.mjs",
+        "supabase/migrations/20270101023703_midad_card_authorization_state_guards.sql",
+        "supabase/migrations/20270101023822_midad_card_verified_program_guard.sql"
+      ],
+      "status": "experimental",
+      "description": "EUR prepaid-only provider-neutral card domain with atomic authorization holds, full capture/reversal/expiry and append-only balanced ledger primitives. No live issuer, card-network traffic, raw PAN/CVV, or funding execution."
     }
   ],
   "dependencies": [
@@ -912,6 +958,7 @@
     "managedRoots": [
       ".agents/",
       ".codex/",
+      ".devcontainer/",
       ".github/workflows/",
       "assets/",
       "automation-backup/",

@@ -27,6 +27,38 @@ jobs:
       - name: MIDAD SENTINEL isolated control room contract
         run: node --test sentinel/tests/sentinel-shell.test.mjs
 
+      - name: MIDAD Agent Governor policy regression tests
+        run: node --test tests/midad-agent-governor.test.mjs
+
+      - name: MIDAD Agent Governor syntax
+        run: node --check tools/midad-agent-governor/policy.mjs
+
+      - name: MIDAD trusted gateway adapter contract tests
+        run: node --test tests/midad-trusted-gateway-adapter.test.mjs
+
+      - name: MIDAD Level 4 synthetic simulator regression tests
+        run: node --test tests/midad-level4-simulator.test.mjs
+
+      - name: MIDAD Level 4 simulator syntax
+        run: node --check tools/midad-agent-governor/level4-simulator.mjs
+
+      - name: MIDAD Level 4 runner admission contract tests
+        run: node --test tests/midad-level4-runner-admission.test.mjs
+
+      - name: MIDAD Level 4 runner admission syntax
+        run: node --check tools/midad-agent-governor/level4-runner-admission.mjs
+
+      - name: MIDAD Card domain and ledger contract tests
+        run: node --test tests/midad-card-domain.test.mjs tests/midad-card-ledger.test.mjs
+
+      - name: MIDAD Card database migration contract tests
+        run: node --test tests/midad-card-database-migration.test.mjs
+
+      - name: MIDAD Card domain and ledger syntax
+        run: |
+          node --check tools/midad-card/domain.mjs
+          node --check tools/midad-card/ledger.mjs
+
       - name: Architecture Governance unit tests
         run: node --test tests/architecture-governance.test.mjs
 
