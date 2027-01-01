@@ -289,3 +289,13 @@ test('does not mistake PEM parser boundary constants for private-key material', 
   ].join('\\n');
   assert.deepEqual(scanSecretContent('mobile/factory/x/continuity-ledger/github-dispatch.mjs', parserSource), []);
 });
+
+
+test('maps GitHub Codespaces devcontainer changes to their dedicated module owner', () => {
+  const manifestPath = new URL('../architecture/governance/manifest.json', import.meta.url);
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  const impact = analyzeImpact(['.devcontainer/devcontainer.json'], manifest);
+  assert.deepEqual(impact.directlyChangedModules, ['codespaces-dev-environment']);
+  assert.deepEqual(impact.unmappedPaths, []);
+  assert.ok(manifest.policy.managedRoots.includes('.devcontainer/'));
+});
