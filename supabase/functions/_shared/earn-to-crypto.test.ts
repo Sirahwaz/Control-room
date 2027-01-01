@@ -24,7 +24,9 @@ const payout: IncomePayoutInput = {
   receivedAt: "2027-01-01T10:00:00.000Z",
 } as const;
 
-Deno.test("normalizes a received personal income payout without merchant semantics", () => {
+Deno.test(
+  "normalizes a received personal income payout without merchant semantics",
+  () => {
   const result = normalizeIncomePayout(payout);
   assertEquals(result.netAmount, 245);
   assertEquals(result.fundsClass, "PERSONAL_INCOME");
@@ -37,7 +39,9 @@ Deno.test("rejects negative fees and invalid amount", () => {
   assertEquals(result.ok, false);
 });
 
-Deno.test("does not treat travel from Netherlands to Singapore as account-country change", () => {
+Deno.test(
+  "does not treat travel from Netherlands to Singapore as account-country change",
+  () => {
   const result = evaluatePersonalConversionEligibility({
     physicalLocation: "SG",
     accountCountry: "NL",
@@ -56,7 +60,9 @@ Deno.test("does not treat travel from Netherlands to Singapore as account-countr
   assertEquals(result.physicalLocation, "SG");
 });
 
-Deno.test("blocks conversion when physical transaction location is outside provider service area", () => {
+Deno.test(
+  "blocks conversion when physical transaction location is outside provider service area",
+  () => {
   const result = evaluatePersonalConversionEligibility({
     physicalLocation: "SG",
     accountCountry: "NL",
@@ -75,7 +81,9 @@ Deno.test("blocks conversion when physical transaction location is outside provi
   assertEquals(result.reasons.includes("PHYSICAL_LOCATION_UNSUPPORTED"), true);
 });
 
-Deno.test("blocks unapproved source-of-funds even when provider supports country", () => {
+Deno.test(
+  "blocks unapproved source-of-funds even when provider supports country",
+  () => {
   const result = evaluatePersonalConversionEligibility({
     physicalLocation: "NL",
     accountCountry: "NL",
@@ -93,18 +101,32 @@ Deno.test("blocks unapproved source-of-funds even when provider supports country
   assertEquals(result.reasons.includes("SOURCE_OF_FUNDS_NOT_ACCEPTED"), true);
 });
 
-Deno.test("requires funds received before payout is eligible for conversion", () => {
-  const result = normalizeIncomePayout({ ...payout, status: "sent", receivedAt: null });
+Deno.test(
+  "requires funds received before payout is eligible for conversion",
+  () => {
+  const result = normalizeIncomePayout({
+    ...payout,
+    status: "sent",
+    receivedAt: null,
+  });
   assertEquals(result.ok, false);
 });
 
 Deno.test("batch policy releases only after threshold is reached", () => {
-  assertEquals(shouldReleaseBatch({ settledAmount: 99, threshold: 100 }), false);
-  assertEquals(shouldReleaseBatch({ settledAmount: 100, threshold: 100 }), true);
+  assertEquals(
+    shouldReleaseBatch({ settledAmount: 99, threshold: 100 }),
+    false,
+  );
+  assertEquals(
+    shouldReleaseBatch({ settledAmount: 100, threshold: 100 }),
+    true,
+  );
 });
 
 
-Deno.test("immediate mode waits for explicit approval and never executes conversion", () => {
+Deno.test(
+  "immediate mode waits for explicit approval and never executes conversion",
+  () => {
   const result = planPersonalConversion({
     payoutReceived: true,
     eligible: true,
@@ -117,7 +139,9 @@ Deno.test("immediate mode waits for explicit approval and never executes convers
   assertEquals(result.executeConversion, false);
 });
 
-Deno.test("batch mode accumulates until threshold then waits for approval", () => {
+Deno.test(
+  "batch mode accumulates until threshold then waits for approval",
+  () => {
   const waiting = planPersonalConversion({
     payoutReceived: true,
     eligible: true,
@@ -137,7 +161,9 @@ Deno.test("batch mode accumulates until threshold then waits for approval", () =
   assertEquals(ready.executeConversion, false);
 });
 
-Deno.test("conversion approval binds quote, wallet, network, amount and fee ceiling", () => {
+Deno.test(
+  "conversion approval binds quote, wallet, network, amount and fee ceiling",
+  () => {
   const result = validateConversionApproval({
     quoteId: "quote-1",
     approvedQuoteId: "quote-1",
