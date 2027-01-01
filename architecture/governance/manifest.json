@@ -694,6 +694,22 @@
       ],
       "status": "experimental",
       "description": "Deterministic agent capability decision point and dormant Level 4 synthetic-simulation policy; not yet wired to live runtimes."
+    },
+    {
+      "id": "midad-card-domain",
+      "repository": "control-room",
+      "domain": "card-and-payments",
+      "kind": "prepaid-card-and-ledger-foundation",
+      "paths": [
+        "tools/midad-card/",
+        "tests/midad-card-domain.test.mjs",
+        "tests/midad-card-ledger.test.mjs",
+        "supabase/migrations/20270101022745_midad_card_prepaid_ledger_foundation.sql",
+        "supabase/migrations/20270101022832_midad_card_service_role_least_privilege.sql",
+        "docs/architecture/MIDAD_CARD_DOMAIN_V1.md"
+      ],
+      "status": "experimental",
+      "description": "EUR prepaid-only provider-neutral card domain and append-only balanced ledger foundation. No live issuer, card-network traffic, raw PAN/CVV, or funding execution."
     }
   ],
   "dependencies": [
