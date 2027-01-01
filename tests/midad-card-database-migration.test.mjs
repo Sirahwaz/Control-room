@@ -42,3 +42,11 @@ test('database guards prevent approved authorization for expired cards and activ
   assert.match(guards, /before insert on public\.midad_card_authorizations/i);
   assert.match(guards, /before insert on public\.midad_cards/i);
 });
+
+const programGuard = readFileSync(new URL('../supabase/migrations/20270101023822_midad_card_verified_program_guard.sql', import.meta.url), 'utf8');
+
+test('issuer program linkage requires verified active status and matching funding capability', () => {
+  assert.match(programGuard, /MIDAD_CARD_ISSUER_PROGRAM_NOT_VERIFIED_ACTIVE/);
+  assert.match(programGuard, /MIDAD_CARD_PROGRAM_DOES_NOT_SUPPORT_PREPAID/);
+  assert.match(programGuard, /MIDAD_CARD_PROGRAM_DOES_NOT_SUPPORT_CREDIT/);
+});
