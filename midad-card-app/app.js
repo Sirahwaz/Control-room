@@ -16,6 +16,11 @@ let customerMode = false;
 let customerDataUnavailable = false;
 let currentCustomerSnapshot = null;
 let lastLoadedAccessToken = "";
+const DEMO_ACTIVITY = [
+  { id: "demo-auth-1", card_id: "demo-card", amount_minor: "4260", currency: "EUR", decision: "DECLINE", status: "DEMO · DECLINED", merchant_ref: "Green Market", merchant_category_code: "Groceries", reason_code: "DEMO", occurred_at: "2026-12-29T12:00:00Z" },
+  { id: "demo-auth-2", card_id: "demo-card", amount_minor: "1820", currency: "EUR", decision: "DECLINE", status: "DEMO · REVERSED", merchant_ref: "City Transport", merchant_category_code: "Transport", reason_code: "DEMO", occurred_at: "2026-12-27T09:30:00Z" },
+  { id: "demo-auth-3", card_id: "demo-card", amount_minor: "640", currency: "EUR", decision: "DECLINE", status: "DEMO · DECLINED", merchant_ref: "Corner Coffee", merchant_category_code: "Food & drink", reason_code: "DEMO", occurred_at: "2026-12-24T08:15:00Z" },
+];
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 const config = window.MIDAD_CARD_CONFIG || {};
@@ -230,6 +235,9 @@ function activateDemoMode() {
   currentCustomerSnapshot = null;
   customerDataUnavailable = false;
   customerMode = false;
+  customerSession = null;
+  lastLoadedAccessToken = "";
+  $("#signin-password").value = "";
   customerSession = null;
   lastLoadedAccessToken = "";
   hideAuthOverlay();
