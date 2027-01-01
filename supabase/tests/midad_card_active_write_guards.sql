@@ -84,7 +84,15 @@ BEGIN
   END;
   IF NOT v_rejected THEN RAISE EXCEPTION 'active_card_proof_clear_was_accepted'; END IF;
 
-  -- Clearing provider verification timestamp while status remains ACTIVE must fail.\n  v_rejected := false;\n  BEGIN\n    UPDATE public.midad_cards SET provider_state_verified_at=NULL WHERE id=v_card_id;\n  EXCEPTION WHEN check_violation THEN v_rejected := true;\n  END;\n  IF NOT v_rejected THEN RAISE EXCEPTION 'active_card_verification_timestamp_clear_was_accepted'; END IF;\n\n  -- Switching an ACTIVE card to an inactive account must fail.
+  -- Clearing provider verification timestamp while status remains ACTIVE must fail.
+  v_rejected := false;
+  BEGIN
+    UPDATE public.midad_cards SET provider_state_verified_at=NULL WHERE id=v_card_id;
+  EXCEPTION WHEN check_violation THEN v_rejected := true;
+  END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'active_card_verification_timestamp_clear_was_accepted'; END IF;
+
+  -- Switching an ACTIVE card to an inactive account must fail.
   v_rejected := false;
   BEGIN
     UPDATE public.midad_cards SET card_account_id=v_pending_account WHERE id=v_card_id;
