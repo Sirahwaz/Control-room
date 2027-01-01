@@ -16,6 +16,9 @@ test('approves a valid prepaid authorization without mutating account state', ()
 test('declines when the card is not active', () => {
   assert.equal(authorizePrepaidTransaction({ card: { ...card, status: 'FROZEN' }, account, transaction, now }).reason, 'CARD_NOT_ACTIVE');
 });
+test('declines when the prepaid account is not active', () => {
+  assert.equal(authorizePrepaidTransaction({ card, account: { ...account, status: 'PENDING_FUNDING' }, transaction, now }).reason, 'ACCOUNT_NOT_ACTIVE');
+});
 test('declines credit-funded cards in the prepaid authorization path', () => {
   assert.equal(authorizePrepaidTransaction({ card: { ...card, fundingModel: 'CREDIT' }, account, transaction, now }).reason, 'FUNDING_MODEL_NOT_SUPPORTED');
 });
