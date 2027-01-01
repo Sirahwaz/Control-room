@@ -34,8 +34,6 @@ Read-only comparison of the tracked `supabase/migrations/` directory on branch `
 | 20261230073349 | add_fulfillment_resume_action |
 | 20261230080945 | fail_closed_payment_reconciliation |
 | 20261230082854 | restrict_archive_ingest_execute |
-| 20270101022745 | midad_card_prepaid_ledger_foundation |
-| 20270101022832 | midad_card_service_role_least_privilege |
 | 20270101023429 | midad_card_atomic_prepaid_authorization |
 | 20270101023703 | midad_card_authorization_state_guards |
 | 20270101023822 | midad_card_verified_program_guard |
