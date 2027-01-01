@@ -13,7 +13,7 @@ test('MIDAD Card is a standalone customer application, not the legacy Control Ro
   assert.doesNotMatch(html, /midad-control-v2|midad-cockpit|control-room/i);
 });
 
-test('the first release is explicitly demo-only until trusted backend integration exists', () => {
+test('the demo fallback is explicit and live data is read only', () => {
   const html = read('index.html');
   const js = read('app.js');
   assert.match(html, /DEMO DATA|DEMO MODE/i);
