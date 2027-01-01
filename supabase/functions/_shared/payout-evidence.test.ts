@@ -40,7 +40,10 @@ Deno.test("rejects evidence bound to a different payout reference", () => {
     ...evidence,
     expectedPayoutReference: "another-withdrawal",
   });
-  assertEquals(result, { accepted: false, reason: "PAYOUT_REFERENCE_MISMATCH" });
+  assertEquals(result, {
+    accepted: false,
+    reason: "PAYOUT_REFERENCE_MISMATCH",
+  });
 });
 
 Deno.test("rejects screenshot and email notification as proof of receipt", () => {
